@@ -4,23 +4,28 @@ Interactive simulations for science classes.
 
 **Live site:** https://nelurad.github.io/scisims/
 
-SciSims is the home page for a growing set of browser-based simulations, grouped by subject. Each collection lives in its own repository:
+SciSims is a growing set of browser-based simulations, grouped by subject. Physics and Biology live in this repo. NeuroSims has its own repo:
 
 | Collection | Subject | Status | Repo |
 |---|---|---|---|
 | [NeuroSims](https://nelurad.github.io/neurosims/) | Neuroscience | Live | [nelurad/neurosims](https://github.com/nelurad/neurosims) |
-| [PhysSims](https://nelurad.github.io/physsims/) | Physics | Live | [nelurad/physsims](https://github.com/nelurad/physsims) |
-| [BioSims](https://nelurad.github.io/biosims/) | Biology | Live | [nelurad/biosims](https://github.com/nelurad/biosims) |
+| [PhysSims](https://nelurad.github.io/scisims/physics/) | Physics | Live | this repo, `physics/` |
+| [BioSims](https://nelurad.github.io/scisims/biology/) | Biology | Live | this repo, `biology/` |
 | Chemistry, Psychology, Earth and environment | | Coming soon | |
 
 ## How the site fits together
 
-This repo holds only the SciSims landing page. It links to each collection with a relative path (`../neurosims/`), so the same files work in two places without any changes:
+- `index.html` is the SciSims home page.
+- `physics/` and `biology/` each hold a collection page and one folder per simulation (`<name>/index.html`, a single self-contained file, plus `thumb.png`).
+- NeuroSims lives in [nelurad/neurosims](https://github.com/nelurad/neurosims). The home page links to it with a relative path (`../neurosims/`), so the same files work in two places:
+  - **GitHub Pages:** `nelurad.github.io/scisims/` links to `nelurad.github.io/neurosims/`
+  - **FSU hosting:** put this repo at the site root and NeuroSims in a `neurosims/` folder, e.g. `scisims.create.fsu.edu/` and `scisims.create.fsu.edu/neurosims/`
 
-- **GitHub Pages:** `nelurad.github.io/scisims/` links to `nelurad.github.io/neurosims/`
-- **FSU hosting:** put this repo at the site root and each collection in a folder with its repo name, e.g. `scisims.create.fsu.edu/`, `scisims.create.fsu.edu/neurosims/`, `scisims.create.fsu.edu/physsims/`
+To add a new subject, make a folder for it (like `chemistry/`) with a collection page, and add a card for it in `index.html`.
 
-To add a new collection, create its repo (named like `chemsims`), add a card for it in `index.html`, and link to `../chemsims/`.
+## Using the simulations
+
+Link to any simulation directly, or embed it in a course site or LMS. Each simulation page has its embed code at the bottom, with a Copy button.
 
 ## License and credit
 

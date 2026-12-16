@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projectile Motion · PhysSims</title>
+<meta name="description" content="Launch a cannonball and see how angle, speed, height, and gravity shape its path.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #dbe8ff; }
+  .stage { background: #f2f7ff; border-color: #9ab; }
+  .info, .embed-box { border-color: #9ab; }
+  .stage { touch-action: none; }
+  .hit { position: absolute; top: 12px; right: 14px; background: #fff7b0; border: 2px solid #333; border-radius: 6px; padding: 6px 14px; font: bold 22px Arial, sans-serif; }
+  .lgv { display:inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All PhysSims</a>
+  <h1>Projectile Motion</h1>
+  <p class="intro">Aim the cannon, set the launch speed, and fire. Try to hit the target, and watch how the angle and the gravity change where the ball lands. Drag the target to move it.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="A cannon fires balls along curved paths toward a target on the ground"></canvas>
+        <div class="readout">Time: <b id="rT">0.00</b> s<br>Range: <b id="rX">–</b> m<br>Max height: <b id="rY">–</b> m</div>
+        <div class="hit" id="hit" hidden>Hit!</div>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="3"> Fast Forward</label>
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.25"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+        </div>
+        <div class="right-ctrl">
+          <button class="bigyellow" id="fire" type="button">Fire!</button>
+          <button class="rbtn reset" id="restart" type="button" aria-label="Erase all paths">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Launch</h2>
+        <label class="slider">Angle <b><span id="angVal"></span></b><input type="range" id="ang" min="0" max="90" step="1" value="45"></label>
+        <label class="slider">Initial speed <b><span id="spdVal"></span></b><input type="range" id="spd" min="5" max="30" step="0.5" value="18"></label>
+        <label class="slider">Cannon height <b><span id="hgtVal"></span></b><input type="range" id="hgt" min="0" max="15" step="0.5" value="0"></label>
+      </div>
+      <div class="box" role="radiogroup" aria-label="Gravity">
+        <h2>Gravity</h2>
+        <label class="opt"><input type="radio" name="grav" value="9.81" checked> Earth (9.81 m/s²)</label>
+        <label class="opt"><input type="radio" name="grav" value="3.71"> Mars (3.71 m/s²)</label>
+        <label class="opt"><input type="radio" name="grav" value="1.62"> Moon (1.62 m/s²)</label>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="showDots" checked> Dots every 0.5 s</label>
+        <label class="opt"><input type="checkbox" id="showVec"> Velocity arrows</label>
+        <label class="opt"><input type="checkbox" id="showTarget" checked> Target</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Two motions at once.</b> Once the ball leaves the cannon, nothing pushes it sideways, so its horizontal speed stays the same the whole flight. Gravity pulls it down, so its vertical speed changes by the same amount every second.</li>
+      <li><b>The dots show this.</b> The dots are 0.5 seconds apart. They stay evenly spaced from left to right, but bunch up near the top of the arc, where the ball is moving slowly upward and then starts to fall.</li>
+      <li><b>Angle trades height for distance.</b> A steep shot goes high but not far. A flat shot stays low and lands quickly. From ground level, 45° gives the longest range.</li>
+      <li><b>Gravity sets the scale.</b> With weaker gravity, the ball stays up longer and goes farther. The view zooms out on Mars and the Moon so the paths still fit.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>From ground level, fire at 30° and then at 60° with the same speed. Where do they land? Now raise the cannon. Is 45° still the best angle for distance?</p>
+    <h2>Keep in mind</h2>
+    <p>This model leaves out air resistance. Real balls, especially light or fast ones, fall short of these paths because air slows them down.</p>
+
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/physics/projectile-motion/&quot; width=&quot;100%&quot; height=&quot;1150&quot; style=&quot;border:0&quot; title=&quot;Projectile Motion&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Ling, S. J., Sanny, J., &amp; Moebs, W. (2016). <i>University Physics, Volume 1</i>, Section 4.3: Projectile motion. OpenStax. https://openstax.org/books/university-physics-volume-1/pages/4-3-projectile-motion</li>
+
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  function bindSlider(id, fmt, onChange) {
+    const el = $(id), out = $(id + 'Val');
+    const upd = () => { const v = +el.value; if (out) out.textContent = fmt(v); onChange(v); };
+    el.addEventListener('input', upd); upd(); return el;
+  }
+  const cv = $('cv'), stage = $('stage');
+  let ang = 45, spd = 18, hgt = 0, g = 9.81, speed = 1, playing = true;
+  let shots = [], target = { x: 30, w: 4 }, dragging = false, hitTimer = 0;
+  const show = { dots: true, vec: false, target: true };
+  const COL = ['#d81b60', '#1e88e5', '#43a047', '#f4511e', '#8e24aa', '#00897b'];
+  let shotN = 0;
+
+  function worldW() { return Math.max(40, 1.08 * (30 * 30 / g) + 6); }
+  function view() {
+    const { w, h } = { w: cv.clientWidth, h: cv.clientHeight };
+    const W = worldW(), s = (w - 70) / W;            // px per meter
+    return { s, ox: 50, oy: h - 34, W, H: (h - 60) / s };
+  }
+
+  function fire() {
+    const a = ang * Math.PI / 180;
+    shots.push({ vx: spd * Math.cos(a), vy: spd * Math.sin(a), h0: hgt, g, t: 0, done: false, col: COL[shotN++ % COL.length], peak: hgt });
+    if (shots.length > 6) shots.shift();
+    if (!playing) { playing = true; syncPlay(); }
+  }
+  function pos(sh, t) { return { x: sh.vx * t, y: sh.h0 + sh.vy * t - 0.5 * sh.g * t * t }; }
+  function landT(sh) { return (sh.vy + Math.sqrt(sh.vy * sh.vy + 2 * sh.g * sh.h0)) / sh.g; }
+
+  function step(dt) {
+    for (const sh of shots) {
+      if (sh.done) continue;
+      sh.t += dt;
+      const T = landT(sh);
+      sh.peak = Math.max(sh.peak, pos(sh, Math.min(sh.t, sh.vy / sh.g > 0 ? sh.vy / sh.g : 0)).y);
+      if (sh.t >= T) {
+        sh.t = T; sh.done = true;
+        const x = pos(sh, T).x;
+        if (show.target && Math.abs(x - target.x) <= target.w / 2) { hitTimer = 1.6; sh.hit = true; }
+      }
+    }
+  }
+
+  function niceStep(W) { const raw = W / 8, p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 5, 10]) if (m * p >= raw) return m * p; }
+
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), v = view();
+    const X = x => v.ox + x * v.s, Y = y => v.oy - y * v.s;
+    c.clearRect(0, 0, w, h);
+    // sky grid
+    const st = niceStep(v.W);
+    c.strokeStyle = 'rgba(30,60,120,.10)'; c.lineWidth = 1; c.font = '12px Arial'; c.fillStyle = '#456';
+    for (let x = 0; x <= v.W; x += st) { c.beginPath(); c.moveTo(X(x), Y(0)); c.lineTo(X(x), 8); c.stroke(); }
+    for (let y = st; y <= v.H; y += st) { c.beginPath(); c.moveTo(X(0), Y(y)); c.lineTo(w, Y(y)); c.stroke(); c.textAlign = 'right'; c.fillText(y + ' m', X(0) - 6, Y(y) + 4); }
+    // ground
+    c.fillStyle = '#9ccc65'; c.fillRect(0, Y(0), w, h - Y(0)); c.strokeStyle = '#558b2f'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, Y(0)); c.lineTo(w, Y(0)); c.stroke();
+    c.fillStyle = '#33691e'; c.textAlign = 'center'; c.font = '12px Arial';
+    for (let x = 0; x <= v.W; x += st) c.fillText(x + ' m', X(x), Y(0) + 16);
+    // target
+    if (show.target) {
+      const tx = X(target.x), tw = Math.max(18, target.w * v.s);
+      c.fillStyle = '#fff'; c.strokeStyle = '#c62828'; c.lineWidth = 3;
+      c.beginPath(); c.ellipse(tx, Y(0), tw / 2, 6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(tx, Y(0), tw / 4, 3, 0, 0, Math.PI * 2); c.fillStyle = '#c62828'; c.fill();
+      c.fillStyle = '#222'; c.font = 'bold 12px Arial'; c.fillText(target.x.toFixed(1) + ' m', tx, Y(0) - 12);
+    }
+    // platform + cannon
+    const ph = hgt * v.s;
+    if (hgt > 0) { c.fillStyle = '#8d6e63'; c.fillRect(X(0) - 22, Y(hgt), 44, ph); c.strokeStyle = '#4e342e'; c.lineWidth = 1.5; c.strokeRect(X(0) - 22, Y(hgt), 44, ph); }
+    const a = ang * Math.PI / 180, cx = X(0), cy = Y(hgt);
+    c.save(); c.translate(cx, cy - 8); c.rotate(-a);
+    c.fillStyle = '#37474f'; c.strokeStyle = '#111'; c.lineWidth = 1.5;
+    c.beginPath(); c.roundRect(-6, -7, 40, 14, 4); c.fill(); c.stroke(); c.restore();
+    c.fillStyle = '#6d4c41'; c.beginPath(); c.arc(cx, cy - 8, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+    // shots
+    for (const sh of shots) {
+      c.strokeStyle = sh.col; c.lineWidth = 2.2; c.beginPath();
+      const n = Math.max(2, Math.ceil(sh.t * 30));
+      for (let i = 0; i <= n; i++) { const p = pos(sh, sh.t * i / n); i ? c.lineTo(X(p.x), Y(p.y)) : c.moveTo(X(p.x), Y(p.y)); }
+      c.stroke();
+      if (show.dots) { c.fillStyle = sh.col; for (let t = 0.5; t <= sh.t + 1e-9; t += 0.5) { const p = pos(sh, t); c.beginPath(); c.arc(X(p.x), Y(p.y), 3, 0, Math.PI * 2); c.fill(); } }
+      const p = pos(sh, sh.t);
+      c.fillStyle = '#222'; c.beginPath(); c.arc(X(p.x), Y(Math.max(p.y, 0)) - 5, 6, 0, Math.PI * 2); c.fill();
+      if (show.vec && !sh.done) {
+        const k = 2.2, bx = X(p.x), by = Y(p.y) - 5, vy = sh.vy - sh.g * sh.t;
+        arrow(c, bx, by, bx + sh.vx * k, by, '#1565c0');
+        arrow(c, bx, by, bx, by - vy * k, '#c62828');
+      }
+    }
+  }
+  function arrow(c, x0, y0, x1, y1, col) {
+    const L = Math.hypot(x1 - x0, y1 - y0); if (L < 4) return;
+    const ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1 - ux * 6, y1 - uy * 6); c.stroke();
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - ux * 10 - uy * 5, y1 - uy * 10 + ux * 5); c.lineTo(x1 - ux * 10 + uy * 5, y1 - uy * 10 - ux * 5); c.fill();
+  }
+
+  function updateUI() {
+    const sh = shots[shots.length - 1];
+    $('rT').textContent = sh ? sh.t.toFixed(2) : '0.00';
+    $('rX').textContent = sh && sh.done ? pos(sh, sh.t).x.toFixed(1) : '–';
+    $('rY').textContent = sh ? sh.peak.toFixed(1) : '–';
+    $('hit').hidden = !(hitTimer > 0);
+  }
+
+  // dragging the target
+  function worldX(e) { const r = cv.getBoundingClientRect(), v = view(); return (e.clientX - r.left - v.ox) / v.s; }
+  cv.addEventListener('pointerdown', e => { if (!show.target) return; const v = view(); if (Math.abs(worldX(e) - target.x) * v.s < 24) { dragging = true; cv.setPointerCapture(e.pointerId); } });
+  cv.addEventListener('pointermove', e => { const v = view(); if (dragging) target.x = Math.max(2, Math.min(v.W - 2, Math.round(worldX(e) * 2) / 2)); cv.style.cursor = (dragging || (show.target && Math.abs(worldX(e) - target.x) * v.s < 24)) ? 'grab' : 'default'; });
+  cv.addEventListener('pointerup', () => { dragging = false; });
+
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+  $('fire').addEventListener('click', fire);
+  $('restart').addEventListener('click', () => { shots = []; hitTimer = 0; });
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  document.querySelectorAll('input[name=grav]').forEach(r => r.addEventListener('change', () => {
+    g = +r.value; shots = []; hitTimer = 0; target.x = Math.round(worldW() * 0.33);
+  }));
+  bindSlider('ang', v => v + '°', v => { ang = v; });
+  bindSlider('spd', v => v.toFixed(1) + ' m/s', v => { spd = v; });
+  bindSlider('hgt', v => v.toFixed(1) + ' m', v => { hgt = v; });
+  $('showDots').addEventListener('change', e => { show.dots = e.target.checked; });
+  $('showVec').addEventListener('change', e => { show.vec = e.target.checked; });
+  $('showTarget').addEventListener('change', e => { show.target = e.target.checked; });
+  target.x = Math.round(worldW() * 0.33);
+
+  syncPlay();
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) step(realDt * speed);
+    if (hitTimer > 0) hitTimer -= realDt;
+    draw(); updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>

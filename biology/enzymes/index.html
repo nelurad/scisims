@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enzyme Activity · BioSims</title>
+<meta name="description" content="See how enzymes speed up reactions, and how temperature, pH, substrate amount, and inhibitors change their rate.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #e2f5d6; }
+  .stage { background: #f6fdf0; border-color: #9b9; }
+  .info, .embed-box { border-color: #9b9; }
+  #chart { height: 160px; }
+  .bigyellow.sm { font-size: 15px; padding: 7px 10px; margin: 4px 4px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All BioSims</a>
+  <h1>Enzyme Activity</h1>
+  <p class="intro">Enzymes grab substrate molecules in their active site and split them into products. Change the temperature and pH, add more substrate, or add an inhibitor, and watch the reaction rate.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="Enzymes bind substrate molecules and release products; temperature and pH change how well they work"></canvas>
+        <div class="readout">Products made: <b id="rP">0</b><br>Rate: <b id="rR">0.0</b> per second<br>Working enzymes: <b id="rE">0</b> of 8</div>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.3"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+        </div>
+        <div class="right-ctrl">
+          <button class="bigyellow" id="addS" type="button">Add 20<br>Substrate</button>
+          <button class="rbtn reset" id="restart" type="button" aria-label="Start over">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="chartbox" id="chartbox">
+        <h2>Reaction rate</h2>
+        <canvas id="chart" role="img" aria-label="Line chart of reaction rate over time"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Conditions</h2>
+        <label class="slider">Temperature <b><span id="tempVal"></span></b><input type="range" id="temp" min="0" max="70" step="1" value="37"></label>
+        <label class="slider">pH <b><span id="phVal"></span></b><input type="range" id="ph" min="1" max="13" step="0.5" value="7"></label>
+      </div>
+      <div class="box">
+        <h2>Inhibitor</h2>
+        <button class="bigyellow sm" id="addI" type="button">Add 10 inhibitor</button>
+        <button class="bigyellow sm" id="clrI" type="button">Remove all</button>
+      </div>
+      <div class="box">
+        <h2>Legend</h2>
+        <div class="lg"><svg width="30" height="26"><path d="M15 13 L27 6 A13 13 0 1 0 27 20 Z" fill="#43a047" stroke="#1b5e20" stroke-width="1.5"/></svg>Enzyme</div>
+        <div class="lg"><svg width="30" height="26"><path d="M8 13 L22 5 L22 21 Z" fill="#e53935" stroke="#7f0000" stroke-width="1.2"/></svg>Substrate</div>
+        <div class="lg"><svg width="30" height="26"><path d="M8 13 L22 5 L22 12 Z M8 14 L22 14 L22 21 Z" fill="#fdd835" stroke="#8d7a00" stroke-width="1.2"/></svg>Products</div>
+        <div class="lg"><svg width="30" height="26"><path d="M8 13 L22 5 L22 21 Z" fill="#78909c" stroke="#263238" stroke-width="1.2"/></svg>Inhibitor</div>
+        <div class="lg"><svg width="30" height="26"><path d="M15 13 L24 9 Q28 3 22 2 Q8 0 4 10 Q2 22 14 24 Q26 25 25 17 Z" fill="#a5a5a5" stroke="#555" stroke-width="1.5"/></svg>Denatured enzyme</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>The active site fits the substrate.</b> When a substrate molecule bumps into an enzyme's active site at the right angle, it binds. The enzyme splits it into two products and lets them go. The enzyme is not used up, so it can do this again and again.</li>
+      <li><b>Temperature speeds things up, up to a point.</b> Warmer molecules move faster and collide more often. But too much heat shakes the enzyme out of shape (it denatures). A denatured enzyme stops working, and it does not recover when it cools down.</li>
+      <li><b>pH changes the active site.</b> Each enzyme works best at a certain pH. The enzyme here works best near pH 7. Farther from that, its active site holds the substrate less well, so fewer collisions lead to a reaction.</li>
+      <li><b>More substrate helps, until the enzymes are busy.</b> Adding substrate raises the rate at first. Once every enzyme is busy almost all the time, adding more barely helps.</li>
+      <li><b>Inhibitors block the active site.</b> The gray inhibitor looks like the substrate and sits in the active site without reacting, so the enzyme can't work on real substrate while it is there.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Add substrate several times and watch the rate. When does adding more stop making much difference? Then raise the temperature to 60°C for a few seconds and bring it back down to 37°C. Does the rate come back?</p>
+    <h2>Keep in mind</h2>
+    <p>Real enzymes vary a lot. Many human enzymes work best near body temperature and pH 7, but stomach enzymes like pepsin work best in strong acid, and enzymes from microbes in hot springs can work near boiling. The numbers in this model are chosen to show the patterns, not to match one specific enzyme.</p>
+
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/biology/enzymes/&quot; width=&quot;100%&quot; height=&quot;1200&quot; style=&quot;border:0&quot; title=&quot;Enzyme Activity&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Clark, M. A., Douglas, M., &amp; Choi, J. (2018). <i>Biology 2e</i>, Section 6.5: Enzymes. OpenStax. https://openstax.org/books/biology-2e/pages/6-5-enzymes</li>
+        <li>Michaelis, L., &amp; Menten, M. L. (1913). Die Kinetik der Invertinwirkung. <i>Biochemische Zeitschrift, 49</i>, 333&ndash;369.</li>
+
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  function bindSlider(id, fmt, onChange) {
+    const el = $(id), out = $(id + 'Val');
+    const upd = () => { const v = +el.value; if (out) out.textContent = fmt(v); onChange(v); };
+    el.addEventListener('input', upd); upd(); return el;
+  }
+  const cv = $('cv'), chart = $('chart');
+  const W = 600, H = 400, NE = 8, ER = 26;
+  let enz = [], mols = [], temp = 37, ph = 7, speed = 1, playing = true, t = 0, made = 0, recent = [], hist = [], histT = 0;
+
+  const vth = () => 22 + 70 * Math.max(0, temp) / 37 * 0.6;            // molecule speed grows with temperature
+  const phFit = () => Math.exp(-(((ph - 7) / 2.2) ** 2));
+  const denatureRate = () => temp <= 42 ? 0 : 0.012 * Math.exp((temp - 42) / 5);  // per enzyme per second
+
+  function rndPos(r) { return { x: r + Math.random() * (W - 2 * r), y: r + Math.random() * (H - 2 * r) }; }
+  function addMol(kind, n) { for (let i = 0; i < n; i++) { const p = rndPos(10), a = Math.random() * 7; mols.push({ kind, x: p.x, y: p.y, vx: Math.cos(a), vy: Math.sin(a), rot: Math.random() * 7, age: 0 }); } }
+  function reset() {
+    enz = []; mols = []; t = 0; made = 0; recent = []; hist = [];
+    for (let i = 0; i < NE; i++) { const p = { x: 70 + (i % 4) * 150, y: 110 + Math.floor(i / 4) * 180 }; const a = Math.random() * 7; enz.push({ x: p.x, y: p.y, vx: Math.cos(a) * 8, vy: Math.sin(a) * 8, rot: Math.random() * 7, w: (Math.random() - 0.5) * 0.6, state: 'free', bound: null, timer: 0, dead: false }); }
+    addMol('S', 30);
+  }
+  function site(e) { return { x: e.x + Math.cos(e.rot) * (ER - 4), y: e.y + Math.sin(e.rot) * (ER - 4) }; }
+
+  function step(dt) {
+    t += dt;
+    const v = vth();
+    for (const e of enz) {
+      e.x += e.vx * dt; e.y += e.vy * dt; e.rot += e.w * dt;
+      if (e.x < ER || e.x > W - ER) { e.vx *= -1; e.x = Math.max(ER, Math.min(W - ER, e.x)); }
+      if (e.y < ER || e.y > H - ER) { e.vy *= -1; e.y = Math.max(ER, Math.min(H - ER, e.y)); }
+      if (!e.dead && Math.random() < denatureRate() * dt) { e.dead = true; if (e.bound) { e.bound.held = false; e.bound = null; } e.state = 'free'; }
+      if (e.state === 'busy') {
+        e.timer -= dt;
+        if (e.timer <= 0) {
+          const s = e.bound, p = site(e);
+          mols.splice(mols.indexOf(s), 1);
+          for (const k of [-1, 1]) { const a = e.rot + k * 0.6; mols.push({ kind: 'P', x: p.x + Math.cos(a) * 8, y: p.y + Math.sin(a) * 8, vx: Math.cos(a), vy: Math.sin(a), rot: a, age: 0, half: k }); }
+          made++; recent.push(t); e.bound = null; e.state = 'free';
+        }
+      } else if (e.state === 'blocked') {
+        e.timer -= dt; if (e.timer <= 0) { const s = e.bound; s.held = false; const a = e.rot; s.vx = Math.cos(a); s.vy = Math.sin(a); s.x += s.vx * 10; s.y += s.vy * 10; e.bound = null; e.state = 'free'; }
+      }
+    }
+    for (const m of mols) {
+      if (m.held) { const e = m.holder, p = site(e); m.x = p.x; m.y = p.y; m.rot = e.rot; continue; }
+      m.vx += (Math.random() - 0.5) * 6 * dt; m.vy += (Math.random() - 0.5) * 6 * dt;
+      const n = Math.hypot(m.vx, m.vy) || 1; m.vx /= n; m.vy /= n;
+      m.x += m.vx * v * dt; m.y += m.vy * v * dt; m.rot += dt * 2; m.age += dt;
+      if (m.x < 8 || m.x > W - 8) { m.vx *= -1; m.x = Math.max(8, Math.min(W - 8, m.x)); }
+      if (m.y < 8 || m.y > H - 8) { m.vy *= -1; m.y = Math.max(8, Math.min(H - 8, m.y)); }
+      if (m.kind === 'P') continue;
+      for (const e of enz) {
+        if (e.dead || e.state !== 'free') continue;
+        const p = site(e);
+        if (Math.hypot(m.x - p.x, m.y - p.y) < 12) {
+          const fit = m.kind === 'S' ? phFit() : 0.9;
+          if (Math.random() < fit) {
+            m.held = true; m.holder = e; e.bound = m;
+            if (m.kind === 'S') { e.state = 'busy'; e.timer = 0.6; } else { e.state = 'blocked'; e.timer = 3 + Math.random() * 3; }
+          } else { m.vx *= -1; m.vy *= -1; }
+          break;
+        }
+      }
+    }
+    // keep product count manageable: old products fade away
+    mols = mols.filter(m => !(m.kind === 'P' && m.age > 6));
+    while (recent.length && recent[0] < t - 4) recent.shift();
+    histT += dt; if (histT >= 0.25) { histT = 0; hist.push([t, rate()]); if (hist.length > 480) hist.shift(); }
+  }
+  const rate = () => recent.length / Math.min(4, Math.max(t, 0.5));
+
+  function drawEnzyme(c, e) {
+    c.save(); c.translate(e.x, e.y); c.rotate(e.rot);
+    if (e.dead) {
+      c.fillStyle = '#a5a5a5'; c.strokeStyle = '#555'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(4, 0); c.quadraticCurveTo(ER, -2, ER * 0.6, -ER * 0.9); c.quadraticCurveTo(-ER * 0.2, -ER * 1.2, -ER, -4); c.quadraticCurveTo(-ER * 1.1, ER, 0, ER * 0.9); c.quadraticCurveTo(ER * 1.1, ER * 0.8, ER * 0.8, 6); c.closePath(); c.fill(); c.stroke();
+    } else {
+      const open = 0.38 + 0.25 * (1 - phFit());   // active site opening distorts away from ideal pH
+      c.fillStyle = e.state === 'busy' ? '#66bb6a' : '#43a047'; c.strokeStyle = '#1b5e20'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(ER * 0.15, 0); c.arc(0, 0, ER, open, Math.PI * 2 - open); c.closePath(); c.fill(); c.stroke();
+    }
+    c.restore();
+  }
+  function drawMol(c, m) {
+    c.save(); c.translate(m.x, m.y); c.rotate(m.rot);
+    if (m.kind === 'P') {
+      c.globalAlpha = Math.min(1, Math.max(0, (6 - m.age) / 1.5));
+      c.fillStyle = '#fdd835'; c.strokeStyle = '#8d7a00'; c.lineWidth = 1.2;
+      c.beginPath(); if (m.half < 0) { c.moveTo(-7, 0); c.lineTo(7, -8); c.lineTo(7, -1); } else { c.moveTo(-7, 1); c.lineTo(7, 1); c.lineTo(7, 8); } c.closePath(); c.fill(); c.stroke();
+    } else {
+      c.fillStyle = m.kind === 'S' ? '#e53935' : '#78909c'; c.strokeStyle = m.kind === 'S' ? '#7f0000' : '#263238'; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(-7, 0); c.lineTo(7, -8); c.lineTo(7, 8); c.closePath(); c.fill(); c.stroke();
+    }
+    c.restore();
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
+    c.clearRect(0, 0, w, h); c.save(); c.translate(ox, oy); c.scale(s, s);
+    const warm = Math.max(0, Math.min(1, (temp - 37) / 33)), cool = Math.max(0, Math.min(1, (37 - temp) / 37));
+    c.fillStyle = `rgb(${Math.round(240 + 15 * warm - 20 * cool)},${Math.round(250 - 20 * warm - 5 * cool)},${Math.round(245 - 40 * warm + 10 * cool)})`;
+    c.fillRect(0, 0, W, H); c.strokeStyle = '#557'; c.lineWidth = 2 / s; c.strokeRect(0, 0, W, H);
+    for (const e of enz) drawEnzyme(c, e);
+    for (const m of mols) drawMol(c, m);
+    c.restore();
+  }
+  function drawChart() {
+    if ($('chartbox').hidden) return;
+    const { g: c, w, h } = fitCanvas(chart); c.clearRect(0, 0, w, h);
+    const l = 40, b = h - 22, top = 8, maxY = Math.max(4, Math.ceil(Math.max(0, ...hist.map(r => r[1])) / 2) * 2);
+    const t0 = hist.length ? hist[0][0] : 0, t1 = Math.max(t0 + 30, hist.length ? hist[hist.length - 1][0] : 30);
+    const X = tt => l + (w - l - 10) * (tt - t0) / (t1 - t0), Y = v => b - (b - top) * v / maxY;
+    c.strokeStyle = '#999'; c.beginPath(); c.moveTo(l, top); c.lineTo(l, b); c.lineTo(w - 10, b); c.stroke();
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'right'; c.fillText(maxY + '/s', l - 4, top + 8); c.fillText('0', l - 4, b);
+    c.textAlign = 'center'; c.fillText('time (s)', (l + w) / 2, h - 4);
+    c.strokeStyle = '#e65100'; c.lineWidth = 2.5; c.beginPath(); hist.forEach((r, i) => i ? c.lineTo(X(r[0]), Y(r[1])) : c.moveTo(X(r[0]), Y(r[1]))); c.stroke();
+  }
+  function updateUI() {
+    $('rP').textContent = made; $('rR').textContent = rate().toFixed(1);
+    $('rE').textContent = enz.filter(e => !e.dead).length;
+  }
+
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+  $('restart').addEventListener('click', reset);
+  $('addS').addEventListener('click', () => { if (mols.filter(m => m.kind === 'S').length < 200) addMol('S', 20); });
+  $('addI').addEventListener('click', () => { if (mols.filter(m => m.kind === 'I').length < 60) addMol('I', 10); });
+  $('clrI').addEventListener('click', () => {
+    for (const e of enz) if (e.state === 'blocked') { e.state = 'free'; e.bound = null; }
+    mols = mols.filter(m => m.kind !== 'I');
+  });
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  bindSlider('temp', v => v + ' °C', v => { temp = v; });
+  bindSlider('ph', v => v.toFixed(1), v => { ph = v; });
+
+  reset(); syncPlay();
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) { let d = realDt * speed; while (d > 1e-9) { const hh = Math.min(1 / 120, d); step(hh); d -= hh; } }
+    draw(); drawChart(); updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>

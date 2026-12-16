@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waves on a String · PhysSims</title>
+<meta name="description" content="Wiggle one end of a string and watch waves travel, reflect, and form standing waves.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #dbe8ff; }
+  .stage { background: #f2f7ff; border-color: #9ab; }
+  .info, .embed-box { border-color: #9ab; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All PhysSims</a>
+  <h1>Waves on a String</h1>
+  <p class="intro">Shake the left end of the string with the oscillator, or send a single pulse. Change the end of the string on the right and see what happens when waves bounce back.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="A string of beads with an oscillator on the left end, showing traveling and standing waves"></canvas>
+        <div class="readout">Time: <b id="rT">0.0</b> s<br>Wavelength: <b id="rL">–</b> cm</div>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.25"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+          <button class="rbtn step" id="stepBtn" type="button" aria-label="Step forward">
+            <svg width="22" height="22" viewBox="0 0 22 22"><rect x="3" y="4" width="3.5" height="14" fill="#555"/><path d="M9 4 L19 11 L9 18 Z" fill="#555"/></svg>
+          </button>
+        </div>
+        <div class="right-ctrl">
+          <button class="bigyellow" id="pulse" type="button">Send<br>a Pulse</button>
+          <button class="rbtn reset" id="restart" type="button" aria-label="Flatten the string">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box" role="radiogroup" aria-label="Left end">
+        <h2>Left end</h2>
+        <label class="opt"><input type="radio" name="mode" value="osc" checked> Oscillator</label>
+        <label class="opt"><input type="radio" name="mode" value="pulse"> Pulse only</label>
+        <label class="slider">Frequency <b><span id="freqVal"></span></b><input type="range" id="freq" min="0.2" max="3" step="0.05" value="1.2"></label>
+        <label class="slider">Amplitude <b><span id="ampVal"></span></b><input type="range" id="amp" min="0.2" max="1.5" step="0.05" value="0.6"></label>
+      </div>
+      <div class="box" role="radiogroup" aria-label="Right end">
+        <h2>Right end</h2>
+        <label class="opt"><input type="radio" name="end" value="fixed" checked> Fixed end</label>
+        <label class="opt"><input type="radio" name="end" value="loose"> Loose end</label>
+        <label class="opt"><input type="radio" name="end" value="none"> No end</label>
+      </div>
+      <div class="box">
+        <h2>String</h2>
+        <label class="slider">Damping <b><span id="dampVal"></span></b><input type="range" id="damp" min="0" max="10" step="1" value="1"></label>
+        <label class="opt"><input type="checkbox" id="showRuler"> Ruler</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>A wave is a disturbance that travels.</b> Each bead only moves up and down, but it pulls on its neighbor, so the shape moves along the string. Watch the green beads: they never move sideways.</li>
+      <li><b>Frequency and wavelength trade off.</b> The wave speed on this string is set (50 cm per second). Shake faster and the wavelength gets shorter, because wave speed = frequency × wavelength.</li>
+      <li><b>Waves reflect at the end.</b> At a fixed end, a pulse comes back upside down. At a loose end, it comes back right side up. With no end, the wave just leaves.</li>
+      <li><b>Standing waves.</b> When reflected waves overlap the incoming ones at just the right frequencies, some points stay still (nodes) while others swing widely (antinodes). The pattern stops traveling and seems to stand in place.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Set the right end to <b>Fixed</b> and slowly raise the frequency from 0.2 Hz. At which frequencies do you get a clean standing wave with 1, 2, and 3 loops? How are those frequencies related?</p>
+    <h2>Keep in mind</h2>
+    <p>This is a simplified model of a string, made of 120 beads joined by springs. Real strings, like guitar strings, have far more tension, so their waves travel hundreds of meters per second.</p>
+
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/physics/waves-on-a-string/&quot; width=&quot;100%&quot; height=&quot;1150&quot; style=&quot;border:0&quot; title=&quot;Waves on a String&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Ling, S. J., Sanny, J., &amp; Moebs, W. (2016). <i>University Physics, Volume 1</i>, Chapter 16: Waves (Sections 16.5 and 16.6). OpenStax. https://openstax.org/books/university-physics-volume-1/pages/16-introduction</li>
+
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  function bindSlider(id, fmt, onChange) {
+    const el = $(id), out = $(id + 'Val');
+    const upd = () => { const v = +el.value; if (out) out.textContent = fmt(v); onChange(v); };
+    el.addEventListener('input', upd); upd(); return el;
+  }
+  const cv = $('cv');
+  const N = 121, LEN = 100, dx = LEN / (N - 1), C = 50;   // string 100 cm, wave speed 50 cm/s
+  let y = new Float64Array(N), yp = new Float64Array(N);   // current and previous displacement (cm)
+  let freq = 1.2, amp = 0.6, damp = 1, mode = 'osc', end = 'fixed', speed = 1, playing = true, t = 0, phase = 0, pulseT = -1;
+  const show = { ruler: false };
+  const DT = 0.4 * dx / C;   // stable explicit step
+
+  function reset() { y.fill(0); yp.fill(0); t = 0; phase = 0; pulseT = -1; }
+  function leftY() {
+    if (mode === 'osc') return amp * 4 * Math.sin(phase);
+    if (pulseT >= 0) { const d = 0.35, u = pulseT / d; return u < 1 ? amp * 4 * Math.sin(Math.PI * u) : 0; }
+    return 0;
+  }
+  function step(dt) {
+    const r2 = (C * dt / dx) ** 2, b = damp * 0.04 * dt;
+    const yn = new Float64Array(N);
+    for (let i = 1; i < N - 1; i++) yn[i] = (2 * y[i] - (1 - b) * yp[i] + r2 * (y[i + 1] - 2 * y[i] + y[i - 1])) / (1 + b);
+    t += dt; phase += 2 * Math.PI * freq * dt; if (pulseT >= 0) pulseT += dt;
+    yn[0] = leftY();
+    if (end === 'fixed') yn[N - 1] = 0;
+    else if (end === 'loose') yn[N - 1] = yn[N - 2];
+    else { const k = (C * dt - dx) / (C * dt + dx); yn[N - 1] = y[N - 2] + k * (yn[N - 2] - y[N - 1]); }
+    yp = y; y = yn;
+  }
+
+  function wavelength() { return mode === 'osc' ? C / freq : null; }
+
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv);
+    c.clearRect(0, 0, w, h);
+    const x0 = 70, x1 = w - 60, sx = (x1 - x0) / LEN, sy = Math.min(sx * 1.0, (h / 2 - 20) / 10), my = h / 2;
+    const X = i => x0 + i * dx * sx, Y = v => my - v * sy;
+    // center line
+    c.strokeStyle = 'rgba(30,60,120,.25)'; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(x0, my); c.lineTo(x1, my); c.stroke(); c.setLineDash([]);
+    // oscillator / wrench at left
+    c.fillStyle = '#90a4ae'; c.strokeStyle = '#37474f'; c.lineWidth = 2;
+    c.fillRect(x0 - 50, Y(y[0]) - 10, 44, 20); c.strokeRect(x0 - 50, Y(y[0]) - 10, 44, 20);
+    c.fillStyle = '#37474f'; c.fillRect(x0 - 30, my - (h / 2 - 16), 4, h - 32);
+    // right end
+    if (end === 'fixed') { c.fillStyle = '#8d6e63'; c.fillRect(x1 + 4, my - 60, 16, 120); c.strokeStyle = '#4e342e'; c.strokeRect(x1 + 4, my - 60, 16, 120); }
+    else if (end === 'loose') { c.strokeStyle = '#555'; c.lineWidth = 4; c.beginPath(); c.moveTo(x1 + 12, 20); c.lineTo(x1 + 12, h - 20); c.stroke(); c.fillStyle = '#ffca28'; c.strokeStyle = '#555'; c.lineWidth = 2; c.beginPath(); c.arc(x1 + 12, Y(y[N - 1]), 8, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    else { c.fillStyle = '#456'; c.font = '13px Arial'; c.textAlign = 'center'; c.fillText('→ string keeps going', x1 - 10, my + 80); }
+    // string
+    c.strokeStyle = '#555'; c.lineWidth = 1.5; c.beginPath();
+    for (let i = 0; i < N; i++) i ? c.lineTo(X(i), Y(y[i])) : c.moveTo(X(i), Y(y[i])); c.stroke();
+    for (let i = 0; i < N; i++) { c.fillStyle = i % 10 === 0 ? '#43a047' : '#e53935'; c.beginPath(); c.arc(X(i), Y(y[i]), i % 10 === 0 ? 5.5 : 4, 0, Math.PI * 2); c.fill(); }
+    // ruler
+    if (show.ruler) {
+      const ry = h - 30; c.fillStyle = 'rgba(255,236,179,.95)'; c.fillRect(x0, ry - 4, LEN * sx, 26); c.strokeStyle = '#8d6e63'; c.lineWidth = 1; c.strokeRect(x0, ry - 4, LEN * sx, 26);
+      c.fillStyle = '#4e342e'; c.font = '11px Arial'; c.textAlign = 'center';
+      for (let cm = 0; cm <= LEN; cm += 5) { const x = x0 + cm * sx; c.beginPath(); c.moveTo(x, ry - 4); c.lineTo(x, ry + (cm % 10 ? 2 : 6)); c.stroke(); if (cm % 10 === 0) c.fillText(cm, x, ry + 17); }
+    }
+  }
+  function updateUI() {
+    $('rT').textContent = t.toFixed(1);
+    const L = wavelength(); $('rL').textContent = L ? L.toFixed(1) : '–';
+    $('pulse').disabled = mode !== 'pulse';
+  }
+
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+  $('stepBtn').addEventListener('click', () => { playing = false; syncPlay(); const n = Math.round((1 / 30) / DT); for (let i = 0; i < n; i++) step(DT); });
+  $('pulse').addEventListener('click', () => { pulseT = 0; if (!playing) { playing = true; syncPlay(); } });
+  $('restart').addEventListener('click', reset);
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { mode = r.value; reset(); }));
+  document.querySelectorAll('input[name=end]').forEach(r => r.addEventListener('change', () => { end = r.value; }));
+  bindSlider('freq', v => v.toFixed(2) + ' Hz', v => { freq = v; });
+  bindSlider('amp', v => (v * 4).toFixed(1) + ' cm', v => { amp = v; });
+  bindSlider('damp', v => v === 0 ? 'none' : v === 10 ? 'lots' : String(v), v => { damp = v; });
+  $('showRuler').addEventListener('change', e => { show.ruler = e.target.checked; });
+
+  syncPlay();
+  let last = performance.now(), acc = 0;
+  function frame(now) {
+    const realDt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) { acc += realDt * speed; while (acc >= DT) { step(DT); acc -= DT; } }
+    draw(); updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>

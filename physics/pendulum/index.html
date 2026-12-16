@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pendulum · PhysSims</title>
+<meta name="description" content="Swing a pendulum and explore what sets its period, and how its energy changes form.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #dbe8ff; }
+  .stage { background: #f2f7ff; border-color: #9ab; }
+  .info, .embed-box { border-color: #9ab; }
+  .stage { touch-action: none; }
+  #chart { height: 170px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All PhysSims</a>
+  <h1>Pendulum</h1>
+  <p class="intro">Drag the bob to pull the pendulum to one side, then let go. Change the length, the mass, and the gravity, and see which of them changes how long one swing takes.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="A pendulum swinging from a pivot; drag the bob to set its starting angle"></canvas>
+        <div class="readout">Angle: <b id="rA">0</b>°<br>Period (measured): <b id="rP">–</b> s<br>Period (formula): <b id="rF">–</b> s</div>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.25"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+          <button class="rbtn step" id="stepBtn" type="button" aria-label="Step forward">
+            <svg width="22" height="22" viewBox="0 0 22 22"><rect x="3" y="4" width="3.5" height="14" fill="#555"/><path d="M9 4 L19 11 L9 18 Z" fill="#555"/></svg>
+          </button>
+        </div>
+        <div class="right-ctrl">
+          <button class="bigyellow" id="release" type="button">Pull back<br>to 30°</button>
+          <button class="rbtn reset" id="restart" type="button" aria-label="Stop the pendulum">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="chartbox" id="chartbox">
+        <h2>Energy</h2>
+        <canvas id="chart" role="img" aria-label="Bar chart of kinetic, potential, thermal, and total energy"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Pendulum</h2>
+        <label class="slider">Length <b><span id="lenVal"></span></b><input type="range" id="len" min="0.3" max="2" step="0.05" value="1.2"></label>
+        <label class="slider">Mass <b><span id="massVal"></span></b><input type="range" id="mass" min="0.1" max="2" step="0.1" value="1"></label>
+        <label class="slider">Friction <b><span id="fricVal"></span></b><input type="range" id="fric" min="0" max="10" step="1" value="0"></label>
+      </div>
+      <div class="box" role="radiogroup" aria-label="Gravity">
+        <h2>Gravity</h2>
+        <label class="opt"><input type="radio" name="grav" value="9.81" checked> Earth (9.81 m/s²)</label>
+        <label class="opt"><input type="radio" name="grav" value="3.71"> Mars (3.71 m/s²)</label>
+        <label class="opt"><input type="radio" name="grav" value="1.62"> Moon (1.62 m/s²)</label>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="showTrail" checked> Trail</label>
+        <label class="opt"><input type="checkbox" id="showChart" checked> Energy chart</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Gravity pulls the bob back toward the bottom.</b> The farther the pendulum is pulled to the side, the harder gravity pulls it back. It overshoots the bottom and swings up the other side.</li>
+      <li><b>The period is the time for one full swing</b>, there and back. For small swings it depends only on the length and the strength of gravity: <i>T</i> = 2π√(<i>L</i>/<i>g</i>). Mass is not in the formula.</li>
+      <li><b>Energy changes form.</b> At the top of a swing the bob stops, so all its energy is potential energy. At the bottom it moves fastest, so the energy is mostly kinetic. With friction on, some energy turns into thermal energy each swing, and the swings shrink.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Change only the mass and compare the measured period. Then make the pendulum four times as long. How much longer does a swing take? Finally, pull it back to a large angle, like 70°. Does the formula still match the measured period?</p>
+    <h2>Keep in mind</h2>
+    <p>The formula is an approximation that works best for swings smaller than about 15°. Big swings take a little longer than it predicts. This simulation solves the full equation, so you can see the difference.</p>
+
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/physics/pendulum/&quot; width=&quot;100%&quot; height=&quot;1150&quot; style=&quot;border:0&quot; title=&quot;Pendulum&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Ling, S. J., Sanny, J., &amp; Moebs, W. (2016). <i>University Physics, Volume 1</i>, Section 15.4: Pendulums. OpenStax. https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums</li>
+
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  function bindSlider(id, fmt, onChange) {
+    const el = $(id), out = $(id + 'Val');
+    const upd = () => { const v = +el.value; if (out) out.textContent = fmt(v); onChange(v); };
+    el.addEventListener('input', upd); upd(); return el;
+  }
+  const cv = $('cv'), chart = $('chart');
+  let L = 1.2, m = 1, fric = 0, g = 9.81, speed = 1, playing = true;
+  let th = 0, om = 0, t = 0, E0 = 0, lastCross = null, period = null, dragging = false;
+  let trail = [];
+  const show = { trail: true };
+
+  const acc = (a, w) => -(g / L) * Math.sin(a) - fric * 0.05 * w;
+  function step(dt) {
+    const k1a = om, k1w = acc(th, om);
+    const k2a = om + k1w * dt / 2, k2w = acc(th + k1a * dt / 2, om + k1w * dt / 2);
+    const k3a = om + k2w * dt / 2, k3w = acc(th + k2a * dt / 2, om + k2w * dt / 2);
+    const k4a = om + k3w * dt, k4w = acc(th + k3a * dt, om + k3w * dt);
+    const prev = th;
+    th += dt * (k1a + 2 * k2a + 2 * k3a + k4a) / 6;
+    om += dt * (k1w + 2 * k2w + 2 * k3w + k4w) / 6;
+    t += dt;
+    if (prev < 0 && th >= 0 && Math.abs(om) > 1e-3) {
+      const tc = t - dt * th / (th - prev);
+      if (lastCross !== null) period = tc - lastCross;
+      lastCross = tc;
+    }
+  }
+  const KE = () => 0.5 * m * (L * om) ** 2;
+  const PE = () => m * g * L * (1 - Math.cos(th));
+  function setAngle(a) { th = a; om = 0; t = 0; lastCross = null; period = null; trail = []; E0 = PE(); }
+
+  function view() {
+    const w = cv.clientWidth, h = cv.clientHeight, s = (h - 70) / 2.05;
+    return { w, h, s, px: w / 2, py: 30 };
+  }
+  function bobXY(v) { return { x: v.px + Math.sin(th) * L * v.s, y: v.py + Math.cos(th) * L * v.s }; }
+  function bobR() { return 8 + 10 * Math.cbrt(m); }
+
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), v = view();
+    c.clearRect(0, 0, w, h);
+    // protractor
+    c.strokeStyle = 'rgba(30,60,120,.25)'; c.lineWidth = 1; c.setLineDash([4, 4]);
+    c.beginPath(); c.moveTo(v.px, v.py); c.lineTo(v.px, v.py + 2 * v.s); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#456'; c.font = '12px Arial'; c.textAlign = 'center';
+    for (const d of [-60, -30, 30, 60]) { const a = d * Math.PI / 180, r = 70; c.fillText(Math.abs(d) + '°', v.px + Math.sin(a) * (r + 12), v.py + Math.cos(a) * (r + 12) + 4); c.beginPath(); c.moveTo(v.px + Math.sin(a) * (r - 6), v.py + Math.cos(a) * (r - 6)); c.lineTo(v.px + Math.sin(a) * r, v.py + Math.cos(a) * r); c.stroke(); }
+    // ceiling
+    c.fillStyle = '#8d6e63'; c.fillRect(v.px - 70, v.py - 16, 140, 12); c.strokeStyle = '#4e342e'; c.strokeRect(v.px - 70, v.py - 16, 140, 12);
+    // length scale
+    c.strokeStyle = '#456'; c.lineWidth = 1.5; const sx = w - 34;
+    c.beginPath(); c.moveTo(sx, v.py); c.lineTo(sx, v.py + v.s); c.moveTo(sx - 6, v.py); c.lineTo(sx + 6, v.py); c.moveTo(sx - 6, v.py + v.s); c.lineTo(sx + 6, v.py + v.s); c.stroke();
+    c.save(); c.translate(sx - 12, v.py + v.s / 2); c.rotate(-Math.PI / 2); c.fillText('1 m', 0, 0); c.restore();
+    // trail
+    if (show.trail && trail.length > 1) {
+      for (let i = 1; i < trail.length; i++) { c.strokeStyle = `rgba(216,27,96,${i / trail.length * 0.6})`; c.lineWidth = 3; c.beginPath(); c.moveTo(trail[i - 1].x, trail[i - 1].y); c.lineTo(trail[i].x, trail[i].y); c.stroke(); }
+    }
+    const b = bobXY(v);
+    c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(v.px, v.py); c.lineTo(b.x, b.y); c.stroke();
+    c.fillStyle = '#333'; c.beginPath(); c.arc(v.px, v.py, 4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#1e88e5'; c.strokeStyle = '#0d3c73'; c.lineWidth = 2; c.beginPath(); c.arc(b.x, b.y, bobR(), 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.font = 'bold 12px Arial'; c.fillText(m.toFixed(1) + ' kg', b.x, b.y + 4);
+  }
+
+  function drawChart() {
+    if ($('chartbox').hidden) return;
+    const { g: c, w, h } = fitCanvas(chart);
+    c.clearRect(0, 0, w, h);
+    const ke = KE(), pe = PE(), tot = Math.max(E0, ke + pe), th_ = Math.max(0, tot - ke - pe);
+    const bars = [['Kinetic', ke, '#43a047'], ['Potential', pe, '#1e88e5'], ['Thermal', th_, '#e53935'], ['Total', tot, '#555']];
+    const top = Math.max(E0, 1e-6) * 1.1, bw = Math.min(70, (w - 60) / 4 - 20), base = h - 26;
+    c.strokeStyle = '#999'; c.beginPath(); c.moveTo(40, 6); c.lineTo(40, base); c.lineTo(w - 8, base); c.stroke();
+    c.font = '13px Arial'; c.textAlign = 'center';
+    bars.forEach(([name, val, col], i) => {
+      const x = 60 + i * ((w - 70) / 4) + ((w - 70) / 4 - bw) / 2, bh = (base - 10) * val / top;
+      c.fillStyle = col; c.fillRect(x, base - bh, bw, bh);
+      c.fillStyle = '#111'; c.fillText(name, x + bw / 2, base + 16);
+      c.fillText(val.toFixed(2) + ' J', x + bw / 2, base - bh - 4);
+    });
+  }
+
+  function updateUI() {
+    $('rA').textContent = (th * 180 / Math.PI).toFixed(0);
+    $('rP').textContent = period ? period.toFixed(2) : '–';
+    $('rF').textContent = (2 * Math.PI * Math.sqrt(L / g)).toFixed(2);
+  }
+
+  // drag the bob
+  function angleFrom(e) { const r = cv.getBoundingClientRect(), v = view(); const x = e.clientX - r.left - v.px, y = e.clientY - r.top - v.py; return Math.max(-Math.PI * 0.95, Math.min(Math.PI * 0.95, Math.atan2(x, y))); }
+  cv.addEventListener('pointerdown', e => {
+    const r = cv.getBoundingClientRect(), b = bobXY(view());
+    if (Math.hypot(e.clientX - r.left - b.x, e.clientY - r.top - b.y) < bobR() + 14) { dragging = true; cv.setPointerCapture(e.pointerId); }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (dragging) { setAngle(angleFrom(e)); return; }
+    const r = cv.getBoundingClientRect(), b = bobXY(view());
+    cv.style.cursor = Math.hypot(e.clientX - r.left - b.x, e.clientY - r.top - b.y) < bobR() + 14 ? 'grab' : 'default';
+  });
+  cv.addEventListener('pointerup', () => { if (dragging) { dragging = false; setAngle(th); playing = true; syncPlay(); } });
+
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+  $('stepBtn').addEventListener('click', () => { playing = false; syncPlay(); for (let i = 0; i < 4; i++) step(1 / 240); });
+  $('release').addEventListener('click', () => { setAngle(30 * Math.PI / 180); playing = true; syncPlay(); });
+  $('restart').addEventListener('click', () => setAngle(0));
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  document.querySelectorAll('input[name=grav]').forEach(r => r.addEventListener('change', () => { g = +r.value; setAngle(th); }));
+  bindSlider('len', v => v.toFixed(2) + ' m', v => { L = v; setAngle(th); });
+  bindSlider('mass', v => v.toFixed(1) + ' kg', v => { m = v; setAngle(th); });
+  bindSlider('fric', v => v === 0 ? 'none' : v === 10 ? 'lots' : String(v), v => { fric = v; });
+  $('showTrail').addEventListener('change', e => { show.trail = e.target.checked; trail = []; });
+  $('showChart').addEventListener('change', e => { $('chartbox').hidden = !e.target.checked; });
+
+  setAngle(30 * Math.PI / 180); syncPlay();
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing && !dragging) {
+      let simDt = realDt * speed;
+      while (simDt > 1e-9) { const hh = Math.min(1 / 240, simDt); step(hh); simDt -= hh; }
+      trail.push(bobXY(view())); if (trail.length > 60) trail.shift();
+    }
+    draw(); drawChart(); updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Natural Selection · BioSims</title>
+<meta name="description" content="Birds hunt moths on tree bark. Watch moth colors change over generations when the bark changes color.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #e2f5d6; }
+  .stage { background: #f6fdf0; border-color: #9b9; }
+  .info, .embed-box { border-color: #9b9; }
+  #chart { height: 160px; }
+  #cv { cursor: crosshair; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All BioSims</a>
+  <h1>Natural Selection</h1>
+  <p class="intro">Birds eat the moths they can spot. The moths that survive have offspring that look like them. Switch the trees between clean and sooty bark and watch the moth population change over generations. You can be a bird too: click a moth to eat it.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="Moths resting on tree bark while birds swoop in and eat the most visible ones"></canvas>
+        <div class="readout">Generation: <b id="rG">1</b><br>Dark moths: <b id="rD">0</b>%<br><span id="rPh">Birds hunting…</span></div>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="4"> Fast Forward</label>
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.4"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+        </div>
+        <div class="right-ctrl">
+          <button class="rbtn reset" id="restart" type="button" aria-label="Start over">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="chartbox" id="chartbox">
+        <h2>Dark moths in each generation</h2>
+        <canvas id="chart" role="img" aria-label="Bar chart of the percent of dark moths in each generation"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box" role="radiogroup" aria-label="Environment">
+        <h2>Tree bark</h2>
+        <label class="opt"><input type="radio" name="env" value="clean" checked> Clean (pale, with lichen)</label>
+        <label class="opt"><input type="radio" name="env" value="sooty"> Sooty (dark, from pollution)</label>
+      </div>
+      <div class="box">
+        <h2>Birds</h2>
+        <label class="slider">Moths eaten each generation <b><span id="predVal"></span></b><input type="range" id="pred" min="0" max="60" step="5" value="40"></label>
+      </div>
+      <div class="box">
+        <h2>Moths</h2>
+        <label class="slider">Dark moths at the start <b><span id="startVal"></span></b><input type="range" id="start" min="0" max="100" step="5" value="10"></label>
+        <label class="opt"><input type="checkbox" id="mut" checked> Mutations (1 in 50 offspring)</label>
+        <div class="lg"><svg width="34" height="20"><path d="M17 10 C10 0 1 3 3 11 C5 17 13 15 17 10 C21 15 29 17 31 11 C33 3 24 0 17 10 Z" fill="#e8e4d8" stroke="#555"/></svg>Light moth</div>
+        <div class="lg"><svg width="34" height="20"><path d="M17 10 C10 0 1 3 3 11 C5 17 13 15 17 10 C21 15 29 17 31 11 C33 3 24 0 17 10 Z" fill="#2b2723" stroke="#555"/></svg>Dark moth</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Variation.</b> Some moths are light and some are dark. The color is inherited: offspring look like their parent.</li>
+      <li><b>Selection.</b> Birds find moths by sight, so they eat more of the moths that stand out against the bark. On pale bark, dark moths are easy to spot. On sooty bark, light moths are.</li>
+      <li><b>Inheritance over generations.</b> The survivors have the offspring, so each generation has more of whichever color was harder to see. The population changes even though no single moth changes color.</li>
+      <li><b>Mutations</b> keep both colors around. Even if one color disappears, it can reappear by chance and spread again if the environment changes.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Start with 10% dark moths on clean bark and run 10 generations. Then switch to sooty bark. How many generations does it take for most moths to be dark? What happens if you set the birds to eat no moths at all?</p>
+    <h2>Keep in mind</h2>
+    <p>This is based on the peppered moth in Britain, where dark moths became common in polluted industrial areas in the 1800s and became rare again after air pollution was reduced. The real story took many decades, and moths are not equally visible to every bird. This model speeds things up and keeps only the main idea: birds eating the most visible moths.</p>
+
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/biology/natural-selection/&quot; width=&quot;100%&quot; height=&quot;1200&quot; style=&quot;border:0&quot; title=&quot;Natural Selection&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Kettlewell, H. B. D. (1955). Selection experiments on industrial melanism in the Lepidoptera. <i>Heredity, 9</i>(3), 323&ndash;342.</li>
+        <li>Cook, L. M., Grant, B. S., Saccheri, I. J., &amp; Mallet, J. (2012). Selective bird predation on the peppered moth: The last experiment of Michael Majerus. <i>Biology Letters, 8</i>(4), 609&ndash;612.</li>
+
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  function bindSlider(id, fmt, onChange) {
+    const el = $(id), out = $(id + 'Val');
+    const upd = () => { const v = +el.value; if (out) out.textContent = fmt(v); onChange(v); };
+    el.addEventListener('input', upd); upd(); return el;
+  }
+  const cv = $('cv'), chart = $('chart');
+  const W = 600, H = 400, N = 40, GEN_T = 6;
+  let moths = [], env = 'clean', barkLum = 0.78, pred = 40, startDark = 10, mut = true, speed = 1, playing = true;
+  let gen = 1, genT = 0, eatenThisGen = 0, history = [], birds = [], phase = 'hunt', phaseT = 0, bark = null;
+  const LUM = { light: 0.86, dark: 0.18 };
+
+  function makeBark() {
+    const pts = []; let s = 7;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 260; i++) pts.push({ x: rnd() * W, y: rnd() * H, w: 2 + rnd() * 6, h: 20 + rnd() * 90, k: rnd() });
+    const lich = []; for (let i = 0; i < 70; i++) lich.push({ x: rnd() * W, y: rnd() * H, r: 6 + rnd() * 16, k: rnd() });
+    return { pts, lich };
+  }
+  function spot() {
+    for (let tries = 0; tries < 50; tries++) {
+      const x = 30 + Math.random() * (W - 60), y = 30 + Math.random() * (H - 60);
+      if (moths.every(m => Math.hypot(m.x - x, m.y - y) > 34)) return { x, y };
+    }
+    return { x: 30 + Math.random() * (W - 60), y: 30 + Math.random() * (H - 60) };
+  }
+  function newMoth(color) { const p = spot(); return { color, x: p.x, y: p.y, rot: (Math.random() - 0.5) * 0.8, alive: true, fade: 1 }; }
+  function reset() {
+    moths = []; const nd = Math.round(N * startDark / 100);
+    for (let i = 0; i < N; i++) moths.push(newMoth(i < nd ? 'dark' : 'light'));
+    gen = 1; genT = 0; eatenThisGen = 0; history = [darkPct()]; birds = []; phase = 'hunt'; phaseT = 0;
+  }
+  const alive = () => moths.filter(m => m.alive);
+  function darkPct() { const a = alive(); return a.length ? 100 * a.filter(m => m.color === 'dark').length / a.length : 0; }
+  function visibility(m) { const c = Math.abs(LUM[m.color] - barkLum); return 0.08 + 4 * c * c; }
+
+  function pickPrey() {
+    const a = alive().filter(m => !birds.some(b => b.prey === m)); if (!a.length) return null;
+    let tot = 0; for (const m of a) tot += visibility(m);
+    let r = Math.random() * tot; for (const m of a) { r -= visibility(m); if (r <= 0) return m; } return a[a.length - 1];
+  }
+  function launchBird() {
+    const prey = pickPrey(); if (!prey) return;
+    const fromLeft = prey.x > W / 2;
+    birds.push({ prey, t: 0, sx: fromLeft ? -40 : W + 40, sy: -30 + Math.random() * 80, ex: fromLeft ? W + 40 : -40, ey: -40 });
+  }
+  function eat(m) { if (!m.alive) return; m.alive = false; eatenThisGen++; }
+  function reproduce() {
+    const a = alive();
+    const kids = [];
+    if (a.length) for (let i = 0; i < N; i++) {
+      let color = a[Math.floor(Math.random() * a.length)].color;
+      if (mut && Math.random() < 0.02) color = color === 'dark' ? 'light' : 'dark';
+      kids.push(color);
+    }
+    moths = []; for (const col of kids) moths.push(newMoth(col));
+    gen++; history.push(darkPct()); if (history.length > 40) history.shift();
+  }
+
+  function step(dt) {
+    barkLum += ((env === 'clean' ? 0.78 : 0.24) - barkLum) * Math.min(1, dt * 1.5);
+    phaseT += dt;
+    if (phase === 'hunt') {
+      genT += dt;
+      const target = Math.round(N * pred / 100);
+      const due = Math.min(target, Math.floor(target * genT / (GEN_T * 0.8)) + 1);
+      if (eatenThisGen + birds.length < due && genT < GEN_T * 0.85) launchBird();
+      if (genT >= GEN_T && !birds.length) { phase = 'breed'; phaseT = 0; }
+    } else if (phaseT > 1.0) { reproduce(); phase = 'hunt'; genT = 0; eatenThisGen = 0; phaseT = 0; }
+    for (const b of birds) {
+      b.t += dt / 1.1;
+      if (b.t >= 0.5 && b.prey.alive) eat(b.prey);
+    }
+    birds = birds.filter(b => b.t < 1);
+    for (const m of moths) if (!m.alive) m.fade = Math.max(0, m.fade - dt * 3);
+  }
+
+  function lerpColor(a, b, k) { return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; }
+  function drawMoth(c, m, s) {
+    c.save(); c.translate(m.x, m.y); c.rotate(m.rot); c.globalAlpha = m.alive ? 1 : m.fade;
+    const body = m.color === 'dark' ? '#2b2723' : '#e8e4d8';
+    c.fillStyle = body; c.strokeStyle = m.color === 'dark' ? '#111' : '#9a9486'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-8, -12, -20, -8, -17, 2); c.bezierCurveTo(-14, 9, -5, 7, 0, 2);
+    c.bezierCurveTo(5, 7, 14, 9, 17, 2); c.bezierCurveTo(20, -8, 8, -12, 0, 0); c.fill(); c.stroke();
+    c.fillStyle = m.color === 'dark' ? '#4a443e' : '#6b665c';
+    for (const [x, y] of [[-10, -3], [-6, 1], [-12, 2], [10, -3], [6, 1], [12, 2]]) { c.beginPath(); c.arc(x, y, 1.2, 0, 7); c.fill(); }
+    c.fillStyle = '#3a342e'; c.fillRect(-1.2, -6, 2.4, 11);
+    c.restore();
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
+    c.clearRect(0, 0, w, h); c.save(); c.translate(ox, oy); c.scale(s, s);
+    c.beginPath(); c.rect(0, 0, W, H); c.clip();
+    const k = (0.78 - barkLum) / (0.78 - 0.24);
+    c.fillStyle = lerpColor([196, 192, 178], [66, 60, 54], k); c.fillRect(0, 0, W, H);
+    for (const p of bark.pts) { c.fillStyle = lerpColor(p.k < 0.5 ? [160, 154, 140] : [220, 216, 204], p.k < 0.5 ? [40, 36, 32] : [86, 80, 72], k); c.fillRect(p.x, p.y, p.w, p.h); }
+    c.globalAlpha = 1 - k; for (const l of bark.lich) { c.fillStyle = l.k < 0.5 ? '#c9d3b6' : '#dfe3cf'; c.beginPath(); c.arc(l.x, l.y, l.r, 0, 7); c.fill(); } c.globalAlpha = 1;
+    for (const m of moths) if (m.alive || m.fade > 0) drawMoth(c, m, s);
+    for (const b of birds) {
+      const u = b.t < 0.5 ? b.t / 0.5 : (b.t - 0.5) / 0.5;
+      const [x0, y0, x1, y1] = b.t < 0.5 ? [b.sx, b.sy, b.prey.x, b.prey.y] : [b.prey.x, b.prey.y, b.ex, b.ey];
+      const e = u * u * (3 - 2 * u), x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e - Math.sin(Math.PI * u) * 30;
+      const flap = Math.sin(performance.now() / 60) * 8, dir = x1 > x0 ? 1 : -1;
+      c.save(); c.translate(x, y); c.scale(dir, 1);
+      c.fillStyle = '#5d4037'; c.strokeStyle = '#2e1f1a'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(-14, 0); c.quadraticCurveTo(-4, -18 - flap, 6, -2); c.quadraticCurveTo(-2, 0, -14, 0); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(0, 2, 15, 7, 0, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = '#ffb300'; c.beginPath(); c.moveTo(14, 0); c.lineTo(22, 3); c.lineTo(14, 5); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(9, 0, 2, 0, 7); c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
+  function drawChart() {
+    if ($('chartbox').hidden) return;
+    const { g: c, w, h } = fitCanvas(chart); c.clearRect(0, 0, w, h);
+    const l = 40, b = h - 22, top = 8, n = 40, bw = (w - l - 10) / n;
+    c.strokeStyle = '#999'; c.beginPath(); c.moveTo(l, top); c.lineTo(l, b); c.lineTo(w - 10, b); c.stroke();
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'right'; c.fillText('100%', l - 4, top + 8); c.fillText('50%', l - 4, (top + b) / 2 + 4); c.fillText('0%', l - 4, b);
+    c.strokeStyle = '#ddd'; c.beginPath(); c.moveTo(l, (top + b) / 2); c.lineTo(w - 10, (top + b) / 2); c.stroke();
+    const first = gen - history.length + 1;
+    history.forEach((v, i) => { const x = l + i * bw + 1, hh = (b - top) * v / 100; c.fillStyle = '#3e2723'; c.fillRect(x, b - hh, Math.max(2, bw - 2), hh); });
+    c.textAlign = 'center'; c.fillStyle = '#333'; c.fillText('generation ' + first + ' to ' + gen, (l + w) / 2, h - 4);
+  }
+  function updateUI() {
+    $('rG').textContent = gen; $('rD').textContent = Math.round(darkPct());
+    $('rPh').textContent = phase === 'hunt' ? 'Birds hunting…' : 'Survivors have offspring…';
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    const r = cv.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H), ox = (r.width - W * s) / 2, oy = (r.height - H * s) / 2;
+    const x = (e.clientX - r.left - ox) / s, y = (e.clientY - r.top - oy) / s;
+    let best = null, bd = 22; for (const m of alive()) { const d = Math.hypot(m.x - x, m.y - y); if (d < bd) { bd = d; best = m; } }
+    if (best && phase === 'hunt') eat(best);
+  });
+
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+  $('restart').addEventListener('click', reset);
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  document.querySelectorAll('input[name=env]').forEach(r => r.addEventListener('change', () => { env = r.value; }));
+  bindSlider('pred', v => v + '%', v => { pred = v; });
+  bindSlider('start', v => v + '%', v => { startDark = v; });
+  $('start').addEventListener('change', reset);
+  $('mut').addEventListener('change', e => { mut = e.target.checked; });
+
+  bark = makeBark(); reset(); syncPlay();
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) { let d = realDt * speed; while (d > 1e-9) { const hh = Math.min(1 / 60, d); step(hh); d -= hh; } }
+    draw(); drawChart(); updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>

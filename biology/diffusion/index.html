@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffusion Across a Membrane · BioSims</title>
+<meta name="description" content="Add molecules to either side of a membrane and watch them spread out, and see which ones the membrane lets through.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #e2f5d6; }
+  .stage { background: #f6fdf0; border-color: #9b9; }
+  .info, .embed-box { border-color: #9b9; }
+  .counts { position: absolute; top: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .counts.left { left: 10px; } .counts.right { right: 10px; }
+  .addgrid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px 10px; align-items: center; font-size: 15px; }
+  .addgrid b { text-align: center; }
+  .bigyellow.sm { font-size: 15px; padding: 7px 8px; }
+  .lgm { display: flex; align-items: center; gap: 6px; }
+  .dot { display: inline-block; border-radius: 50%; border: 1px solid #333; }
+  .dot.small { width: 10px; height: 10px; background: #1e88e5; }
+  .dot.large { width: 18px; height: 18px; background: #8e24aa; }
+  #chart { height: 160px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All BioSims</a>
+  <h1>Diffusion Across a Membrane</h1>
+  <p class="intro">Add molecules to one side of the membrane and watch them spread out on their own. Change the pores in the membrane to control which molecules can get through.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="A chamber split by a membrane with pores; small and large molecules bounce around and some cross the membrane"></canvas>
+        <div class="counts left"><b>Left</b><br>Small: <b id="sL">0</b><br>Large: <b id="lL">0</b></div>
+        <div class="counts right"><b>Right</b><br>Small: <b id="sR">0</b><br>Large: <b id="lR">0</b></div>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="3"> Fast Forward</label>
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.3"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+        </div>
+        <div class="right-ctrl">
+          <button class="rbtn reset" id="restart" type="button" aria-label="Remove all molecules">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="chartbox" id="chartbox">
+        <h2>Small molecules on each side</h2>
+        <canvas id="chart" role="img" aria-label="Line chart of small molecule counts on the left and right over time"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Add molecules</h2>
+        <div class="addgrid">
+          <span></span><b>Left</b><b>Right</b>
+          <span class="lgm"><i class="dot small"></i>Small</span>
+          <button class="bigyellow sm" data-add="small,L" type="button">+20</button>
+          <button class="bigyellow sm" data-add="small,R" type="button">+20</button>
+          <span class="lgm"><i class="dot large"></i>Large</span>
+          <button class="bigyellow sm" data-add="large,L" type="button">+20</button>
+          <button class="bigyellow sm" data-add="large,R" type="button">+20</button>
+        </div>
+      </div>
+      <div class="box" role="radiogroup" aria-label="Membrane pores">
+        <h2>Membrane</h2>
+        <label class="opt"><input type="radio" name="pore" value="none"> No pores</label>
+        <label class="opt"><input type="radio" name="pore" value="small" checked> Small pores</label>
+        <label class="opt"><input type="radio" name="pore" value="large"> Large pores</label>
+      </div>
+      <div class="box">
+        <h2>Temperature</h2>
+        <label class="slider">Temperature <b><span id="tempVal"></span></b><input type="range" id="temp" min="0" max="60" step="1" value="25"></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Molecules are always moving.</b> Each one zooms around and changes direction whenever it bumps into something. No molecule "knows" where it is going.</li>
+      <li><b>Diffusion is the result.</b> When one side has more molecules, more of them happen to wander across than wander back. Over time the counts even out. This net movement from high to low concentration is diffusion.</li>
+      <li><b>The membrane is selectively permeable.</b> Small molecules fit through the small pores, but large ones do not. Cell membranes work in a similar way: small molecules such as oxygen and carbon dioxide cross easily, while larger molecules need help from channel or carrier proteins.</li>
+      <li><b>Equilibrium is not stillness.</b> Once both sides are even, molecules keep crossing in both directions. They just cross at the same rate each way, so the counts stay about the same.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Add 40 small molecules to the left and time how long the counts take to even out. Then try again at 5°C and at 50°C. Next, add large molecules with small pores. Do they ever cross?</p>
+    <h2>Keep in mind</h2>
+    <p>Real molecules are far smaller and far more numerous, and they bump into water molecules constantly. This model shows only the solute molecules, and lets temperature set how fast they move.</p>
+
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/biology/diffusion/&quot; width=&quot;100%&quot; height=&quot;1200&quot; style=&quot;border:0&quot; title=&quot;Diffusion Across a Membrane&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Clark, M. A., Douglas, M., &amp; Choi, J. (2018). <i>Biology 2e</i>, Section 5.2: Passive transport. OpenStax. https://openstax.org/books/biology-2e/pages/5-2-passive-transport</li>
+
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  function bindSlider(id, fmt, onChange) {
+    const el = $(id), out = $(id + 'Val');
+    const upd = () => { const v = +el.value; if (out) out.textContent = fmt(v); onChange(v); };
+    el.addEventListener('input', upd); upd(); return el;
+  }
+  const cv = $('cv'), chart = $('chart');
+  const W = 600, H = 400, MX = 300, MW = 10;          // world units; membrane at x = MX, thickness MW
+  let mols = [], pore = 'small', temp = 25, speed = 1, playing = true, t = 0, hist = [], histT = 0;
+  const TYPES = { small: { r: 4, mass: 1, col: '#1e88e5' }, large: { r: 8, mass: 4, col: '#8e24aa' } };
+  const PORES = [40, 95, 150, 205, 260, 315, 365];              // pore centers (y)
+  const poreHalf = () => pore === 'large' ? 18 : pore === 'small' ? 11 : 0;
+
+  function vth(type) { return 90 * Math.sqrt((temp + 273) / 298) / Math.sqrt(TYPES[type].mass); }
+  function add(type, side) {
+    for (let i = 0; i < 20 && mols.length < 400; i++) {
+      const r = TYPES[type].r, x0 = side === 'L' ? r : MX + MW / 2 + r, x1 = side === 'L' ? MX - MW / 2 - r : W - r;
+      const a = Math.random() * Math.PI * 2, v = vth(type) * (0.6 + Math.random() * 0.8);
+      mols.push({ type, x: x0 + Math.random() * (x1 - x0), y: r + Math.random() * (H - 2 * r), vx: Math.cos(a) * v, vy: Math.sin(a) * v });
+    }
+    if (!playing) { playing = true; syncPlay(); }
+  }
+  function canPass(m) {
+    const h = poreHalf(), r = TYPES[m.type].r;
+    if (!h || (pore === 'small' && m.type !== 'small')) return false;
+    return PORES.some(py => Math.abs(m.y - py) <= h - r * 0.6);
+  }
+  function step(dt) {
+    t += dt;
+    for (const m of mols) {
+      const r = TYPES[m.type].r, v0 = vth(m.type);
+      // random kicks (collisions with unseen water) and gentle pull toward thermal speed
+      m.vx += (Math.random() - 0.5) * v0 * 3 * dt * 6; m.vy += (Math.random() - 0.5) * v0 * 3 * dt * 6;
+      const sp = Math.hypot(m.vx, m.vy) || 1, k = 1 + (v0 / sp - 1) * Math.min(1, 2 * dt);
+      m.vx *= k; m.vy *= k;
+      const ox = m.x;
+      m.x += m.vx * dt; m.y += m.vy * dt;
+      if (m.y < r) { m.y = r; m.vy = Math.abs(m.vy); } if (m.y > H - r) { m.y = H - r; m.vy = -Math.abs(m.vy); }
+      if (m.x < r) { m.x = r; m.vx = Math.abs(m.vx); } if (m.x > W - r) { m.x = W - r; m.vx = -Math.abs(m.vx); }
+      const L = MX - MW / 2 - r, R = MX + MW / 2 + r;
+      const inWall = m.x > L && m.x < R;
+      if (inWall && !canPass(m)) {
+        if (ox <= L) { m.x = L; m.vx = -Math.abs(m.vx); }
+        else if (ox >= R) { m.x = R; m.vx = Math.abs(m.vx); }
+        else { m.x = m.x < MX ? L : R; m.vx = m.x < MX ? -Math.abs(m.vx) : Math.abs(m.vx); }
+      }
+    }
+    histT += dt;
+    if (histT >= 0.25) { histT = 0; const c = counts(); hist.push([t, c.sL, c.sR]); if (hist.length > 480) hist.shift(); }
+  }
+  function counts() {
+    const c = { sL: 0, sR: 0, lL: 0, lR: 0 };
+    for (const m of mols) { const left = m.x < MX; if (m.type === 'small') left ? c.sL++ : c.sR++; else left ? c.lL++ : c.lR++; }
+    return c;
+  }
+
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
+    c.clearRect(0, 0, w, h);
+    c.save(); c.translate(ox, oy); c.scale(s, s);
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.strokeStyle = '#557'; c.lineWidth = 2 / s; c.strokeRect(0, 0, W, H);
+    // membrane: phospholipid-ish segments with gaps at pores
+    const hh = poreHalf();
+    let y = 0; const segs = [];
+    for (const py of PORES) { if (hh) { segs.push([y, py - hh]); y = py + hh; } }
+    segs.push([y, H]);
+    for (const [a, b] of segs) {
+      if (b <= a) continue;
+      c.fillStyle = '#ffcc80'; c.fillRect(MX - MW / 2, a, MW, b - a);
+      c.fillStyle = '#ef6c00';
+      for (let yy = a + 3; yy < b - 2; yy += 6) { c.beginPath(); c.arc(MX - MW / 2, yy, 2.6, 0, 7); c.arc(MX + MW / 2, yy, 2.6, 0, 7); c.fill(); }
+    }
+    if (hh) { c.fillStyle = '#5d4037'; for (const py of PORES) { c.fillRect(MX - MW / 2 - 2, py - hh - 3, MW + 4, 3); c.fillRect(MX - MW / 2 - 2, py + hh, MW + 4, 3); } }
+    for (const m of mols) { const T = TYPES[m.type]; c.fillStyle = T.col; c.beginPath(); c.arc(m.x, m.y, T.r, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 1; c.stroke(); }
+    c.restore();
+  }
+  function drawChart() {
+    if ($('chartbox').hidden) return;
+    const { g: c, w, h } = fitCanvas(chart); c.clearRect(0, 0, w, h);
+    const l = 40, b = h - 22, top = 8, maxY = Math.max(20, ...hist.map(r => Math.max(r[1], r[2])));
+    const t0 = hist.length ? hist[0][0] : 0, t1 = Math.max(t0 + 20, hist.length ? hist[hist.length - 1][0] : 20);
+    const X = tt => l + (w - l - 10) * (tt - t0) / (t1 - t0), Y = v => b - (b - top) * v / maxY;
+    c.strokeStyle = '#999'; c.beginPath(); c.moveTo(l, top); c.lineTo(l, b); c.lineTo(w - 10, b); c.stroke();
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'right'; c.fillText(maxY, l - 4, top + 8); c.fillText('0', l - 4, b);
+    c.textAlign = 'center'; c.fillText('time (s)', (l + w) / 2, h - 4);
+    for (const [idx, col, name] of [[1, '#1e88e5', 'Left'], [2, '#e53935', 'Right']]) {
+      c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); hist.forEach((r, i) => i ? c.lineTo(X(r[0]), Y(r[idx])) : c.moveTo(X(r[0]), Y(r[idx]))); c.stroke();
+    }
+    c.font = 'bold 13px Arial'; c.textAlign = 'left';
+    c.fillStyle = '#1e88e5'; c.fillText('— Left', w - 120, top + 12); c.fillStyle = '#e53935'; c.fillText('— Right', w - 64, top + 12);
+  }
+  function updateUI() { const k = counts(); $('sL').textContent = k.sL; $('sR').textContent = k.sR; $('lL').textContent = k.lL; $('lR').textContent = k.lR; }
+
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+  $('restart').addEventListener('click', () => { mols = []; hist = []; t = 0; });
+  document.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', () => { const [ty, side] = btn.dataset.add.split(','); add(ty, side); }));
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  document.querySelectorAll('input[name=pore]').forEach(r => r.addEventListener('change', () => { pore = r.value; }));
+  bindSlider('temp', v => v + ' °C', v => { temp = v; });
+
+  add('small', 'L'); add('small', 'L');
+  syncPlay();
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) { let d = realDt * speed; while (d > 1e-9) { const hh = Math.min(1 / 120, d); step(hh); d -= hh; } }
+    draw(); drawChart(); updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
