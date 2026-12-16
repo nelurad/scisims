@@ -130,6 +130,8 @@
   .card .body { padding: 14px 16px 18px; }
   .card h3 { font-family: var(--serif); font-size: 19px; font-weight: 600; margin: 0 0 6px; }
   .card p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+  h3.sec { font-family: var(--serif); font-size: 22px; font-weight: 600; margin: 26px 0 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .cards + h3.sec { margin-top: 34px; }
   .crumb { font-size: 14px; margin: 0 0 14px; } .crumb a { text-decoration: none; }
   @media (max-width: 900px) { .cards { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
@@ -161,11 +163,11 @@
   <div class="wrap">
     <h2>Simulations</h2>
     <p class="sub">3 simulations so far, with more on the way.</p>
-    <div class="cards">
+      <div class="cards">
       <a class="card" href="diffusion/"><img src="diffusion/thumb.png" alt="" loading="lazy"><div class="body"><h3>Diffusion Across a Membrane</h3><p>Add molecules to either side of a membrane and watch them spread out, and see which ones the membrane lets through.</p></div></a>
       <a class="card" href="enzymes/"><img src="enzymes/thumb.png" alt="" loading="lazy"><div class="body"><h3>Enzyme Activity</h3><p>See how enzymes speed up reactions, and how temperature, pH, substrate amount, and inhibitors change their rate.</p></div></a>
       <a class="card" href="natural-selection/"><img src="natural-selection/thumb.png" alt="" loading="lazy"><div class="body"><h3>Natural Selection</h3><p>Birds hunt moths on tree bark. Watch moth colors change over generations when the bark changes color.</p></div></a>
-    </div>
+      </div>
   </div>
 </section>
 <section class="section" id="instructors">

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newton's Third Law · PhysSims</title>
+<meta name="description" content="Two skaters push off each other. The forces are always equal and opposite, but who moves faster?">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #dbe8ff; }
+  .stage { background: #f2f7ff; border-color: #9ab; }
+  .info, .embed-box { border-color: #9ab; }
+  .note { margin: 2px 0 4px; font-size: 13.5px; color: #444; }
+  .tbl { width: 100%; margin-top: 12px; border-collapse: collapse; background: #fff; border: 1.5px solid #8c8c70; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .tbl th, .tbl td { padding: 6px 12px; border-bottom: 1px solid #ddd; text-align: left; }
+  .tbl th.ca { color: #c2185b; } .tbl th.cb { color: #1565c0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All PhysSims</a>
+  <h1>Newton's Third Law</h1>
+  <p class="intro">Two skaters stand on frictionless ice, hands together. Press Push Off and they push each other apart. Change their masses and compare the forces, accelerations, and speeds.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="Two skaters push off each other on ice, with equal and opposite force arrows"></canvas>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.2"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+        </div>
+        <div class="right-ctrl">
+          <button class="bigyellow" id="go" type="button">Push<br>Off!</button>
+          <button class="rbtn reset" id="restart" type="button" aria-label="Bring the skaters back together">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+      <table class="tbl">
+        <thead><tr><th></th><th class="ca">Skater A (left)</th><th class="cb">Skater B (right)</th></tr></thead>
+        <tbody>
+          <tr><td>Mass</td><td id="mA"></td><td id="mB"></td></tr>
+          <tr><td>Force on this skater</td><td id="fA"></td><td id="fB"></td></tr>
+          <tr><td>Acceleration</td><td id="aA"></td><td id="aB"></td></tr>
+          <tr><td>Speed</td><td id="vA"></td><td id="vB"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Skaters</h2>
+        <label class="slider">Mass of A <b><span id="massAVal"></span></b><input type="range" id="massA" min="20" max="120" step="5" value="60"></label>
+        <label class="slider">Mass of B <b><span id="massBVal"></span></b><input type="range" id="massB" min="20" max="120" step="5" value="60"></label>
+      </div>
+      <div class="box">
+        <h2>Push</h2>
+        <label class="slider">How hard they push <b><span id="pushVal"></span></b><input type="range" id="push" min="100" max="600" step="50" value="300"></label>
+        <p class="note">They push for half a second.</p>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="showF" checked> Force arrows</label>
+        <label class="opt"><input type="checkbox" id="showV" checked> Speed arrows</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Forces come in pairs.</b> When A pushes on B, B pushes back on A. Newton's third law says these two forces are always equal in size and opposite in direction. Check the table: the forces match, whatever the masses.</li>
+      <li><b>Equal forces don't mean equal motion.</b> Each skater's acceleration is the force divided by their own mass (Newton's second law). The lighter skater gets the bigger acceleration and glides away faster.</li>
+      <li><b>The two forces act on different objects.</b> That's why they don't cancel out. One force acts on A, and the other acts on B, so each skater moves.</li>
+      <li><b>After the push, they glide.</b> On frictionless ice, nothing slows them down, so each keeps a steady speed (Newton's first law).</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Make A twice as heavy as B. Before you push, predict how their speeds will compare. Then check the table. Next, make one skater as light as possible. Does the heavier skater still move at all?</p>
+    <h2>Keep in mind</h2>
+    <p>Real pushes don't have a perfectly steady force, but the third law holds at every instant: whatever force one skater feels, the other feels the same size force in the opposite direction.</p>
+
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/physics/newtons-third-law/&quot; width=&quot;100%&quot; height=&quot;1150&quot; style=&quot;border:0&quot; title=&quot;Newton&#x27;s Third Law&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Ling, S. J., Sanny, J., &amp; Moebs, W. (2016). <i>University Physics, Volume 1</i>, Section 5.5: Newton's third law. OpenStax. https://openstax.org/books/university-physics-volume-1/pages/5-5-newtons-third-law</li>
+
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  function bindSlider(id, fmt, onChange) {
+    const el = $(id), out = $(id + 'Val');
+    const upd = () => { const v = +el.value; if (out) out.textContent = fmt(v); onChange(v); };
+    el.addEventListener('input', upd); upd(); return el;
+  }
+  const cv = $('cv');
+  const PUSH_T = 0.5, VIEW = 24;
+  let mA = 60, mB = 60, P = 300, xA = -0.8, xB = 0.8, vA = 0, vB = 0, t = 0, pushing = false, pushT = 0, done = false, speed = 1, playing = true;
+  const show = { f: true, v: true };
+  function reset() { xA = -0.8; xB = 0.8; vA = 0; vB = 0; t = 0; pushing = false; pushT = 0; done = false; }
+  function go() { reset(); pushing = true; if (!playing) { playing = true; syncPlay(); } }
+  function step(dt) {
+    t += dt;
+    if (pushing) { const dp = Math.min(dt, PUSH_T - pushT); vA -= P / mA * dp; vB += P / mB * dp; pushT += dp; if (pushT >= PUSH_T - 1e-9) { pushing = false; done = true; } }
+    xA += vA * dt; xB += vB * dt;
+    const lim = VIEW / 2 - 1.2;
+    if (xA < -lim) { xA = -lim; vA = 0; } if (xB > lim) { xB = lim; vB = 0; }
+  }
+  function arrow(c, x0, y0, x1, col, label, lw = 6) {
+    const L = x1 - x0; if (Math.abs(L) < 3) return; const d = Math.sign(L);
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1 - d * 10, y0); c.stroke();
+    c.beginPath(); c.moveTo(x1, y0); c.lineTo(x1 - d * 14, y0 - 9); c.lineTo(x1 - d * 14, y0 + 9); c.fill();
+    if (label) { c.font = 'bold 13px Arial'; c.textAlign = 'center'; c.fillText(label, (x0 + x1) / 2, y0 - 10); }
+  }
+  function skater(c, x, gy, m, col, facing, s) {
+    s = s * 2.4; const k = Math.cbrt(m / 60), hgt = 1.7 * s * Math.min(1.15, 0.8 + 0.2 * k), wid = 0.42 * s * k;
+    c.fillStyle = col; c.strokeStyle = '#222'; c.lineWidth = 2;
+    c.beginPath(); c.roundRect(x - wid / 2, gy - hgt * 0.82, wid, hgt * 0.5, wid * 0.35); c.fill(); c.stroke();       // body
+    c.fillStyle = '#ffcc80'; c.beginPath(); c.arc(x, gy - hgt * 0.9, hgt * 0.09 + 2, 0, 7); c.fill(); c.stroke();     // head
+    c.strokeStyle = '#222'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(x - wid * 0.2, gy - hgt * 0.33); c.lineTo(x - wid * 0.25, gy - 6); c.moveTo(x + wid * 0.2, gy - hgt * 0.33); c.lineTo(x + wid * 0.25, gy - 6); c.stroke(); // legs
+    c.lineWidth = 2; c.beginPath(); c.moveTo(x - wid * 0.5, gy - 2); c.lineTo(x + wid * 0.5, gy - 2); c.stroke();       // blades
+    c.lineWidth = 4; c.beginPath(); c.moveTo(x + facing * wid / 2, gy - hgt * 0.72); c.lineTo(x + facing * (wid / 2 + 0.22 * s), gy - hgt * 0.66); c.stroke(); // arm
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), s = w / VIEW, gy = h * 0.72, X = m => w / 2 + m * s;
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = '#e1f5fe'; c.fillRect(0, gy, w, h - gy); c.strokeStyle = '#90caf9'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, gy); c.lineTo(w, gy); c.stroke();
+    c.fillStyle = '#456'; c.font = '12px Arial'; c.textAlign = 'center'; c.strokeStyle = 'rgba(30,60,120,.3)'; c.lineWidth = 1;
+    for (let m = -10; m <= 10; m += 2) { c.beginPath(); c.moveTo(X(m), gy); c.lineTo(X(m), gy + 10); c.stroke(); c.fillText(Math.abs(m) + ' m', X(m), gy + 24); }
+    c.fillStyle = '#8d6e63'; c.fillRect(X(-VIEW / 2), gy - 26, 8, 26); c.fillRect(X(VIEW / 2) - 8, gy - 26, 8, 26);
+    skater(c, X(xA), gy, mA, '#c2185b', 1, s); skater(c, X(xB), gy, mB, '#1565c0', -1, s);
+    c.fillStyle = '#c2185b'; c.font = 'bold 15px Arial'; c.fillText('A · ' + mA + ' kg', X(xA) - 30, gy + 44); c.fillStyle = '#1565c0'; c.fillText('B · ' + mB + ' kg', X(xB) + 30, gy + 44);
+    const k = 0.28, fy = gy - 4.6 * s;
+    if (show.f && pushing) {
+      arrow(c, X(xA), fy, X(xA) - P * k, '#c2185b', P + ' N on A');
+      arrow(c, X(xB), fy, X(xB) + P * k, '#1565c0', P + ' N on B');
+    }
+    if (show.v) {
+      const kv = 0.9 * s, vy = gy + 72;
+      if (Math.abs(vA) > 0.01) arrow(c, X(xA), vy, X(xA) + vA * kv, '#c2185b', Math.abs(vA).toFixed(2) + ' m/s', 3);
+      if (Math.abs(vB) > 0.01) arrow(c, X(xB), vy, X(xB) + vB * kv, '#1565c0', Math.abs(vB).toFixed(2) + ' m/s', 3);
+    }
+    if (!pushing && !done) { c.fillStyle = '#123'; c.font = 'bold 15px Arial'; c.fillText('Press Push Off! to start', w / 2, 30); }
+  }
+  function updateUI() {
+    $('mA').textContent = mA + ' kg'; $('mB').textContent = mB + ' kg';
+    const f = pushing ? P : 0;
+    $('fA').textContent = pushing ? f + ' N, to the left' : (done ? 'none (push is over)' : 'none');
+    $('fB').textContent = pushing ? f + ' N, to the right' : (done ? 'none (push is over)' : 'none');
+    $('aA').textContent = (pushing ? P / mA : 0).toFixed(2) + ' m/s²'; $('aB').textContent = (pushing ? P / mB : 0).toFixed(2) + ' m/s²';
+    $('vA').textContent = Math.abs(vA).toFixed(2) + ' m/s'; $('vB').textContent = Math.abs(vB).toFixed(2) + ' m/s';
+  }
+
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+  $('go').addEventListener('click', go);
+  $('restart').addEventListener('click', reset);
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  bindSlider('massA', v => v + ' kg', v => { mA = v; reset(); });
+  bindSlider('massB', v => v + ' kg', v => { mB = v; reset(); });
+  bindSlider('push', v => v + ' N', v => { P = v; });
+  $('showF').addEventListener('change', e => { show.f = e.target.checked; });
+  $('showV').addEventListener('change', e => { show.v = e.target.checked; });
+
+  syncPlay();
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) { let d = realDt * speed; while (d > 1e-9) { const hh = Math.min(1 / 240, d); step(hh); d -= hh; } }
+    draw(); updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>

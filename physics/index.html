@@ -130,6 +130,8 @@
   .card .body { padding: 14px 16px 18px; }
   .card h3 { font-family: var(--serif); font-size: 19px; font-weight: 600; margin: 0 0 6px; }
   .card p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+  h3.sec { font-family: var(--serif); font-size: 22px; font-weight: 600; margin: 26px 0 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .cards + h3.sec { margin-top: 34px; }
   .crumb { font-size: 14px; margin: 0 0 14px; } .crumb a { text-decoration: none; }
   @media (max-width: 900px) { .cards { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
@@ -153,19 +155,26 @@
     <p class="crumb"><a href="../">SciSims</a> / Physics</p>
     <p class="eyebrow">Free · Open · Runs in the browser</p>
     <h1>Interactive physics simulations</h1>
-    <p class="lede">Launch cannonballs, swing pendulums, and shake strings. Each simulation lets students change one thing at a time and see what happens, with nothing to install.</p>
+    <p class="lede">Push blocks, carts, and skaters to explore Newton's laws, then launch cannonballs, swing pendulums, and shake strings. Each simulation lets students change one thing at a time and see what happens, with nothing to install.</p>
     <div class="ctas"><a class="btn primary" href="#simulations">Browse simulations</a><a class="btn ghost" href="../">Other subjects</a></div>
   </div>
 </section>
 <section class="section" id="simulations">
   <div class="wrap">
     <h2>Simulations</h2>
-    <p class="sub">3 simulations so far, with more on the way.</p>
-    <div class="cards">
-      <a class="card" href="pendulum/"><img src="pendulum/thumb.png" alt="" loading="lazy"><div class="body"><h3>Pendulum</h3><p>Swing a pendulum and explore what sets its period, and how its energy changes form.</p></div></a>
+    <p class="sub">6 simulations so far, with more on the way.</p>
+      <h3 class="sec">Newton's laws</h3>
+      <div class="cards">
+      <a class="card" href="newtons-first-law/"><img src="newtons-first-law/thumb.png" alt="" loading="lazy"><div class="body"><h3>Newton's First Law</h3><p>Push a block, then let go. See why it slows down on carpet but glides forever on frictionless ice.</p></div></a>
+      <a class="card" href="newtons-second-law/"><img src="newtons-second-law/thumb.png" alt="" loading="lazy"><div class="body"><h3>Newton's Second Law</h3><p>Set the force and the mass, and see how they decide the acceleration: F = ma.</p></div></a>
+      <a class="card" href="newtons-third-law/"><img src="newtons-third-law/thumb.png" alt="" loading="lazy"><div class="body"><h3>Newton's Third Law</h3><p>Two skaters push off each other. The forces are always equal and opposite, but who moves faster?</p></div></a>
+      </div>
+      <h3 class="sec">Motion, oscillations, and waves</h3>
+      <div class="cards">
       <a class="card" href="projectile-motion/"><img src="projectile-motion/thumb.png" alt="" loading="lazy"><div class="body"><h3>Projectile Motion</h3><p>Launch a cannonball and see how angle, speed, height, and gravity shape its path.</p></div></a>
+      <a class="card" href="pendulum/"><img src="pendulum/thumb.png" alt="" loading="lazy"><div class="body"><h3>Pendulum</h3><p>Swing a pendulum and explore what sets its period, and how its energy changes form.</p></div></a>
       <a class="card" href="waves-on-a-string/"><img src="waves-on-a-string/thumb.png" alt="" loading="lazy"><div class="body"><h3>Waves on a String</h3><p>Wiggle one end of a string and watch waves travel, reflect, and form standing waves.</p></div></a>
-    </div>
+      </div>
   </div>
 </section>
 <section class="section" id="instructors">

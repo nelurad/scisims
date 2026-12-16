@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newton's Second Law · PhysSims</title>
+<meta name="description" content="Set the force and the mass, and see how they decide the acceleration: F = ma.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #dbe8ff; }
+  .stage { background: #f2f7ff; border-color: #9ab; }
+  .info, .embed-box { border-color: #9ab; }
+  #chart { height: 150px; }
+  .note { margin: 2px 0 8px; font-size: 13.5px; color: #444; }
+  .runchip { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; }
+  .runchip i { width: 14px; height: 4px; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All PhysSims</a>
+  <h1>Newton's Second Law</h1>
+  <p class="intro">Set how hard to push the cart and how much mass it carries, then press Go. Change one thing at a time and watch the acceleration. A bigger force speeds the cart up faster. A bigger mass speeds it up more slowly.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="A cart pushed by a force along a track, with force arrows and an acceleration readout"></canvas>
+        <div class="readout">Net force: <b id="rF">0</b> N<br>Mass: <b id="rM">0</b> kg<br>Acceleration: <b id="rA">0.00</b> m/s²<br>Speed: <b id="rV">0.00</b> m/s</div>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.3"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+        </div>
+        <div class="right-ctrl">
+          <button class="bigyellow" id="go" type="button">Go!</button>
+          <button class="rbtn reset" id="restart" type="button" aria-label="Start over">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="chartbox" id="chartbox">
+        <h2>Speed over time</h2>
+        <div class="stats" id="runs"></div>
+        <canvas id="chart" role="img" aria-label="Line chart of the cart's speed over time for each run"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Push</h2>
+        <label class="slider">Applied force <b><span id="forceVal"></span></b><input type="range" id="force" min="0" max="100" step="5" value="40"></label>
+      </div>
+      <div class="box">
+        <h2>Cart</h2>
+        <label class="slider">Cargo <b><span id="cargoVal"></span></b><input type="range" id="cargo" min="0" max="6" step="1" value="0"></label>
+        <p class="note">The empty cart has a mass of 10 kg. Each crate adds 10 kg.</p>
+        <label class="opt"><input type="checkbox" id="fric"> Friction</label>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="showF" checked> Force arrows</label>
+        <div class="lg"><svg width="30" height="14"><line x1="2" y1="7" x2="22" y2="7" stroke="#1565c0" stroke-width="4"/><path d="M28 7 L20 2 L20 12 Z" fill="#1565c0"/></svg>Applied force</div>
+        <div class="lg"><svg width="30" height="14"><line x1="28" y1="7" x2="8" y2="7" stroke="#c62828" stroke-width="4"/><path d="M2 7 L10 2 L10 12 Z" fill="#c62828"/></svg>Friction</div>
+        <div class="lg"><svg width="30" height="14"><line x1="2" y1="7" x2="22" y2="7" stroke="#2e7d32" stroke-width="4"/><path d="M28 7 L20 2 L20 12 Z" fill="#2e7d32"/></svg>Net force</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Acceleration is how fast the speed changes.</b> An acceleration of 2 m/s² means the cart gains 2 m/s of speed every second.</li>
+      <li><b>Newton's second law: <i>F</i><sub>net</sub> = <i>m</i> × <i>a</i>.</b> The acceleration equals the net force divided by the mass. Double the force and the acceleration doubles. Double the mass and the acceleration is cut in half.</li>
+      <li><b>Net force is what counts.</b> With friction on, friction pushes backward, so the net force is your push minus the friction. If your push is smaller than friction, the cart doesn't move at all.</li>
+      <li><b>The speed chart is a straight line</b> while the force stays the same, because a steady net force gives a steady acceleration. A steeper line means a bigger acceleration.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Run the empty cart with 40 N. Then add one crate (doubling the mass to 20 kg) and run it again with the same force. Compare the two lines on the chart. What force would you need to make the heavier cart match the first run?</p>
+    <h2>Keep in mind</h2>
+    <p>Each run stops after 4 seconds so the cart stays on the screen. Air resistance is left out, and friction here is a simple, constant force.</p>
+
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/physics/newtons-second-law/&quot; width=&quot;100%&quot; height=&quot;1150&quot; style=&quot;border:0&quot; title=&quot;Newton&#x27;s Second Law&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Ling, S. J., Sanny, J., &amp; Moebs, W. (2016). <i>University Physics, Volume 1</i>, Section 5.3: Newton's second law. OpenStax. https://openstax.org/books/university-physics-volume-1/pages/5-3-newtons-second-law</li>
+
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  function bindSlider(id, fmt, onChange) {
+    const el = $(id), out = $(id + 'Val');
+    const upd = () => { const v = +el.value; if (out) out.textContent = fmt(v); onChange(v); };
+    el.addEventListener('input', upd); upd(); return el;
+  }
+  const cv = $('cv'), chart = $('chart');
+  const CART = 10, CRATE = 10, G = 9.8, MU = 0.1, RUN_T = 4;
+  let F = 40, cargo = 0, fric = false, x = 0, v = 0, t = 0, running = false, speed = 1, playing = true;
+  let runs = [], cur = null;
+  const show = { f: true };
+  const COLS = ['#1565c0', '#d81b60', '#2e7d32', '#ef6c00', '#6a1b9a'];
+  const mass = () => CART + CRATE * cargo;
+  function forces() {
+    const app = running ? F : 0, maxFr = fric ? MU * mass() * G : 0;
+    let fr = 0;
+    if (v > 1e-6) fr = -maxFr; else fr = -Math.min(app, maxFr);
+    return { app, fr, net: app + fr };
+  }
+  function go() {
+    x = 0; v = 0; t = 0; running = true;
+    cur = { F, m: mass(), fric, pts: [[0, 0]], col: COLS[runs.length % COLS.length] };
+    runs.push(cur); if (runs.length > 4) runs.shift();
+    if (!playing) { playing = true; syncPlay(); }
+    renderRuns();
+  }
+  function step(dt) {
+    if (!running) return;
+    const a = forces().net / mass();
+    v = Math.max(0, v + a * dt); x += v * dt; t += dt;
+    if (cur && (cur.pts.length === 0 || t - cur.pts[cur.pts.length - 1][0] >= 0.05)) cur.pts.push([t, v]);
+    if (t >= RUN_T) { running = false; cur.pts.push([t, v]); }
+  }
+  function renderRuns() {
+    $('runs').innerHTML = runs.map((r, i) => `<span class="runchip"><i style="background:${r.col}"></i>Run ${i + 1}: ${r.F} N, ${r.m} kg${r.fric ? ', friction' : ''}</span>`).join('');
+  }
+
+  function arrow(c, x0, y0, x1, col, label) {
+    const L = x1 - x0; if (Math.abs(L) < 3) return; const d = Math.sign(L);
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1 - d * 10, y0); c.stroke();
+    c.beginPath(); c.moveTo(x1, y0); c.lineTo(x1 - d * 14, y0 - 9); c.lineTo(x1 - d * 14, y0 + 9); c.fill();
+    c.font = 'bold 13px Arial'; c.textAlign = 'center'; c.fillText(label, (x0 + x1) / 2, y0 - 10);
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), VIEW = 85, s = (w - 40) / VIEW, gy = h * 0.7, X = m => 20 + m * s;
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = fric ? '#bcaaa4' : '#cfd8dc'; c.fillRect(0, gy, w, h - gy);
+    c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, gy); c.lineTo(w, gy); c.stroke();
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'center'; c.lineWidth = 1;
+    for (let m = 0; m <= VIEW; m += 10) { c.beginPath(); c.moveTo(X(m), gy); c.lineTo(X(m), gy + 10); c.stroke(); c.fillText(m + ' m', X(m), gy + 26); }
+    // ghost markers: position at each second this run
+    // cart
+    const cx = X(Math.min(x, VIEW - 7)), cw = 70, ch = 34;
+    c.fillStyle = '#90a4ae'; c.strokeStyle = '#37474f'; c.lineWidth = 2;
+    c.fillRect(cx, gy - ch - 12, cw, ch); c.strokeRect(cx, gy - ch - 12, cw, ch);
+    c.fillStyle = '#263238'; for (const wx of [cx + 14, cx + cw - 14]) { c.beginPath(); c.arc(wx, gy - 8, 8, 0, 7); c.fill(); }
+    for (let i = 0; i < cargo; i++) { const col = i % 3, row = Math.floor(i / 3), bx = cx + 4 + col * 21, by = gy - ch - 12 - 20 - row * 20; c.fillStyle = '#a1887f'; c.strokeStyle = '#4e342e'; c.fillRect(bx, by, 20, 20); c.strokeRect(bx, by, 20, 20); c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + 20, by + 20); c.stroke(); }
+    c.fillStyle = '#fff'; c.font = 'bold 13px Arial'; c.fillText(mass() + ' kg', cx + cw / 2, gy - ch / 2 - 8);
+    if (show.f) {
+      const f = forces(), k = 1.4, y0 = gy - ch / 2 - 12;
+      if (f.app) arrow(c, cx - f.app * k, y0, cx - 3, '#1565c0', f.app + ' N');
+      if (f.fr) arrow(c, cx + cw / 2, gy + 44, cx + cw / 2 + f.fr * k, '#c62828', Math.abs(f.fr).toFixed(0) + ' N');
+      if (f.net) arrow(c, cx + cw / 2, gy - ch - 12 - 22 - Math.ceil(cargo / 3) * 20, cx + cw / 2 + f.net * k, '#2e7d32', 'net ' + f.net.toFixed(0) + ' N');
+    }
+    if (!running && t === 0) { c.fillStyle = '#123'; c.font = 'bold 15px Arial'; c.fillText('Set the force and mass, then press Go!', w / 2, 34); }
+    if (!running && t >= RUN_T) { c.fillStyle = '#123'; c.font = 'bold 15px Arial'; c.fillText('Run finished after ' + RUN_T + ' s. Press Go! for another run.', w / 2, 34); }
+  }
+  function drawChart() {
+    const { g: c, w, h } = fitCanvas(chart); c.clearRect(0, 0, w, h);
+    const l = 44, b = h - 22, top = 8, maxY = Math.max(5, Math.ceil(Math.max(0, ...runs.flatMap(r => r.pts.map(p => p[1]))) / 5) * 5);
+    const X = tt => l + (w - l - 10) * tt / RUN_T, Y = vv => b - (b - top) * vv / maxY;
+    c.strokeStyle = '#999'; c.lineWidth = 1; c.beginPath(); c.moveTo(l, top); c.lineTo(l, b); c.lineTo(w - 10, b); c.stroke();
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'right'; c.fillText(maxY + ' m/s', l - 4, top + 8); c.fillText('0', l - 4, b);
+    c.textAlign = 'center'; for (let s = 1; s <= RUN_T; s++) c.fillText(s + ' s', X(s), b + 14);
+    for (const r of runs) { c.strokeStyle = r.col; c.lineWidth = 2.5; c.beginPath(); r.pts.forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1]))); c.stroke(); }
+  }
+  function updateUI() {
+    const f = forces();
+    $('rF').textContent = f.net.toFixed(0); $('rM').textContent = mass();
+    $('rA').textContent = (running ? f.net / mass() : 0).toFixed(2); $('rV').textContent = v.toFixed(2);
+  }
+
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+  $('go').addEventListener('click', go);
+  $('restart').addEventListener('click', () => { x = 0; v = 0; t = 0; running = false; runs = []; cur = null; renderRuns(); });
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  bindSlider('force', v => v + ' N', val => { F = val; });
+  bindSlider('cargo', n => n === 0 ? 'none' : n + (n === 1 ? ' crate' : ' crates'), n => { cargo = n; });
+  $('fric').addEventListener('change', e => { fric = e.target.checked; });
+  $('showF').addEventListener('change', e => { show.f = e.target.checked; });
+
+  syncPlay(); renderRuns();
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) { let d = realDt * speed; while (d > 1e-9) { const hh = Math.min(1 / 120, d); step(hh); d -= hh; } }
+    draw(); drawChart(); updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>

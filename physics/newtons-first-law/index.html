@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newton's First Law · PhysSims</title>
+<meta name="description" content="Push a block, then let go. See why it slows down on carpet but glides forever on frictionless ice.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #dbe8ff; }
+  .stage { background: #f2f7ff; border-color: #9ab; }
+  .info, .embed-box { border-color: #9ab; }
+  #chart { height: 150px; }
+  #push { user-select: none; -webkit-user-select: none; touch-action: none; }
+  #push.on { background: #fff176; transform: translateY(1px); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All PhysSims</a>
+  <h1>Newton's First Law</h1>
+  <p class="intro">Hold the push button to push the block, then let go. On rough surfaces the block slows down and stops. Turn the friction all the way down and see what the block does with no force acting on it.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="A block sliding along a floor, with force arrows for pushing and friction"></canvas>
+        <div class="readout">Speed: <b id="rV">0.00</b> m/s<br>Distance: <b id="rX">0.0</b> m<br>Net force: <b id="rF">0</b> N</div>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.3"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+        </div>
+        <div class="right-ctrl">
+          <button class="bigyellow" id="push" type="button">Hold to<br>Push →</button>
+          <button class="rbtn reset" id="restart" type="button" aria-label="Start over">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="chartbox" id="chartbox">
+        <h2>Speed over time</h2>
+        <canvas id="chart" role="img" aria-label="Line chart of the block's speed over time"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box" role="radiogroup" aria-label="Surface">
+        <h2>Surface</h2>
+        <label class="opt"><input type="radio" name="surf" value="0.3"> Carpet (lots of friction)</label>
+        <label class="opt"><input type="radio" name="surf" value="0.1" checked> Wood (some friction)</label>
+        <label class="opt"><input type="radio" name="surf" value="0"> Frictionless ice</label>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="showF" checked> Force arrows</label>
+        <label class="opt"><input type="checkbox" id="showChart" checked> Speed chart</label>
+        <div class="lg"><svg width="30" height="14"><line x1="2" y1="7" x2="22" y2="7" stroke="#1565c0" stroke-width="4"/><path d="M28 7 L20 2 L20 12 Z" fill="#1565c0"/></svg>Your push</div>
+        <div class="lg"><svg width="30" height="14"><line x1="28" y1="7" x2="8" y2="7" stroke="#c62828" stroke-width="4"/><path d="M2 7 L10 2 L10 12 Z" fill="#c62828"/></svg>Friction</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>An object keeps doing what it's doing unless a net force acts on it.</b> This is Newton's first law, also called the law of inertia. A resting block stays at rest. A moving block keeps moving at the same speed in the same direction.</li>
+      <li><b>Friction is a force.</b> On carpet or wood, the block slows down because friction pushes against its motion. It isn't that moving things "naturally" stop. Something is stopping them.</li>
+      <li><b>No friction, no slowing down.</b> On frictionless ice, nothing pushes on the block once you let go, so it keeps sliding at a steady speed. The speed chart goes flat.</li>
+      <li><b>Pushing changes the motion.</b> You don't need to keep pushing to keep the block moving on ice. Your push is only needed to change its speed.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Push the block on wood and let go. Then do the same on ice. Before you let go, predict what the speed chart will look like each time.</p>
+    <h2>Keep in mind</h2>
+    <p>Truly frictionless surfaces don't exist on Earth, but ice, air hockey tables, and objects in space come close. Air resistance is left out of this model.</p>
+
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/physics/newtons-first-law/&quot; width=&quot;100%&quot; height=&quot;1150&quot; style=&quot;border:0&quot; title=&quot;Newton&#x27;s First Law&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Ling, S. J., Sanny, J., &amp; Moebs, W. (2016). <i>University Physics, Volume 1</i>, Section 5.2: Newton's first law. OpenStax. https://openstax.org/books/university-physics-volume-1/pages/5-2-newtons-first-law</li>
+
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  function bindSlider(id, fmt, onChange) {
+    const el = $(id), out = $(id + 'Val');
+    const upd = () => { const v = +el.value; if (out) out.textContent = fmt(v); onChange(v); };
+    el.addEventListener('input', upd); upd(); return el;
+  }
+  const cv = $('cv'), chart = $('chart');
+  const M = 5, G = 9.8, PUSH = 40;       // kg, m/s², N
+  let mu = 0.1, x = 0, v = 0, t = 0, pushing = false, speed = 1, playing = true, hist = [], histT = 0;
+  const show = { f: true };
+
+  function forces() {
+    const app = pushing ? PUSH : 0;
+    let fr = 0;
+    if (Math.abs(v) > 1e-6) fr = -Math.sign(v) * mu * M * G;
+    else if (app > mu * M * G) fr = -mu * M * G;
+    else fr = -app;                         // static friction holds it still
+    return { app, fr, net: app + fr };
+  }
+  function step(dt) {
+    const f = forces(), a = f.net / M, nv = v + a * dt;
+    if (!pushing && v > 0 && nv < 0) v = 0; else v = nv;
+    x += v * dt; t += dt;
+    histT += dt; if (histT >= 0.1) { histT = 0; hist.push([t, v]); if (hist.length > 300) hist.shift(); }
+  }
+
+  function arrow(c, x0, y0, x1, col, label) {
+    const L = x1 - x0; if (Math.abs(L) < 3) return; const d = Math.sign(L);
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1 - d * 10, y0); c.stroke();
+    c.beginPath(); c.moveTo(x1, y0); c.lineTo(x1 - d * 14, y0 - 9); c.lineTo(x1 - d * 14, y0 + 9); c.fill();
+    c.font = 'bold 13px Arial'; c.textAlign = 'center'; c.fillText(label, (x0 + x1) / 2, y0 - 10);
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), s = w / 14, gy = h * 0.68, cam = x - 4;   // 14 m of floor visible
+    c.clearRect(0, 0, w, h);
+    const floor = mu === 0 ? '#b3e5fc' : mu < 0.2 ? '#d7a86e' : '#8e5a9e';
+    c.fillStyle = floor; c.fillRect(0, gy, w, h - gy);
+    c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'center';
+    for (let m = Math.floor(cam) - 1; m <= cam + 15; m++) {
+      const px = (m - cam) * s; c.beginPath(); c.moveTo(px, gy); c.lineTo(px, gy + (m % 5 === 0 ? 18 : 9)); c.stroke();
+      if (m % 5 === 0) c.fillText(m + ' m', px, gy + 32);
+      if (mu > 0) { c.fillStyle = 'rgba(0,0,0,.08)'; for (let k = 0; k < 3; k++) c.fillRect(px + k * s / 3, gy + 40 + k * 7, s / 5, 3); c.fillStyle = '#333'; }
+    }
+    c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, gy); c.lineTo(w, gy); c.stroke();
+    const bx = (x - cam) * s, bw = 1.2 * s, bh = 0.9 * s;
+    c.fillStyle = '#ffb300'; c.strokeStyle = '#6d4c00'; c.lineWidth = 2; c.fillRect(bx - bw / 2, gy - bh, bw, bh); c.strokeRect(bx - bw / 2, gy - bh, bw, bh);
+    c.fillStyle = '#4e3500'; c.font = 'bold 14px Arial'; c.fillText(M + ' kg', bx, gy - bh / 2 + 5);
+    if (pushing) { c.fillStyle = '#6d4c41'; c.beginPath(); c.roundRect(bx - bw / 2 - 34, gy - bh * 0.62, 32, 16, 6); c.fill(); }
+    if (show.f) {
+      const f = forces(), k = 2.2, ay = gy - bh - 26;
+      if (f.app) arrow(c, bx - bw / 2 - f.app * k, gy - bh * 0.55, bx - bw / 2 - 4, '#1565c0', f.app + ' N');
+      if (Math.abs(f.fr) > 0.5) arrow(c, bx, gy + 4 - 0.15 * s, bx + f.fr * k, '#c62828', Math.abs(f.fr).toFixed(0) + ' N');
+      if (!f.app && Math.abs(f.fr) < 0.5) { c.fillStyle = '#2e7d32'; c.font = 'bold 14px Arial'; c.fillText('No forces pushing it sideways', bx, ay); }
+    }
+  }
+  function drawChart() {
+    if ($('chartbox').hidden) return;
+    const { g: c, w, h } = fitCanvas(chart); c.clearRect(0, 0, w, h);
+    const l = 44, b = h - 22, top = 8, maxY = Math.max(4, Math.ceil(Math.max(0, ...hist.map(r => r[1]))));
+    const t0 = hist.length ? hist[0][0] : 0, t1 = Math.max(t0 + 20, hist.length ? hist[hist.length - 1][0] : 20);
+    const X = tt => l + (w - l - 10) * (tt - t0) / (t1 - t0), Y = vv => b - (b - top) * vv / maxY;
+    c.strokeStyle = '#999'; c.beginPath(); c.moveTo(l, top); c.lineTo(l, b); c.lineTo(w - 10, b); c.stroke();
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'right'; c.fillText(maxY + ' m/s', l - 4, top + 8); c.fillText('0', l - 4, b);
+    c.textAlign = 'center'; c.fillText('time (s)', (l + w) / 2, h - 4);
+    c.strokeStyle = '#1565c0'; c.lineWidth = 2.5; c.beginPath(); hist.forEach((r, i) => i ? c.lineTo(X(r[0]), Y(r[1])) : c.moveTo(X(r[0]), Y(r[1]))); c.stroke();
+  }
+  function updateUI() { $('rV').textContent = v.toFixed(2); $('rX').textContent = x.toFixed(1); $('rF').textContent = forces().net.toFixed(0); }
+
+  const pb = $('push');
+  const on = e => { e.preventDefault(); pushing = true; pb.classList.add('on'); if (!playing) { playing = true; syncPlay(); } };
+  const off = () => { pushing = false; pb.classList.remove('on'); };
+  pb.addEventListener('pointerdown', on); pb.addEventListener('pointerup', off); pb.addEventListener('pointerleave', off); pb.addEventListener('pointercancel', off);
+  pb.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) on(e); });
+  pb.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') off(); });
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+  $('restart').addEventListener('click', () => { x = 0; v = 0; t = 0; hist = []; });
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  document.querySelectorAll('input[name=surf]').forEach(r => r.addEventListener('change', () => { mu = +r.value; }));
+  $('showF').addEventListener('change', e => { show.f = e.target.checked; });
+  $('showChart').addEventListener('change', e => { $('chartbox').hidden = !e.target.checked; });
+
+  syncPlay();
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) { let d = realDt * speed; while (d > 1e-9) { const hh = Math.min(1 / 120, d); step(hh); d -= hh; } }
+    draw(); drawChart(); updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
