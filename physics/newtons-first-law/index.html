@@ -81,27 +81,59 @@
   #chart { height: 150px; }
   #push { user-select: none; -webkit-user-select: none; touch-action: none; }
   #push.on { background: #fff176; transform: translateY(1px); }
-  /* big handwritten formula across the top */
-  .formula { margin: 22px -16px -6px; line-height: 0; pointer-events: none; }
-  .formula svg { display: block; width: 100%; height: auto; overflow: visible; }
-  .formula text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="../">&larr; All PhysSims</a>
-  <div class="formula" aria-hidden="true">
-    <svg viewBox="0 0 1500 330">
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
       <defs>
-        <linearGradient id="flInk" x1="0" x2="1">
-          <stop offset="0" stop-color="#3d6fa8"/><stop offset=".22" stop-color="#b8860b"/><stop offset=".45" stop-color="#b0596a"/>
-          <stop offset=".62" stop-color="#7b5aa6"/><stop offset=".8" stop-color="#3d6f8e"/><stop offset="1" stop-color="#2f8a3c"/></linearGradient>
-        <path id="flArc" d="M20 290 C300 170 520 300 780 190 S1240 70 1480 110">
-          <animate attributeName="d" dur="8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
-            values="M20 290 C300 170 520 300 780 190 S1240 70 1480 110;M20 276 C310 200 520 270 780 196 S1230 96 1480 126;M20 290 C300 170 520 300 780 190 S1240 70 1480 110"/></path>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
       </defs>
-      <text fill="url(#flInk)" font-size="172" letter-spacing="8"><textPath href="#flArc" startOffset="50%" text-anchor="middle">F<tspan dy="44" font-size="96">net</tspan><tspan dy="-44"> = 0  →  a = 0</tspan></textPath></text>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">1ST LAW!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">1ST LAW!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="92" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">AN OBJECT IN MOTION STAYS IN MOTION!</textPath></text>
+      <text fill="#1f2a5c" font-size="92" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">AN OBJECT IN MOTION STAYS IN MOTION!</textPath></text>
     </svg>
+    <p class="slogan-sub">...and an object at rest stays at rest, unless a force makes it change.</p>
+    <div class="eq" id="eq" role="group" aria-label="The equation. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
   </div>
   <h1>Newton's First Law</h1>
   <p class="intro">Hold the push button to push the block, then let go. On rough surfaces the block slows down and stops. Turn the friction all the way down and see what the block does with no force acting on it.</p>
@@ -280,6 +312,43 @@
   }
   requestAnimationFrame(frame);
 
+})();
+</script>
+<script>const EQ = [{"sym": "F<sub>net</sub>", "c": "#e5484d", "name": "Net force, F<sub>net</sub>", "u": "measured in newtons (N)", "what": "Add up every push and pull on the object. Pushes in opposite directions cancel each other out.", "real": "In a tug-of-war between two equal teams, everyone pulls hard, but the net force on the rope is zero.", "pic": "<svg viewBox=\"0 0 300 90\"><line x1=\"60\" y1=\"52\" x2=\"240\" y2=\"52\" stroke=\"#8a6b3b\" stroke-width=\"4\"/><circle cx=\"40\" cy=\"28\" r=\"10\" fill=\"#e5484d\"/><path d=\"M40 38 L40 62 M40 46 L58 52 M40 62 L30 80 M40 62 L52 80\" stroke=\"#e5484d\" stroke-width=\"4\" stroke-linecap=\"round\" fill=\"none\"/><circle cx=\"260\" cy=\"28\" r=\"10\" fill=\"#3b82f6\"/><path d=\"M260 38 L260 62 M260 46 L242 52 M260 62 L270 80 M260 62 L248 80\" stroke=\"#3b82f6\" stroke-width=\"4\" stroke-linecap=\"round\" fill=\"none\"/><path d=\"M150 52 L95 52\" stroke=\"#e5484d\" stroke-width=\"5\"/><path d=\"M88 52 L100 45 L100 59Z\" fill=\"#e5484d\"/><path d=\"M150 52 L205 52\" stroke=\"#3b82f6\" stroke-width=\"5\"/><path d=\"M212 52 L200 45 L200 59Z\" fill=\"#3b82f6\"/><text x=\"150\" y=\"86\" text-anchor=\"middle\" font-size=\"15\" fill=\"#555\">equal pulls cancel</text></svg>"}, {"sym": "=&nbsp;0", "c": "#f59e0b", "name": "equals zero", "what": "Nothing is left over. Either no forces act at all, or the forces cancel exactly.", "real": "A book resting on a table: gravity pulls it down, and the table pushes up just as hard.", "pic": "<svg viewBox=\"0 0 300 100\"><rect x=\"40\" y=\"70\" width=\"220\" height=\"10\" fill=\"#b98b5a\"/><rect x=\"110\" y=\"48\" width=\"80\" height=\"22\" rx=\"3\" fill=\"#7b5aa6\"/><path d=\"M150 40 L150 10\" stroke=\"#22a06b\" stroke-width=\"5\"/><path d=\"M150 4 L143 16 L157 16Z\" fill=\"#22a06b\"/><path d=\"M150 76 L150 96\" stroke=\"#e5484d\" stroke-width=\"5\"/><text x=\"160\" y=\"22\" font-size=\"14\" fill=\"#22a06b\">table pushes up</text><text x=\"160\" y=\"96\" font-size=\"14\" fill=\"#e5484d\">gravity pulls down</text></svg>"}, {"sym": "→", "c": "#22a06b", "name": "so...", "what": "Read the arrow as \"which means\". Whenever the left side is true, the right side follows."}, {"sym": "a", "c": "#3b82f6", "name": "Acceleration, a", "u": "measured in meters per second, per second (m/s²)", "what": "How quickly the velocity changes. Speeding up, slowing down, and turning all count as acceleration.", "real": "Pressing the gas, hitting the brakes, and going around a curve are all accelerations.", "pic": "<svg viewBox=\"0 0 300 80\"><path d=\"M120 50 L130 32 L190 32 L208 50 L232 52 L232 62 L110 62 L110 50Z\" fill=\"#3b82f6\"/><circle cx=\"135\" cy=\"64\" r=\"9\" fill=\"#222\"/><circle cx=\"210\" cy=\"64\" r=\"9\" fill=\"#222\"/><path d=\"M30 40 L90 40 M50 50 L100 50 M20 58 L80 58\" stroke=\"#f59e0b\" stroke-width=\"4\" stroke-linecap=\"round\"/><text x=\"250\" y=\"30\" font-size=\"14\" fill=\"#555\">faster</text><text x=\"250\" y=\"46\" font-size=\"14\" fill=\"#555\">every</text><text x=\"250\" y=\"62\" font-size=\"14\" fill=\"#555\">second</text></svg>"}, {"sym": "=&nbsp;0", "c": "#8b5cf6", "name": "equals zero", "what": "No change in velocity at all. If the object is still, it stays still. If it is moving, it keeps the same speed in the same straight line.", "real": "A hockey puck on smooth ice keeps gliding until friction, a stick, or the boards change its motion.", "pic": "<svg viewBox=\"0 0 300 70\"><rect x=\"0\" y=\"48\" width=\"300\" height=\"10\" fill=\"#cfe8ff\"/><ellipse cx=\"200\" cy=\"44\" rx=\"26\" ry=\"8\" fill=\"#222\"/><path d=\"M60 40 L150 40 M80 48 L160 48 M70 32 L140 32\" stroke=\"#9ab\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-dasharray=\"10 8\"/><text x=\"150\" y=\"68\" text-anchor=\"middle\" font-size=\"14\" fill=\"#555\">keeps gliding at the same speed</text></svg>"}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
 })();
 </script>
 </body>
