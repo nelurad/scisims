@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carbon and Its Rings · BioSims</title>
+<meta name="description" content="Why carbon makes four bonds, why chemists draw hexagons, why six-membered rings are so common, and the rings inside your own body.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #e2f5d6; }
+  .stage { background: #f6fdf0; border-color: #9b9; }
+  .info, .embed-box { border-color: #9b9; }
+  .counts { position: absolute; top: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .counts.left { left: 10px; } .counts.right { right: 10px; }
+  .addgrid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px 10px; align-items: center; font-size: 15px; }
+  .addgrid b { text-align: center; }
+  .bigyellow.sm { font-size: 15px; padding: 7px 8px; }
+  .lgm { display: flex; align-items: center; gap: 6px; }
+  .dot { display: inline-block; border-radius: 50%; border: 1px solid #333; }
+  .dot.small { width: 10px; height: 10px; background: #1e88e5; }
+  .dot.large { width: 18px; height: 18px; background: #8e24aa; }
+  #chart { height: 160px; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .stage2 { background: #fff; border: 1px solid #9b9; }
+  .stage2 svg { display: block; width: 100%; height: auto; font-family: Arial, Helvetica, sans-serif; }
+  .note { background: #fff; border: 1px solid #9b9; border-top: 0; padding: 9px 14px; margin: 0; font-size: 15px; line-height: 1.45; min-height: 3.2em; }
+  #s1 .carbon { cursor: pointer; }
+  #s1 .bond { transition: stroke .15s, stroke-width .15s; }
+  #s1 .bond.hi { stroke: #f59e0b; stroke-width: 9; }
+  #s2 .full { transition: opacity .7s ease; }
+  #s2.short .full { opacity: 0; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .mc { background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 6px 6px 8px; cursor: pointer; font: bold 15px Arial, sans-serif; color: #111; }
+  .mc svg { display: block; width: 100%; height: auto; }
+  .mc:hover, .mc:focus-visible, .mc.on { border-color: #1a4f8b; box-shadow: 0 0 0 3px #bcd3ee; }
+  .minfo { background: #fff; border: 1px solid #9b9; padding: 9px 14px; margin-top: 10px; font-size: 15px; line-height: 1.45; min-height: 3.2em; }
+  @media (max-width: 700px) { .mini { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All BioSims</a>
+  <h1>Carbon and Its Rings</h1>
+  <p class="intro">Almost every molecule in a living thing is built on carbon. Here you can see why carbon is so good at building, why chemists keep drawing hexagons, and why rings of six show up everywhere, including inside you.</p>
+
+  <h2 class="part">Carbon makes four bonds</h2>
+  <p class="intro">Pick a molecule, then point at or tap any carbon to light up its bonds.</p>
+  <div class="sim">
+    <div>
+      <div class="stage2"><svg id="s1" viewBox="0 0 600 400" role="img" aria-label="A carbon atom or a small carbon molecule"></svg></div>
+      <p class="note" id="n1"></p>
+    </div>
+    <div class="side">
+      <div class="box" role="radiogroup" aria-label="Molecule">
+        <h2>Show</h2>
+        <label class="opt"><input type="radio" name="m1" value="atom" checked> One carbon atom</label>
+        <label class="opt"><input type="radio" name="m1" value="methane"> Methane</label>
+        <label class="opt"><input type="radio" name="m1" value="ethane"> Ethane</label>
+        <label class="opt"><input type="radio" name="m1" value="propane"> Propane (a chain)</label>
+        <label class="opt"><input type="radio" name="m1" value="isobutane"> Isobutane (a branch)</label>
+      </div>
+      <div class="box">
+        <h2>Key</h2>
+        <div class="lg"><i class="sw" style="background:#37474f"></i>Carbon</div>
+        <div class="lg"><i class="sw" style="background:#fff"></i>Hydrogen</div>
+        <div class="lg"><svg width="22" height="10"><line x1="0" y1="5" x2="22" y2="5" stroke="#555" stroke-width="4"/></svg>A bond (a shared pair of electrons)</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">Why chemists draw hexagons</h2>
+  <p class="intro">Drawing every atom gets crowded fast, so chemists use a shorthand. Switch between the two and watch what disappears.</p>
+  <div class="sim">
+    <div>
+      <div class="stage2"><svg id="s2" viewBox="0 0 600 400" role="img" aria-label="A ring molecule drawn with every atom or in chemist shorthand"></svg></div>
+      <p class="note" id="n2"></p>
+    </div>
+    <div class="side">
+      <div class="box" role="radiogroup" aria-label="Drawing style">
+        <h2>Drawing</h2>
+        <label class="opt"><input type="radio" name="d2" value="full" checked> Show every atom</label>
+        <label class="opt"><input type="radio" name="d2" value="short"> Chemist shorthand</label>
+      </div>
+      <div class="box" role="radiogroup" aria-label="Molecule">
+        <h2>Molecule</h2>
+        <label class="opt"><input type="radio" name="m2" value="cyclohexane" checked> Cyclohexane</label>
+        <label class="opt"><input type="radio" name="m2" value="benzene"> Benzene</label>
+        <label class="opt"><input type="radio" name="m2" value="glucose"> Glucose</label>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">Why six?</h2>
+  <p class="intro">Carbons in a ring have to bend their bonds to close the loop. Change the ring size and compare the angle the ring forces on each corner with the angle carbon prefers.</p>
+  <div class="sim">
+    <div>
+      <div class="stage2"><svg id="s3" viewBox="0 0 600 400" role="img" aria-label="A flat ring of carbons with its corner angles and ring strain"></svg></div>
+      <p class="note" id="n3"></p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Ring size</h2>
+        <label class="slider">Carbons in the ring <b><span id="nVal"></span></b><input type="range" id="n" min="3" max="8" step="1" value="3"></label>
+      </div>
+      <div class="box" role="radiogroup" aria-label="Bond type">
+        <h2>Bonds in the ring</h2>
+        <label class="opt"><input type="radio" name="b3" value="single" checked> All single bonds</label>
+        <label class="opt"><input type="radio" name="b3" value="double"> Alternating double bonds, like benzene</label>
+      </div>
+      <div class="box">
+        <h2>Angle colors</h2>
+        <div class="lg"><i class="sw" style="background:#43a047"></i>Just right</div>
+        <div class="lg"><i class="sw" style="background:#f9a825"></i>A little off</div>
+        <div class="lg"><i class="sw" style="background:#e53935"></i>Badly bent</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">Rings in your body</h2>
+  <p class="intro">Glucose floats around as a chain, but it can bend and bond to itself. Close the ring, then look at a few more ring molecules you depend on.</p>
+  <div class="sim">
+    <div>
+      <div class="stage2"><svg id="s4" viewBox="0 0 600 360" role="img" aria-label="Glucose changing from an open chain into a six-membered ring"></svg></div>
+      <p class="note" id="n4"></p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Glucose</h2>
+        <label class="slider">Chain <b>Ring</b><input type="range" id="g" min="0" max="100" step="1" value="0" aria-label="From open chain to ring"></label>
+        <div class="btnrow"><button class="bigyellow sm" id="gbtn" type="button">Close the ring</button></div>
+      </div>
+      <div class="box">
+        <h2>Key</h2>
+        <div class="lg"><b style="color:#37474f">C</b>&nbsp;carbon, with its number</div>
+        <div class="lg"><b style="color:#d32f2f">O</b>&nbsp;oxygen</div>
+        <div style="font-size:14px;color:#355">Hydrogens on carbons are left out.</div>
+      </div>
+    </div>
+  </div>
+  <div class="mini" id="mini"></div>
+  <div class="minfo" id="minfo">Point at or tap a molecule to read about its rings.</div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Carbon shares four electrons.</b> Carbon has four electrons in its outer shell and room for four more, so it forms four bonds. It can bond to hydrogen, oxygen, nitrogen, and, most importantly, to other carbons. That is how it builds chains, branches, and rings.</li>
+      <li><b>Shorthand drawings hide the obvious.</b> In a skeletal drawing every corner is a carbon, and the hydrogens on carbons are left out. Because carbon always makes four bonds, you can always work out how many hydrogens are hiding.</li>
+      <li><b>Rings strain when their angles are wrong.</b> A carbon with four single bonds prefers its bonds about 109.5° apart. Small rings force much tighter angles, which stores energy and makes the ring easy to break. A six-carbon ring can pucker into a "chair" shape where every angle is about 109.5°, so it has almost no strain.</li>
+      <li><b>Benzene rings are flat and extra stable.</b> A carbon with a double bond prefers 120°, which is exactly the angle of a flat hexagon. In benzene the electrons from the double bonds are shared around the whole ring, which makes it unusually stable.</li>
+      <li><b>Life is full of rings.</b> Sugars like glucose and ribose, the bases in DNA and RNA, some amino acids, and cholesterol all contain rings of five or six atoms.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Set the ring size to 3, then to 6. Which ring would you expect to break open more easily, and why? Switch to alternating double bonds and find the only ring size where the angles match perfectly. Then close the glucose ring and count how many carbons and oxygens are in it.</p>
+    <h2>Keep in mind</h2>
+    <p>Molecules are three-dimensional, but these drawings are flat. The angles in "Why six?" are for a flat ring; real rings, except benzene-type rings, bend out of the flat shape to get closer to 109.5°. The strain energies are approximate values for each whole ring.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/biology/carbon-rings/&quot; width=&quot;100%&quot; height=&quot;2700&quot; style=&quot;border:0&quot; title=&quot;Carbon and Its Rings&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Clark, M. A., Douglas, M., &amp; Choi, J. (2018). <i>Biology 2e</i>, Section 2.3: Carbon. OpenStax. https://openstax.org/books/biology-2e/pages/2-3-carbon</li>
+        <li>McMurry, J. (2023). <i>Organic Chemistry</i>, Section 4.3: Stability of cycloalkanes: Ring strain. OpenStax. https://openstax.org/books/organic-chemistry/pages/4-3-stability-of-cycloalkanes-ring-strain</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function E(p, tag, a, txt) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; p.appendChild(e); return e; }
+  const radio = (name, fn) => document.querySelectorAll(`input[name=${name}]`).forEach(r => r.addEventListener('change', () => fn(r.value)));
+  const rot = (u, deg) => { const a = deg * Math.PI / 180; return [u[0] * Math.cos(a) - u[1] * Math.sin(a), u[0] * Math.sin(a) + u[1] * Math.cos(a)]; };
+  const norm = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+  function poly(cx, cy, R, n, start) { const v = []; for (let k = 0; k < n; k++) { const a = start + k * 2 * Math.PI / n; v.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); } return v; }
+  function dbl(g, P, Q, C, attrs) { // second line of a double bond, inside the ring
+    const m = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2], o = norm(C[0] - m[0], C[1] - m[1]), s = .18;
+    const a = [P[0] + (Q[0] - P[0]) * s + o[0] * 8, P[1] + (Q[1] - P[1]) * s + o[1] * 8], b = [Q[0] + (P[0] - Q[0]) * s + o[0] * 8, Q[1] + (P[1] - Q[1]) * s + o[1] * 8];
+    return E(g, 'line', Object.assign({ x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, attrs));
+  }
+
+  // ---------- 1. four bonds ----------
+  const s1 = $('s1');
+  function chain(xs, y) {
+    const at = [], bd = [];
+    xs.forEach(x => at.push({ t: 'C', x, y }));
+    xs.forEach((x, i) => { bd.push([i, at.length]); at.push({ t: 'H', x, y: y - 64 }); bd.push([i, at.length]); at.push({ t: 'H', x, y: y + 64 }); if (i) bd.push([i - 1, i]); });
+    bd.push([0, at.length]); at.push({ t: 'H', x: xs[0] - 64, y });
+    bd.push([xs.length - 1, at.length]); at.push({ t: 'H', x: xs[xs.length - 1] + 64, y });
+    return { at, bd };
+  }
+  const M1 = {
+    methane: { at: [{ t: 'C', x: 300, y: 200 }, { t: 'H', x: 300, y: 134 }, { t: 'H', x: 300, y: 266 }, { t: 'H', x: 234, y: 200 }, { t: 'H', x: 366, y: 200 }], bd: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+    ethane: chain([262, 338], 200),
+    propane: chain([222, 300, 378], 200),
+    isobutane: { at: [
+      { t: 'C', x: 300, y: 165 }, { t: 'C', x: 222, y: 165 }, { t: 'C', x: 378, y: 165 }, { t: 'C', x: 300, y: 243 },
+      { t: 'H', x: 300, y: 101 }, { t: 'H', x: 222, y: 101 }, { t: 'H', x: 177, y: 210 }, { t: 'H', x: 158, y: 165 },
+      { t: 'H', x: 378, y: 101 }, { t: 'H', x: 423, y: 210 }, { t: 'H', x: 442, y: 165 },
+      { t: 'H', x: 240, y: 268 }, { t: 'H', x: 360, y: 268 }, { t: 'H', x: 300, y: 307 }],
+      bd: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 5], [1, 6], [1, 7], [2, 8], [2, 9], [2, 10], [3, 11], [3, 12], [3, 13]] },
+  };
+  const N1 = {
+    atom: 'Carbon has six electrons: two close to the nucleus and four in its outer shell. That shell has room for eight, so carbon shares one electron with each of four partners. That is why carbon makes four bonds.',
+    methane: 'Methane (CH<sub>4</sub>), the main gas in natural gas: one carbon with four bonds, one to each hydrogen.',
+    ethane: 'Two carbons can bond to each other. Each one still has four bonds: one to the other carbon and three to hydrogens.',
+    propane: 'Carbons can keep linking into chains. Long chains like this make up the fats and oils in living things.',
+    isobutane: 'Chains can branch, because one carbon can bond to three or even four other carbons. Point at any carbon: it always has four bonds.',
+  };
+  function draw1(which) {
+    s1.innerHTML = ''; $('n1').innerHTML = N1[which];
+    if (which === 'atom') {
+      const g = E(s1, 'g', {});
+      E(g, 'circle', { cx: 260, cy: 200, r: 58, fill: 'none', stroke: '#b0bec5', 'stroke-width': 2, 'stroke-dasharray': '5 6' });
+      E(g, 'circle', { cx: 260, cy: 200, r: 120, fill: 'none', stroke: '#b0bec5', 'stroke-width': 2, 'stroke-dasharray': '5 6' });
+      E(g, 'circle', { cx: 260, cy: 200, r: 30, fill: '#37474f' });
+      E(g, 'text', { x: 260, y: 209, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: '#fff' }, 'C');
+      const spin = (r, dur) => { const s = E(g, 'g', {}); if (!reduce) E(s, 'animateTransform', { attributeName: 'transform', type: 'rotate', from: '0 260 200', to: '360 260 200', dur, repeatCount: 'indefinite' }); return s; };
+      const inner = spin(58, '9s');
+      [0, 180].forEach(a => { const r = a * Math.PI / 180; E(inner, 'circle', { cx: 260 + 58 * Math.cos(r), cy: 200 + 58 * Math.sin(r), r: 8, fill: '#90a4ae' }); });
+      const outer = spin(120, '18s');
+      for (let k = 0; k < 8; k++) {
+        const r = (k * 45 - 90) * Math.PI / 180, x = 260 + 120 * Math.cos(r), y = 200 + 120 * Math.sin(r);
+        if (k % 2 === 0) E(outer, 'circle', { cx: x, cy: y, r: 10, fill: '#1e88e5' });
+        else E(outer, 'circle', { cx: x, cy: y, r: 10, fill: '#fff', stroke: '#1e88e5', 'stroke-width': 2, 'stroke-dasharray': '3 3' });
+      }
+      E(s1, 'text', { x: 420, y: 150, 'font-size': 16, fill: '#1e88e5', 'font-weight': 700 }, '4 electrons in');
+      E(s1, 'text', { x: 420, y: 170, 'font-size': 16, fill: '#1e88e5', 'font-weight': 700 }, 'the outer shell');
+      E(s1, 'text', { x: 420, y: 230, 'font-size': 16, fill: '#555' }, 'room for 4 more,');
+      E(s1, 'text', { x: 420, y: 250, 'font-size': 16, fill: '#555' }, 'so it makes 4 bonds');
+      return;
+    }
+    const m = M1[which], bonds = [];
+    m.bd.forEach(([i, j]) => { const a = m.at[i], b = m.at[j]; bonds.push({ i, j, el: E(s1, 'line', { class: 'bond', x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#555', 'stroke-width': 5, 'stroke-linecap': 'round' }) }); });
+    m.at.forEach((a, i) => {
+      if (a.t === 'H') { E(s1, 'circle', { cx: a.x, cy: a.y, r: 15, fill: '#fff', stroke: '#90a4ae', 'stroke-width': 2 }); E(s1, 'text', { x: a.x, y: a.y + 6, 'text-anchor': 'middle', 'font-size': 16, fill: '#333' }, 'H'); return; }
+      const g = E(s1, 'g', { class: 'carbon', tabindex: 0, role: 'button', 'aria-label': 'A carbon atom' });
+      E(g, 'circle', { cx: a.x, cy: a.y, r: 22, fill: '#37474f' }); E(g, 'text', { x: a.x, y: a.y + 7, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: '#fff' }, 'C');
+      const on = () => {
+        let c = 0, h = 0;
+        bonds.forEach(b => { const hit = b.i === i || b.j === i; b.el.classList.toggle('hi', hit); if (hit) (m.at[b.i === i ? b.j : b.i].t === 'C' ? c++ : h++); });
+        const parts = []; if (h) parts.push(`${h} to hydrogen${h > 1 ? 's' : ''}`); if (c) parts.push(`${c} to carbon${c > 1 ? 's' : ''}`);
+        $('n1').innerHTML = `This carbon has <b>4 bonds</b>: ${parts.join(' and ')}.`;
+      };
+      const off = () => { bonds.forEach(b => b.el.classList.remove('hi')); $('n1').innerHTML = N1[which]; };
+      g.addEventListener('mouseenter', on); g.addEventListener('mouseleave', off); g.addEventListener('focus', on); g.addEventListener('blur', off);
+      g.addEventListener('click', on);
+    });
+  }
+  radio('m1', draw1); draw1('atom');
+
+  // ---------- 2. hexagon shorthand ----------
+  const s2 = $('s2'); let mol2 = 'cyclohexane';
+  const C2 = [300, 195], R2 = 92, V2 = poly(300, 195, R2, 6, -Math.PI / 2);
+  const N2 = {
+    cyclohexane: 'Cyclohexane, C<sub>6</sub>H<sub>12</sub>: six carbons in a ring, each with two hydrogens.',
+    benzene: 'Benzene, C<sub>6</sub>H<sub>6</sub>: six carbons with alternating double bonds and one hydrogen each. In real benzene the double-bond electrons are shared evenly around the ring, so it is often drawn as a hexagon with a circle inside.',
+    glucose: 'Glucose, C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>: its ring has five carbons and one oxygen. The sixth carbon sticks out as CH<sub>2</sub>OH.',
+  };
+  function draw2() {
+    s2.innerHTML = '';
+    const short = s2.classList.contains('short');
+    $('n2').innerHTML = N2[mol2] + ' ' + (short
+      ? 'In shorthand, every corner where lines meet is a carbon and the hydrogens on carbons are left out. Atoms other than carbon and hydrogen, like O, are still written.'
+      : 'Here every atom is drawn. It is complete, but crowded.');
+    const ring = E(s2, 'g', {}), subs = E(s2, 'g', {}), labels = E(s2, 'g', {});
+    const atomAt = k => mol2 === 'glucose' && k === 1 ? 'O' : 'C';
+    for (let k = 0; k < 6; k++) {
+      const P = V2[k], Q = V2[(k + 1) % 6];
+      E(ring, 'line', { x1: P[0], y1: P[1], x2: Q[0], y2: Q[1], stroke: '#222', 'stroke-width': 4, 'stroke-linecap': 'round' });
+      if (mol2 === 'benzene' && k % 2 === 0) dbl(ring, P, Q, C2, { stroke: '#222', 'stroke-width': 4, 'stroke-linecap': 'round' });
+    }
+    // substituents: [label, angle offset, length, hidden in shorthand]
+    const SUB = {
+      cyclohexane: k => [['H', 32, 52, 1], ['H', -32, 52, 1]],
+      benzene: k => [['H', 0, 52, 1]],
+      glucose: k => ({ 0: [['CH₂OH', -28, 60, 0], ['H', 34, 48, 1]], 1: [], 2: [['OH', 32, 56, 0], ['H', -32, 48, 1]], 3: [['OH', 32, 56, 0], ['H', -32, 48, 1]], 4: [['OH', -32, 56, 0], ['H', 32, 48, 1]], 5: [['OH', -32, 56, 0], ['H', 32, 48, 1]] })[k],
+    };
+    for (let k = 0; k < 6; k++) {
+      const P = V2[k], u = rot(norm(P[0] - C2[0], P[1] - C2[1]), 0);
+      SUB[mol2](k).forEach(([lab, off, len, hid]) => {
+        const d = rot(u, off), g = E(subs, 'g', hid ? { class: 'full' } : {});
+        E(g, 'line', { x1: P[0], y1: P[1], x2: P[0] + d[0] * (len - 16), y2: P[1] + d[1] * (len - 16), stroke: '#222', 'stroke-width': 3 });
+        const x = P[0] + d[0] * len, y = P[1] + d[1] * len;
+        const col = lab === 'H' ? '#555' : '#d32f2f';
+        const anchor = Math.abs(d[0]) < .3 ? 'middle' : d[0] > 0 ? 'start' : 'end';
+        E(g, 'text', { x: x + (anchor === 'start' ? -6 : anchor === 'end' ? 6 : 0), y: y + 7, 'text-anchor': anchor, 'font-size': 20, 'font-weight': lab === 'H' ? 400 : 700, fill: col }, lab);
+      });
+      const at = atomAt(k), g = E(labels, 'g', at === 'C' ? { class: 'full' } : {});
+      E(g, 'circle', { cx: P[0], cy: P[1], r: 15, fill: '#fff' });
+      E(g, 'text', { x: P[0], y: P[1] + 7, 'text-anchor': 'middle', 'font-size': 21, 'font-weight': 700, fill: at === 'O' ? '#d32f2f' : '#37474f' }, at);
+    }
+    if (short) E(s2, 'text', { x: 300, y: 385, 'text-anchor': 'middle', 'font-size': 15, fill: '#555' }, 'each corner is a carbon');
+  }
+  radio('d2', v => { s2.classList.toggle('short', v === 'short'); const n = $('n2'); draw2(); });
+  radio('m2', v => { mol2 = v; draw2(); });
+  draw2();
+
+  // ---------- 3. why six ----------
+  const s3 = $('s3'); let n3 = 3, b3 = 'single';
+  const STRAIN = { 3: 115, 4: 110, 5: 26, 6: 0, 7: 26, 8: 40 };
+  const NAME = { 3: 'Cyclopropane', 4: 'Cyclobutane', 5: 'Cyclopentane', 6: 'Cyclohexane', 7: 'Cycloheptane', 8: 'Cyclooctane' };
+  const NOTE_S = {
+    3: 'Cyclopropane: each corner is squeezed to 60°, far from the 109.5° carbon wants. That is a lot of strain, so the ring breaks open easily.',
+    4: 'Cyclobutane: 90° corners are still badly squeezed. The ring folds a little, which helps only slightly.',
+    5: 'Cyclopentane: 108° is very close to 109.5°. Its small strain comes from hydrogens crowding each other, so it bends into an "envelope" shape.',
+    6: 'Cyclohexane: a flat hexagon would have 120° corners, a bit too wide. But the real ring puckers into a "chair" where every angle is about 109.5° and no hydrogens crowd each other. Zero strain, which is why six-carbon rings are everywhere.',
+    7: 'Cycloheptane: a flat ring would force 128.6°. The ring puckers to fix its angles, but hydrogens start crowding across the ring.',
+    8: 'Cyclooctane: a flat ring would force 135°. Puckering fixes the angles, but hydrogens inside the ring bump into each other.',
+  };
+  const NOTE_D = {
+    4: 'Cyclobutadiene: 90° corners are squeezed far from 120°, and its shared electrons actually make it less stable. It is so reactive that chemists can only study it under special conditions.',
+    6: 'Benzene: a flat hexagon has 120° corners, exactly what these carbons want. The electrons from the double bonds spread around the whole ring, which makes benzene extra stable.',
+    8: 'Cyclooctatetraene: a flat ring would force 135°, so the molecule bends into a tub shape instead. Its double bonds stay separate and it does not get benzene\'s extra stability.',
+  };
+  const odd = 'With an odd number of carbons, single and double bonds can\'t alternate all the way around the ring, and the flat angles don\'t match 120° either.';
+  function col(d) { d = Math.abs(d); return d < 2 ? '#43a047' : d < 12 ? '#f9a825' : '#e53935'; }
+  function draw3() {
+    s3.innerHTML = '';
+    const n = n3, want = b3 === 'single' ? 109.5 : 120, flat = (n - 2) * 180 / n, diff = flat - want;
+    const side = 100, R = side / (2 * Math.sin(Math.PI / n)), cx = 195, cy = 205, V = poly(cx, cy, R, n, Math.PI / 2 + Math.PI / n), C = [cx, cy];
+    for (let k = 0; k < n; k++) {
+      const P = V[k], A = V[(k + n - 1) % n], B = V[(k + 1) % n], uA = norm(A[0] - P[0], A[1] - P[1]), uB = norm(B[0] - P[0], B[1] - P[1]), r = 26;
+      const sweep = uA[0] * uB[1] - uA[1] * uB[0] > 0 ? 1 : 0;
+      E(s3, 'path', { d: `M${P[0]} ${P[1]} L${P[0] + uA[0] * r} ${P[1] + uA[1] * r} A${r} ${r} 0 0 ${sweep} ${P[0] + uB[0] * r} ${P[1] + uB[1] * r}Z`, fill: col(diff), opacity: .85 });
+    }
+    for (let k = 0; k < n; k++) {
+      const P = V[k], Q = V[(k + 1) % n];
+      E(s3, 'line', { x1: P[0], y1: P[1], x2: Q[0], y2: Q[1], stroke: '#222', 'stroke-width': 4, 'stroke-linecap': 'round' });
+      if (b3 === 'double' && k % 2 === 0 && (n % 2 === 0 || k < n - 1)) dbl(s3, P, Q, C, { stroke: '#222', 'stroke-width': 4, 'stroke-linecap': 'round' });
+    }
+    if (b3 === 'double' && n === 6) E(s3, 'circle', { cx, cy, r: R * .45, fill: 'none', stroke: '#1e88e5', 'stroke-width': 2, 'stroke-dasharray': '4 5' });
+    V.forEach(P => { E(s3, 'circle', { cx: P[0], cy: P[1], r: 12, fill: '#37474f' }); E(s3, 'text', { x: P[0], y: P[1] + 5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#fff' }, 'C'); });
+    E(s3, 'text', { x: cx, y: cy + 8, 'text-anchor': 'middle', 'font-size': n === 3 ? 18 : 24, 'font-weight': 700, fill: '#222' }, (Math.round(flat * 10) / 10) + '°');
+    const X = 380, t = (y, s, a) => E(s3, 'text', Object.assign({ x: X, y, 'font-size': 16, fill: '#333' }, a || {}), s);
+    t(48, 'Each corner of a flat ring:');
+    t(78, (Math.round(flat * 10) / 10) + '°', { 'font-size': 28, 'font-weight': 700, fill: col(diff) });
+    t(110, 'Carbon wants: ' + want + '°');
+    t(134, Math.abs(diff) < .5 ? 'A perfect match' : (diff < 0 ? 'Squeezed by ' : 'Stretched by ') + (Math.round(Math.abs(diff) * 10) / 10) + '°', { 'font-weight': 700, fill: col(diff) });
+    if (b3 === 'single') {
+      const st = STRAIN[n];
+      t(178, 'Ring strain (' + NAME[n].toLowerCase() + ')');
+      E(s3, 'rect', { x: X, y: 188, width: 200, height: 18, rx: 4, fill: '#eceff1', stroke: '#b0bec5' });
+      E(s3, 'rect', { x: X, y: 188, width: Math.max(2, st / 115 * 200), height: 18, rx: 4, fill: st > 60 ? '#e53935' : st > 5 ? '#f9a825' : '#43a047' });
+      t(226, st + ' kJ/mol', { 'font-weight': 700 });
+      if (n === 6) {
+        const pts = []; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; pts.push([X + 100 + 78 * Math.cos(a), 322 - 78 * .3 * Math.sin(a) + (k % 2 ? 14 : -14)]); }
+        E(s3, 'path', { d: 'M' + pts.map(p => p.join(' ')).join(' L') + ' Z', fill: 'none', stroke: '#2e7d32', 'stroke-width': 4, 'stroke-linejoin': 'round' });
+        pts.forEach(p => E(s3, 'circle', { cx: p[0], cy: p[1], r: 7, fill: '#37474f' }));
+        t(270, 'The real shape: a "chair"', { 'font-weight': 700, fill: '#2e7d32' });
+        t(378, 'every angle about 109.5°', { fill: '#2e7d32', 'font-size': 15 });
+      }
+    }
+    $('n3').innerHTML = b3 === 'single' ? NOTE_S[n] : (NOTE_D[n] || odd);
+  }
+  const nEl = $('n'); nEl.addEventListener('input', () => { n3 = +nEl.value; $('nVal').textContent = n3; draw3(); });
+  radio('b3', v => { b3 = v; draw3(); });
+  $('nVal').textContent = n3; draw3();
+
+  // ---------- 4. glucose closing ----------
+  const s4 = $('s4');
+  const rc = [280, 185], rR = 72, RV = poly(rc[0], rc[1], rR, 6, -Math.PI / 2); // 0 top, 1 UR, 2 LR, 3 bottom, 4 LL, 5 UL
+  const out = (k, len, off) => { const u = rot(norm(RV[k][0] - rc[0], RV[k][1] - rc[1]), off || 0); return [RV[k][0] + u[0] * len, RV[k][1] + u[1] * len]; };
+  const P4 = {           // [open chain, ring]
+    C1: [[90, 200], RV[2]], C2: [[165, 170], RV[3]], C3: [[240, 200], RV[4]], C4: [[315, 170], RV[5]], C5: [[390, 200], RV[0]], C6: [[465, 170], out(0, 62)],
+    O5: [[390, 265], RV[1]], O1: [[90, 135], out(2, 58)], H5: [[390, 305], null],
+    O2: [[165, 110], out(3, 58)], O3: [[240, 260], out(4, 58)], O4: [[315, 110], out(5, 58)], O6: [[525, 200], null],
+  };
+  P4.H5[1] = [P4.O1[1][0] + 22, P4.O1[1][1]];
+  P4.O6[1] = [P4.C6[1][0] + 55, P4.C6[1][1] - 28];
+  let gt = 0, anim = null;
+  const ease = x => x * x * (3 - 2 * x), lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  function draw4() {
+    s4.innerHTML = '';
+    const t = ease(gt), p = {}; for (const k in P4) p[k] = lerp(P4[k][0], P4[k][1], t);
+    const line = (a, b, attrs) => E(s4, 'line', Object.assign({ x1: p[a][0], y1: p[a][1], x2: p[b][0], y2: p[b][1], stroke: '#222', 'stroke-width': 4, 'stroke-linecap': 'round' }, attrs || {}));
+    [['C1', 'C2'], ['C2', 'C3'], ['C3', 'C4'], ['C4', 'C5'], ['C5', 'C6'], ['C5', 'O5'], ['C1', 'O1'], ['C2', 'O2'], ['C3', 'O3'], ['C4', 'O4'], ['C6', 'O6']].forEach(b => line(...b));
+    // C1=O double bond fades out as the ring closes
+    const a = p.C1, b = p.O1, o = rot(norm(b[0] - a[0], b[1] - a[1]), 90);
+    E(s4, 'line', { x1: a[0] + o[0] * 8, y1: a[1] + o[1] * 8, x2: b[0] + o[0] * 8, y2: b[1] + o[1] * 8, stroke: '#222', 'stroke-width': 4, opacity: Math.max(0, 1 - gt * 1.4) });
+    // the new O5–C1 bond fades in
+    line('O5', 'C1', { stroke: '#1e88e5', 'stroke-width': 5, opacity: Math.max(0, (gt - .65) / .35) });
+    const lab = (k, s, c, n) => {
+      E(s4, 'circle', { cx: p[k][0], cy: p[k][1], r: 15, fill: '#fff' });
+      E(s4, 'text', { x: p[k][0], y: p[k][1] + 7, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: c }, s);
+      if (n) E(s4, 'text', { x: p[k][0] + 11, y: p[k][1] + 17, 'font-size': 12, fill: '#78909c' }, n);
+    };
+    ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'].forEach((k, i) => lab(k, 'C', '#37474f', String(i + 1)));
+    ['O1', 'O2', 'O3', 'O4', 'O5', 'O6'].forEach(k => lab(k, 'O', '#d32f2f'));
+    // hydrogens on the oxygens
+    const H = (k, o, r) => { const d = lerp(o, r, t); E(s4, 'text', { x: p[k][0] + d[0], y: p[k][1] + d[1] + 7, 'text-anchor': 'middle', 'font-size': 18, fill: '#555' }, 'H'); };
+    H('O2', [0, -24], [21, 0]); H('O3', [0, 24], [-21, 0]); H('O4', [0, -24], [-21, 0]); H('O6', [21, 0], [21, 0]);
+    E(s4, 'text', { x: p.H5[0], y: p.H5[1] + 7, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700, fill: '#1e88e5' }, 'H');
+    if (gt < .02) E(s4, 'text', { x: 90, y: 245, 'text-anchor': 'middle', 'font-size': 15, fill: '#555' }, 'C=O');
+    const n = $('n4');
+    n.innerHTML = gt < .05 ? 'Open chain: carbon 1 has a double-bonded oxygen (C=O), and carbon 5 has an OH group. The chain is free to bend.'
+      : gt < .95 ? 'The chain curls around so the oxygen on carbon 5 can reach carbon 1. Its hydrogen (blue) moves over to carbon 1\'s oxygen.'
+      : 'Ring: the oxygen on carbon 5 is now bonded to carbon 1 (blue bond). The ring has five carbons and one oxygen. In water, more than 99% of glucose is in this ring form.';
+    $('gbtn').textContent = gt > .5 ? 'Open the ring' : 'Close the ring';
+  }
+  const gEl = $('g');
+  gEl.addEventListener('input', () => { cancelAnimationFrame(anim); gt = +gEl.value / 100; draw4(); });
+  $('gbtn').addEventListener('click', () => {
+    cancelAnimationFrame(anim); const to = gt > .5 ? 0 : 1, from = gt, t0 = performance.now(), dur = reduce ? 1 : 1800;
+    const tick = now => { const f = Math.min(1, (now - t0) / dur); gt = from + (to - from) * f; gEl.value = Math.round(gt * 100); draw4(); if (f < 1) anim = requestAnimationFrame(tick); };
+    anim = requestAnimationFrame(tick);
+  });
+  draw4();
+
+  // ---------- 4b. ring molecules ----------
+  function ngonOnEdge(P, Q, n, ref) {
+    const build = s => { const v = [P, Q]; let d = [Q[0] - P[0], Q[1] - P[1]]; for (let k = 2; k < n; k++) { d = rot(d, s * 360 / n); const L = v[v.length - 1]; v.push([L[0] + d[0], L[1] + d[1]]); } return v; };
+    const cen = v => [v.reduce((a, p) => a + p[0], 0) / v.length, v.reduce((a, p) => a + p[1], 0) / v.length];
+    const a = build(1), b = build(-1), ca = cen(a), cb = cen(b);
+    return Math.hypot(ca[0] - ref[0], ca[1] - ref[1]) > Math.hypot(cb[0] - ref[0], cb[1] - ref[1]) ? a : b;
+  }
+  const SK = { stroke: '#222', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none' };
+  const ringPath = (g, v) => E(g, 'path', Object.assign({ d: 'M' + v.map(p => p.join(' ')).join(' L') + 'Z' }, SK));
+  const seg = (g, a, b) => E(g, 'line', Object.assign({ x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, SK));
+  const atomL = (g, p, s, c, fs) => { E(g, 'circle', { cx: p[0], cy: p[1], r: 9, fill: '#fff' }); E(g, 'text', { x: p[0], y: p[1] + 5, 'text-anchor': 'middle', 'font-size': fs || 14, 'font-weight': 700, fill: c || '#d32f2f' }, s); };
+  const txt = (g, p, s, anchor, c) => E(g, 'text', { x: p[0], y: p[1] + 5, 'text-anchor': anchor || 'middle', 'font-size': 13, 'font-weight': 700, fill: c || '#d32f2f' }, s);
+  const MINI = [
+    { name: 'Ribose', info: '<b>Ribose</b> has a five-membered ring: four carbons and one oxygen. It is the sugar in RNA and in ATP. DNA uses a close relative, deoxyribose, which is missing one oxygen.',
+      draw(g) {
+        const v = poly(80, 62, 26, 5, -Math.PI / 2); ringPath(g, v);
+        const o = (k, len, lab, anc) => { const u = norm(v[k][0] - 80, v[k][1] - 62), e = [v[k][0] + u[0] * len, v[k][1] + u[1] * len]; seg(g, v[k], [v[k][0] + u[0] * (len - 10), v[k][1] + u[1] * (len - 10)]); txt(g, e, lab, anc); };
+        o(1, 26, 'OH', 'start'); o(2, 24, 'OH'); o(3, 24, 'OH'); o(4, 28, 'CH₂OH', 'end'); atomL(g, v[0], 'O');
+      } },
+    { name: 'Adenine', info: '<b>Adenine</b> is a six-membered ring fused to a five-membered ring, with nitrogen atoms in both. It is the "A" in DNA and RNA, and the "A" in ATP.',
+      draw(g) {
+        const hc = [62, 62], hv = poly(62, 62, 26, 6, -Math.PI / 2); // 0 top C6, 1 UR C5, 2 LR C4, 3 bottom N3, 4 LL C2, 5 UL N1
+        const pv = ngonOnEdge(hv[1], hv[2], 5, hc); // C5, C4, N9, C8, N7
+        ringPath(g, hv); ringPath(g, pv);
+        const C = [(hc[0]), hc[1]], pc = [pv.reduce((a, p) => a + p[0], 0) / 5, pv.reduce((a, p) => a + p[1], 0) / 5];
+        [[hv[4], hv[3], hc], [hv[1], hv[2], hc], [hv[0], hv[5], hc], [pv[3], pv[4], pc]].forEach(([a, b, c]) => dbl(g, a, b, c, { stroke: '#222', 'stroke-width': 2.5 }));
+        seg(g, hv[0], [hv[0][0], hv[0][1] - 18]); txt(g, [hv[0][0], hv[0][1] - 24], 'NH₂', 'middle', '#1565c0');
+        [hv[5], hv[3], pv[4]].forEach(p => atomL(g, p, 'N', '#1565c0'));
+        atomL(g, pv[2], 'N', '#1565c0'); txt(g, [pv[2][0] + 2, pv[2][1] + 16], 'H', 'middle', '#555');
+      } },
+    { name: 'Phenylalanine', info: '<b>Phenylalanine</b> is an amino acid with a benzene-type ring on its side chain. You get it from food, and your body uses it to build proteins and to make another amino acid, tyrosine.',
+      draw(g) {
+        const c = [44, 64], v = poly(44, 64, 24, 6, -Math.PI / 2); ringPath(g, v);
+        [0, 2, 4].forEach(k => dbl(g, v[k], v[(k + 1) % 6], c, { stroke: '#222', 'stroke-width': 2.5 }));
+        const a = v[1], b = [a[0] + 22, a[1] + 13], d = [b[0] + 22, b[1] - 13], e = [d[0] + 22, d[1] + 13];
+        seg(g, a, b); seg(g, b, d); seg(g, d, e);
+        seg(g, d, [d[0], d[1] - 14]); txt(g, [d[0], d[1] - 20], 'NH₂', 'middle', '#1565c0');
+        txt(g, [e[0] - 4, e[1] + 4], 'COOH', 'start');
+      } },
+    { name: 'Cholesterol', info: '<b>Cholesterol</b> has four rings fused together: three six-membered rings and one five-membered ring. This flat, stiff shape slips between the lipids in your cell membranes, and your body builds hormones like estrogen and testosterone from it.',
+      draw(g) {
+        const r = 15, w = Math.sqrt(3) * r, A = [30, 72], B = [30 + w, 72], Cc = [30 + 1.5 * w, 72 - 1.5 * r];
+        const hA = poly(A[0], A[1], r, 6, -Math.PI / 2), hB = poly(B[0], B[1], r, 6, -Math.PI / 2), hC = poly(Cc[0], Cc[1], r, 6, -Math.PI / 2);
+        const D = ngonOnEdge(hC[1], hC[2], 5, Cc);
+        [hA, hB, hC, D].forEach(v => ringPath(g, v));
+        dbl(g, hB[3], hB[4], B, { stroke: '#222', 'stroke-width': 2.5 });
+        const top = D.reduce((m, p) => p[1] < m[1] ? p : m, D[0]);
+        let p = top; [[10, -12], [14, 6], [14, -6], [14, 6]].forEach(([dx, dy]) => { const q = [p[0] + dx, p[1] + dy]; seg(g, p, q); p = q; });
+        const o = hA[4]; seg(g, o, [o[0] - 12, o[1] + 7]); txt(g, [o[0] - 13, o[1] + 9], 'HO', 'end');
+      } },
+  ];
+  const mini = $('mini'), minfo = $('minfo'); let pinned = null;
+  MINI.forEach((m, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'mc';
+    const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', '-22 -14 200 144'); sv.setAttribute('aria-hidden', 'true'); b.appendChild(sv); m.draw(sv);
+    b.appendChild(document.createTextNode(m.name));
+    const show = () => { minfo.innerHTML = m.info; mini.querySelectorAll('.mc').forEach(x => x.classList.toggle('on', x === b)); };
+    b.addEventListener('mouseenter', show); b.addEventListener('focus', show); b.addEventListener('click', () => { pinned = b; show(); });
+    b.addEventListener('mouseleave', () => { if (pinned) { pinned.dispatchEvent(new Event('focus')); } });
+    mini.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>
