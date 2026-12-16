@@ -126,7 +126,7 @@
   /* ---------- melting SCI SIMS ---------- */
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .melt { position: relative; min-height: calc(100vh - 70px); min-height: calc(100svh - 70px); display: grid; place-items: center; overflow: hidden;
-    background: radial-gradient(ellipse at 50% 40%, #ffffff 0%, var(--tint) 75%); border-bottom: 1px solid var(--line); }
+    background-color: #f7fafc; background-image: linear-gradient(rgba(15,43,70,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(15,43,70,.07) 1px, transparent 1px), linear-gradient(rgba(15,43,70,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(15,43,70,.035) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; border-bottom: 1px solid var(--line); }
   #meltSvg { display: block; width: min(96vw, 1500px); height: auto; overflow: visible; }
   .melt-down { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 28px; color: var(--muted); text-decoration: none; animation: bob 2.2s ease-in-out infinite; }
   @keyframes bob { 0%,100% { transform: translate(-50%, 0) } 50% { transform: translate(-50%, 8px) } }
@@ -272,51 +272,49 @@
   const svg = document.getElementById('meltSvg'), NS = 'http://www.w3.org/2000/svg';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mk = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   function build(){
-    seed = 7; svg.innerHTML = '';
-    const narrow = innerWidth < 720, W = narrow ? 1000 : 1600, H = narrow ? 1150 : 640;
+    seed = 3; svg.innerHTML = '';
+    const narrow = innerWidth < 720, W = narrow ? 1000 : 1600, H = narrow ? 1000 : 560;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const lines = narrow ? [['SCI', 430], ['SIMS', 860]] : [['SCI SIMS', 420]];
+    const size = narrow ? 330 : 330, font = {'font-family': 'Rubik, "Arial Black", sans-serif', 'font-weight': 900, 'font-size': size, 'text-anchor': 'middle'};
     const defs = mk('defs', {}, svg);
-    const g = mk('linearGradient', {id: 'meltInk', x1: 0, y1: 0, x2: W, y2: H * .4, gradientUnits: 'userSpaceOnUse'}, defs);
-    [['0', '#e5484d'], ['.2', '#f59e0b'], ['.38', '#eab308'], ['.56', '#22a06b'], ['.76', '#3b82f6'], ['1', '#8b5cf6']].forEach(([o, c]) => mk('stop', {offset: o, 'stop-color': c}, g));
-    // gooey filter: blur then sharpen the edges so drips and letters flow together like liquid
-    const f = mk('filter', {id: 'goo', x: '-10%', y: '-10%', width: '120%', height: '140%'}, defs);
-    mk('feGaussianBlur', {in: 'SourceGraphic', stdDeviation: 9, result: 'b'}, f);
-    mk('feColorMatrix', {in: 'b', mode: 'matrix', values: '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11', result: 'g'}, f);
-    mk('feComposite', {in: 'SourceGraphic', in2: 'g', operator: 'atop'}, f);
-    const shadow = mk('filter', {id: 'meltShadow', x: '-10%', y: '-10%', width: '120%', height: '150%'}, defs);
-    mk('feDropShadow', {dx: 0, dy: 14, stdDeviation: 14, 'flood-color': '#1e2a5a', 'flood-opacity': .18}, shadow);
-    const outer = mk('g', {filter: 'url(#meltShadow)'}, svg);
-    const goo = mk('g', {filter: 'url(#goo)', fill: 'url(#meltInk)'}, outer);
-    const lines = narrow ? [['SCI', 440], ['SIMS', 860]] : [['SCI SIMS', 400]];
-    const size = narrow ? 330 : 330;
-    lines.forEach(([word, base]) => {
-      const t = mk('text', {x: W / 2, y: base, 'text-anchor': 'middle', 'font-family': 'Rubik, "Arial Black", sans-serif', 'font-weight': 900, 'font-size': size, 'letter-spacing': narrow ? 4 : 14}, goo);
-      t.textContent = word;
-      // drips hang from the bottom of each letter
-      for (let i = 0; i < word.length; i++){
-        if (word[i] === ' ') continue;
-        let box; try { box = t.getExtentOfChar(i); } catch (e) { continue; }
-        const nd = 1 + Math.floor(rnd() * 2.2);
-        for (let k = 0; k < nd; k++){
-          const x = box.x + box.width * (0.18 + 0.64 * rnd()), w = 18 + rnd() * 22, len = 40 + rnd() * (narrow ? 150 : 170), y0 = base - 30;
-          const d = mk('rect', {x: x - w / 2, y: y0, width: w, height: len, rx: w / 2}, goo);
-          const drop = mk('circle', {cx: x, cy: y0 + len, r: w * 0.62}, goo);
-          if (!reduce){
-            const dur = (5 + rnd() * 6).toFixed(1) + 's', beg = (-rnd() * 8).toFixed(1) + 's';
-            mk('animate', {attributeName: 'height', values: `${len * .55};${len};${len * .55}`, dur, begin: beg, repeatCount: 'indefinite', calcMode: 'spline', keyTimes: '0;.5;1', keySplines: '.45 0 .55 1;.45 0 .55 1'}, d);
-            mk('animate', {attributeName: 'cy', values: `${y0 + len * .55};${y0 + len};${y0 + len * .55}`, dur, begin: beg, repeatCount: 'indefinite', calcMode: 'spline', keyTimes: '0;.5;1', keySplines: '.45 0 .55 1;.45 0 .55 1'}, drop);
-            // every so often a droplet lets go and falls
-            if (rnd() < .45){
-              const fall = mk('circle', {cx: x, cy: y0 + len, r: w * .45}, goo), fd = (3 + rnd() * 4).toFixed(1) + 's', fb = (rnd() * 4).toFixed(1) + 's';
-              mk('animate', {attributeName: 'cy', values: `${y0 + len};${y0 + len + 260}`, keyTimes: '0;1', dur: fd, begin: fb, repeatCount: 'indefinite', calcMode: 'spline', keySplines: '.55 0 1 .45'}, fall);
-              mk('animate', {attributeName: 'r', values: `${w * .45};${w * .3};0`, dur: fd, begin: fb, repeatCount: 'indefinite'}, fall);
-            }
-          }
-        }
+    const liq = mk('linearGradient', {id: 'liq', x1: 0, y1: 0, x2: 0, y2: 1}, defs);
+    mk('stop', {offset: 0, 'stop-color': '#5eead4'}, liq); mk('stop', {offset: 1, 'stop-color': '#0e7490'}, liq);
+    const glass = mk('linearGradient', {id: 'glass', x1: 0, y1: 0, x2: 1, y2: 1}, defs);
+    mk('stop', {offset: 0, 'stop-color': '#ffffff', 'stop-opacity': .95}, glass); mk('stop', {offset: 1, 'stop-color': '#e6eef7', 'stop-opacity': .9}, glass);
+    const clip = mk('clipPath', {id: 'letters'}, defs);
+    lines.forEach(([w, y]) => { const t = mk('text', Object.assign({x: W / 2, y, 'letter-spacing': narrow ? 4 : 14}, font), clip); t.textContent = w; });
+    // glass body
+    lines.forEach(([w, y]) => { const t = mk('text', Object.assign({x: W / 2, y, 'letter-spacing': narrow ? 4 : 14, fill: 'url(#glass)'}, font), svg); t.textContent = w; });
+    const inside = mk('g', {'clip-path': 'url(#letters)'}, svg);
+    lines.forEach(([w, y], li) => {
+      // liquid fills each line up to about 55% of the cap height, with a gently moving surface
+      const top = y - size * 0.72, level = y - size * 0.40, x0 = 0, x1 = W;
+      const wave = (ph, amp) => { let d = `M${x0} ${level}`; for (let x = x0; x <= x1; x += 40) d += ` L${x} ${(level + amp * Math.sin(x / 70 + ph)).toFixed(1)}`; return d + ` L${x1} ${y + 40} L${x0} ${y + 40} Z`; };
+      const surf = mk('path', {d: wave(0, 10), fill: 'url(#liq)'}, inside);
+      if (!reduce) mk('animate', {attributeName: 'd', values: [0, 1.6, 3.2, 4.8, 6.3].map((ph, k) => wave(ph + li, k % 2 ? 14 : 8)).join(';'), dur: '6s', repeatCount: 'indefinite'}, surf);
+      // a lighter band just under the surface
+      mk('rect', {x: 0, y: level + 10, width: W, height: 14, fill: '#99f6e4', opacity: .35}, inside);
+      // bubbles rising from the bottom of the letters up to the surface
+      for (let k = 0; k < (narrow ? 26 : 40); k++){
+        const bx = W * (0.08 + 0.84 * rnd()), r = 4 + rnd() * 10, y0 = y + 10, y1 = level + 6;
+        const b = mk('circle', {cx: bx, cy: y0, r, fill: 'none', stroke: '#ecfeff', 'stroke-width': 2.5, opacity: .85}, inside);
+        if (!reduce){
+          const dur = (2.5 + rnd() * 3.5).toFixed(1) + 's', beg = (-rnd() * 6).toFixed(1) + 's';
+          mk('animate', {attributeName: 'cy', values: `${y0};${y1}`, dur, begin: beg, repeatCount: 'indefinite'}, b);
+          mk('animate', {attributeName: 'cx', values: `${bx};${bx + 8};${bx - 6};${bx}`, dur, begin: beg, repeatCount: 'indefinite'}, b);
+          mk('animate', {attributeName: 'opacity', values: '0;.9;.9;0', keyTimes: '0;.15;.85;1', dur, begin: beg, repeatCount: 'indefinite'}, b);
+        } else b.setAttribute('cy', (y0 + y1) / 2);
       }
+      // measuring marks, like on a beaker
+      for (let m = 0; m < 6; m++){ const yy = y - m * size * 0.12 - 18; mk('line', {x1: 0, x2: W, y1: yy, y2: yy, stroke: '#0f2b46', 'stroke-width': 2, 'stroke-dasharray': '2 26', opacity: .18}, inside); }
+      // glass shine
+      mk('rect', {x: 0, y: top + 18, width: W, height: 10, fill: '#fff', opacity: .55}, inside);
     });
+    // crisp outline on top
+    lines.forEach(([w, y]) => { const t = mk('text', Object.assign({x: W / 2, y, 'letter-spacing': narrow ? 4 : 14, fill: 'none', stroke: '#0f2b46', 'stroke-width': 7, 'stroke-linejoin': 'round'}, font), svg); t.textContent = w; });
   }
   let tmo; const rebuild = () => { clearTimeout(tmo); tmo = setTimeout(build, 150); };
   build(); if (document.fonts) document.fonts.ready.then(build);
