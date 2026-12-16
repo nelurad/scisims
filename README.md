@@ -1,6 +1,6 @@
 # SciSims
 
-Interactive simulations for science classes.
+Interactive simulations for exploring science.
 
 **Live site:** https://nelurad.github.io/scisims/
 
@@ -25,7 +25,7 @@ To add a new subject, make a folder for it (like `chemistry/`) with a collection
 
 ## Using the simulations
 
-Link to any simulation directly, or embed it in a course site or LMS. Each simulation page has its embed code at the bottom, with a Copy button.
+The simulations are made for exploring science on your own, but anyone can use them. Link to any simulation directly, or embed it in a course site or LMS. Each simulation page has its embed code at the bottom, with a Copy button.
 
 ## License and credit
 
