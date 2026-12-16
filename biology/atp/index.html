@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATP: The Cell's Energy Currency · BioSims</title>
+<meta name="description" content="Take apart an ATP molecule, spend it and recharge it, then see how a muscle cell keeps its ATP topped up while resting, walking, and sprinting.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #e2f5d6; }
+  .stage { background: #f6fdf0; border-color: #9b9; }
+  .info, .embed-box { border-color: #9b9; }
+  .counts { position: absolute; top: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .counts.left { left: 10px; } .counts.right { right: 10px; }
+  .addgrid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px 10px; align-items: center; font-size: 15px; }
+  .addgrid b { text-align: center; }
+  .bigyellow.sm { font-size: 15px; padding: 7px 8px; }
+  .lgm { display: flex; align-items: center; gap: 6px; }
+  .dot { display: inline-block; border-radius: 50%; border: 1px solid #333; }
+  .dot.small { width: 10px; height: 10px; background: #1e88e5; }
+  .dot.large { width: 18px; height: 18px; background: #8e24aa; }
+  #chart { height: 160px; }
+  h2.part { font-size: 22px; margin: 26px 0 4px; }
+  .molwrap { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .molwrap { grid-template-columns: minmax(0, 1fr); } }
+  .molstage { background: #f6fdf0; border: 1px solid #9b9; position: relative; }
+  .molstage svg { display: block; width: 100%; height: auto; }
+  .molstage .part-g { cursor: pointer; outline: none; }
+  .molstage .part-g:hover .shape, .molstage .part-g:focus-visible .shape, .molstage .part-g.on .shape { stroke: #111; stroke-width: 4; }
+  #p3 { transition: transform .7s cubic-bezier(.2,.8,.3,1.2); transform-box: view-box; }
+  #p3.off { transform: translate(72px, -58px); }
+  #bond3 { transition: opacity .2s; }
+  #burst { transition: opacity .5s, transform .5s; transform-origin: 590px 110px; transform-box: view-box; opacity: 0; transform: scale(.3); pointer-events: none; }
+  #burst.on { opacity: 1; transform: scale(1); }
+  .molname { position: absolute; left: 10px; top: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 15px; pointer-events: none; }
+  .molname b { font-size: 18px; }
+  .partinfo { font-size: 15px; line-height: 1.45; min-height: 140px; }
+  .partinfo h3 { font-size: 18px; margin: 0 0 4px; }
+  .partinfo p { margin: 0; }
+  .btnrow { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .counts.msg { left: auto; right: 10px; top: auto; bottom: 10px; background: #fff3e0; border-color: #e65100; color: #b23c00; font-weight: 700; font-size: 16px; display: none; }
+  .counts.msg.on { display: block; }
+  .lg .ico { flex: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All BioSims</a>
+  <h1>ATP: The Cell's Energy Currency</h1>
+  <p class="intro">Almost everything a cell does, from moving a muscle to pumping ions to building proteins, is paid for with ATP. Take one molecule apart below, then watch a muscle cell spend and remake thousands of them.</p>
+
+  <div class="molwrap">
+    <div class="molstage">
+      <svg id="mol" viewBox="0 0 700 240" role="img" aria-label="An ATP molecule: adenine, ribose, and a chain of three phosphate groups. Each part can be selected to learn what it is.">
+        <!-- bonds -->
+        <line x1="205" y1="120" x2="250" y2="128" stroke="#555" stroke-width="5"/>
+        <line x1="330" y1="128" x2="372" y2="120" stroke="#555" stroke-width="5"/>
+        <line x1="428" y1="120" x2="462" y2="120" stroke="#555" stroke-width="5"/>
+        <path id="bond3" d="M518 120 q6 -10 12 0 t12 0 t10 0" stroke="#e65100" stroke-width="5" fill="none"/>
+        <!-- adenine: six-ring fused with five-ring -->
+        <g class="part-g" tabindex="0" data-part="adenine" aria-label="Adenine">
+          <path class="shape" d="M70 120 L95 77 L145 77 L170 120 L145 163 L95 163 Z" fill="#64b5f6" stroke="#1565c0" stroke-width="3"/>
+          <path class="shape" d="M145 77 L190 88 L205 120 L190 152 L145 163 L170 120 Z" fill="#90caf9" stroke="#1565c0" stroke-width="3"/>
+          <text x="125" y="126" text-anchor="middle" font-size="18" font-weight="700" fill="#0d3c75">adenine</text>
+        </g>
+        <!-- ribose -->
+        <g class="part-g" tabindex="0" data-part="ribose" aria-label="Ribose">
+          <path class="shape" d="M290 88 L330 112 L318 160 L262 160 L250 112 Z" fill="#ffb74d" stroke="#e65100" stroke-width="3"/>
+          <text x="290" y="134" text-anchor="middle" font-size="17" font-weight="700" fill="#7a3300">ribose</text>
+        </g>
+        <!-- phosphates -->
+        <g class="part-g" tabindex="0" data-part="p" aria-label="Phosphate group one">
+          <circle class="shape" cx="400" cy="120" r="28" fill="#ffe082" stroke="#b28704" stroke-width="3"/>
+          <text x="400" y="127" text-anchor="middle" font-size="22" font-weight="700" fill="#5d4300">P</text>
+        </g>
+        <g class="part-g" tabindex="0" data-part="p" aria-label="Phosphate group two">
+          <circle class="shape" cx="490" cy="120" r="28" fill="#ffe082" stroke="#b28704" stroke-width="3"/>
+          <text x="490" y="127" text-anchor="middle" font-size="22" font-weight="700" fill="#5d4300">P</text>
+        </g>
+        <g id="p3" class="part-g" tabindex="0" data-part="p3" aria-label="Phosphate group three, the one that gets spent">
+          <circle class="shape" cx="580" cy="120" r="28" fill="#ffd54f" stroke="#b28704" stroke-width="3"/>
+          <text x="580" y="127" text-anchor="middle" font-size="22" font-weight="700" fill="#5d4300">P</text>
+        </g>
+        <g id="burst">
+          <path d="M590 40 L604 86 L652 70 L620 108 L668 128 L618 136 L640 182 L598 152 L574 196 L568 148 L522 168 L548 128 L506 106 L556 98 L540 52 L578 84 Z" fill="#fff176" stroke="#f9a825" stroke-width="3"/>
+          <text x="588" y="127" text-anchor="middle" font-size="20" font-weight="700" fill="#e65100">energy!</text>
+        </g>
+        <!-- brackets -->
+        <path d="M70 200 L70 210 L330 210 L330 200" fill="none" stroke="#777" stroke-width="2"/>
+        <text x="200" y="232" text-anchor="middle" font-size="15" fill="#444">adenosine</text>
+        <path d="M372 200 L372 210 L608 210 L608 200" fill="none" stroke="#777" stroke-width="2"/>
+        <text id="triLabel" x="490" y="232" text-anchor="middle" font-size="15" fill="#444">triphosphate (three phosphates)</text>
+      </svg>
+      <div class="molname" id="molname"><b>ATP</b> = adenosine triphosphate</div>
+    </div>
+    <div class="side">
+      <div class="box partinfo" id="partinfo" aria-live="polite">
+        <h3>Point at any part</h3>
+        <p>Hover over or tap the adenine, the ribose, or a phosphate to see what it does.</p>
+      </div>
+      <div class="box">
+        <h2>Use it</h2>
+        <div class="btnrow">
+          <button class="bigyellow" id="spend" type="button">Spend it</button>
+          <button class="bigyellow" id="charge" type="button" disabled>Recharge</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">ATP in a muscle cell</h2>
+  <p class="intro">Each little icon is an ATP (three phosphates) or an ADP (two). Pick how hard the muscle is working and whether the cell is getting oxygen.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="A muscle cell holding a pool of ATP and ADP molecules, with mitochondria that recharge ADP back into ATP, next to a muscle fiber that contracts"></canvas>
+        <div class="readout" style="left:auto;right:10px">ATP: <b id="atpPct">100</b>%<br>Used: <b id="used">0</b> per s<br>Made: <b id="made">0</b> per s</div>
+        <div class="counts msg" id="tired">The muscle is tiring!</div>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="3"> Fast Forward</label>
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.3"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+        </div>
+        <div class="right-ctrl">
+          <button class="rbtn reset" id="restart" type="button" aria-label="Start over with a full supply of ATP">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="chartbox" id="chartbox">
+        <h2>ATP in the cell</h2>
+        <canvas id="chart" role="img" aria-label="Line chart of the percent of the pool that is ATP over time"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box" role="radiogroup" aria-label="Activity">
+        <h2>Activity</h2>
+        <label class="opt"><input type="radio" name="act" value="rest" checked> Resting</label>
+        <label class="opt"><input type="radio" name="act" value="walk"> Walking</label>
+        <label class="opt"><input type="radio" name="act" value="sprint"> Sprinting</label>
+      </div>
+      <div class="box" role="radiogroup" aria-label="Oxygen">
+        <h2>Oxygen</h2>
+        <label class="opt"><input type="radio" name="o2" value="1" checked> Plenty of oxygen</label>
+        <label class="opt"><input type="radio" name="o2" value="0"> No oxygen</label>
+      </div>
+      <div class="box">
+        <h2>Key</h2>
+        <div class="lg"><svg class="ico" width="40" height="16" viewBox="0 0 40 16"><rect x="1" y="3" width="10" height="10" rx="2" fill="#64b5f6" stroke="#1565c0"/><circle cx="17" cy="8" r="4.5" fill="#ffe082" stroke="#b28704"/><circle cx="26" cy="8" r="4.5" fill="#ffe082" stroke="#b28704"/><circle cx="35" cy="8" r="4.5" fill="#ffd54f" stroke="#b28704"/></svg>ATP, charged</div>
+        <div class="lg"><svg class="ico" width="40" height="16" viewBox="0 0 40 16"><rect x="1" y="3" width="10" height="10" rx="2" fill="#bbdefb" stroke="#90a4ae"/><circle cx="17" cy="8" r="4.5" fill="#eee" stroke="#9e9e9e"/><circle cx="26" cy="8" r="4.5" fill="#eee" stroke="#9e9e9e"/></svg>ADP, spent</div>
+        <div class="lg"><svg class="ico" width="40" height="16" viewBox="0 0 40 16"><ellipse cx="20" cy="8" rx="17" ry="7" fill="#ffccbc" stroke="#bf360c"/><path d="M7 8 q4 -5 8 0 t8 0 t8 0" stroke="#bf360c" fill="none"/></svg>Mitochondrion</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>ATP is a small, rechargeable energy carrier.</b> Its name, adenosine triphosphate, lists its parts: adenine, the sugar ribose, and a chain of three phosphate groups.</li>
+      <li><b>Spending it means snapping off the last phosphate.</b> With help from water, ATP becomes ADP (adenosine <i>di</i>phosphate) plus a loose phosphate, and energy is released. People often say the energy is "stored in the bond," but it is more accurate to say ADP and the loose phosphate are much more stable together than ATP was, and that difference is the energy the cell gets to use.</li>
+      <li><b>Cells recharge ADP over and over.</b> Mitochondria use energy from food to stick the phosphate back on. With oxygen, one glucose molecule yields about 30 ATP. Without oxygen, a cell gets only 2 ATP per glucose, so it falls behind quickly.</li>
+      <li><b>The supply is tiny but recycled fast.</b> A muscle holds only enough ATP for a few seconds of all-out effort. Your body recycles roughly its own weight in ATP every day.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Set the muscle to Walking and leave the oxygen on. Does the ATP level hold steady? Now switch to Sprinting. How long before the muscle starts to tire? Finally, go back to Walking and turn the oxygen off. Why does even walking wear the muscle out now?</p>
+    <h2>Keep in mind</h2>
+    <p>A real muscle cell has millions of ATP molecules, not 100, and it has quick backup systems such as creatine phosphate that this model leaves out. The rates here are scaled so you can watch the changes happen in seconds.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/biology/atp/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;ATP: The Cell's Energy Currency&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Clark, M. A., Douglas, M., &amp; Choi, J. (2018). <i>Biology 2e</i>, Section 6.4: ATP: Adenosine Triphosphate. OpenStax. https://openstax.org/books/biology-2e/pages/6-4-atp-adenosine-triphosphate</li>
+        <li>Clark, M. A., Douglas, M., &amp; Choi, J. (2018). <i>Biology 2e</i>, Section 7.4: Oxidative Phosphorylation. OpenStax. https://openstax.org/books/biology-2e/pages/7-4-oxidative-phosphorylation</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+
+  // ---------------- the molecule ----------------
+  const INFO = {
+    adenine: ['Adenine', 'A nitrogen-containing base. It is the same "A" found in DNA and RNA. Here it acts as a handle that enzymes recognize and grab onto.'],
+    ribose: ['Ribose', 'A five-carbon sugar, the same sugar found in RNA. It links the adenine to the chain of phosphates. Adenine plus ribose together are called adenosine.'],
+    p: ['Phosphate group', 'A phosphorus atom surrounded by oxygens. Each phosphate carries negative charge, so the three in a row push against each other, a bit like a compressed spring.'],
+    p3: ['The third phosphate', 'This is the one that gets spent. When the cell breaks it off, ATP becomes ADP plus a loose phosphate, and energy is released to power work like muscle contraction.'],
+  };
+  const parts = [...document.querySelectorAll('#mol .part-g')];
+  let pinned = null;
+  function showPart(g) {
+    const [h, p] = INFO[g.dataset.part];
+    $('partinfo').innerHTML = `<h3>${h}</h3><p>${p}</p>`;
+    parts.forEach(x => x.classList.toggle('on', x === g));
+  }
+  parts.forEach(g => {
+    g.addEventListener('mouseenter', () => showPart(g));
+    g.addEventListener('focus', () => showPart(g));
+    g.addEventListener('click', e => { e.stopPropagation(); pinned = g; showPart(g); });
+    g.addEventListener('mouseleave', () => { if (pinned) showPart(pinned); else parts.forEach(x => x.classList.remove('on')); });
+  });
+  $('spend').addEventListener('click', () => {
+    $('p3').classList.add('off'); $('bond3').style.opacity = 0; $('burst').classList.add('on');
+    setTimeout(() => $('burst').classList.remove('on'), 900);
+    $('molname').innerHTML = '<b>ADP + P</b> + energy';
+    $('triLabel').textContent = 'diphosphate (two phosphates) + a loose one';
+    $('spend').disabled = true; $('charge').disabled = false;
+  });
+  $('charge').addEventListener('click', () => {
+    $('p3').classList.remove('off'); setTimeout(() => { $('bond3').style.opacity = 1; }, 500);
+    $('molname').innerHTML = '<b>ATP</b> = adenosine triphosphate';
+    $('triLabel').textContent = 'triphosphate (three phosphates)';
+    $('spend').disabled = false; $('charge').disabled = true;
+  });
+
+  // ---------------- the muscle cell ----------------
+  const cv = $('cv'), chart = $('chart');
+  const W = 600, H = 400, N = 100, COLS = 10;
+  const USE = { rest: 3, walk: 10, sprint: 35 };      // ATP demanded per second (scaled)
+  let pool, act = 'rest', o2 = true, speed = 1, playing = true, t = 0, hist = [], histT = 0;
+  let accUse = 0, accMake = 0, usedRate = 0, madeRate = 0, sparks = [], phase = 0, strength = 1;
+  function reset() { pool = new Array(N).fill(1); t = 0; hist = []; sparks = []; accUse = accMake = 0; }
+  const nATP = () => pool.reduce((a, b) => a + b, 0);
+  function cellPos(i) { const c = i % COLS, r = Math.floor(i / COLS); return [38 + c * 34, 52 + r * 25]; }
+  function flip(to) {
+    const idx = []; pool.forEach((v, i) => { if (v !== to) idx.push(i); });
+    if (!idx.length) return false;
+    const i = idx[Math.floor(Math.random() * idx.length)]; pool[i] = to;
+    const [x, y] = cellPos(i); sparks.push({ x: x + 26, y, life: 1, kind: to ? 'make' : 'use' });
+    return true;
+  }
+  function step(dt) {
+    t += dt;
+    const a = nATP(), adp = N - a;
+    // demand is only met when ATP is on hand
+    const use = USE[act] * Math.min(1, a / 20);
+    const cap = o2 ? 18 : 5, make = cap * adp / (adp + 15);
+    accUse += use * dt; accMake += make * dt;
+    while (accUse >= 1) { accUse -= 1; flip(0); }
+    while (accMake >= 1) { accMake -= 1; flip(1); }
+    usedRate += (use - usedRate) * Math.min(1, dt * 2); madeRate += (make - madeRate) * Math.min(1, dt * 2);
+    strength = USE[act] > 3 ? Math.min(1, use / USE[act]) : 1;
+    phase += dt * (act === 'rest' ? 0.4 : act === 'walk' ? 1.4 : 3.2);
+    for (const s of sparks) s.life -= dt * 1.5;
+    sparks = sparks.filter(s => s.life > 0);
+    histT += dt;
+    if (histT >= .25) { histT = 0; hist.push([t, nATP()]); if (hist.length > 480) hist.shift(); }
+  }
+  function icon(c, x, y, on) {
+    c.lineWidth = 1.2;
+    c.fillStyle = on ? '#64b5f6' : '#bbdefb'; c.strokeStyle = on ? '#1565c0' : '#90a4ae';
+    c.beginPath(); c.roundRect(x - 2, y - 5, 9, 10, 2); c.fill(); c.stroke();
+    const n = on ? 3 : 2;
+    for (let k = 0; k < n; k++) { c.fillStyle = on ? (k === 2 ? '#ffd54f' : '#ffe082') : '#eee'; c.strokeStyle = on ? '#b28704' : '#9e9e9e';
+      c.beginPath(); c.arc(x + 12 + k * 7.5, y, 3.6, 0, 7); c.fill(); c.stroke(); }
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
+    c.clearRect(0, 0, w, h); c.save(); c.translate(ox, oy); c.scale(s, s);
+    c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+    // cell
+    c.fillStyle = '#fff8e1'; c.strokeStyle = '#8d6e63'; c.lineWidth = 3;
+    c.beginPath(); c.roundRect(14, 34, 372, 352, 40); c.fill(); c.stroke();
+    // mitochondria
+    const mitos = [[90, 336], [210, 348], [318, 330]];
+    for (const [mx, my] of mitos) {
+      c.fillStyle = o2 ? '#ffccbc' : '#e0e0e0'; c.strokeStyle = o2 ? '#bf360c' : '#9e9e9e'; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(mx, my, 42, 17, 0, 0, 7); c.fill(); c.stroke();
+      c.beginPath(); for (let k = 0; k < 6; k++) { const xx = mx - 32 + k * 12; c.moveTo(xx, my); c.quadraticCurveTo(xx + 3, my - 9, xx + 6, my); c.quadraticCurveTo(xx + 9, my + 9, xx + 12, my); } c.stroke();
+    }
+    c.fillStyle = '#6d4c41'; c.font = '13px Arial'; c.textAlign = 'center';
+    c.fillText(o2 ? 'mitochondria recharging ADP' : 'mitochondria idle: no oxygen', 205, 377);
+    // pool
+    pool.forEach((v, i) => { const [x, y] = cellPos(i); icon(c, x, y, v); });
+    for (const sp of sparks) {
+      c.globalAlpha = sp.life; c.fillStyle = sp.kind === 'use' ? '#ffb300' : '#43a047';
+      c.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 4 : 10 * (1.4 - sp.life * .4), a = k / 10 * 6.283; c.lineTo(sp.x + r * Math.cos(a), sp.y + r * Math.sin(a)); } c.fill();
+      c.globalAlpha = 1;
+    }
+    // muscle fiber
+    const amp = (act === 'rest' ? .03 : act === 'walk' ? .12 : .2) * strength, sq = (1 - Math.cos(phase * 6.283)) / 2;
+    const fw = 150 * (1 - amp * sq), fx = 505 - fw / 2, fy = 110, fh = 190 + amp * sq * 70;
+    c.fillStyle = '#ef9a9a'; c.strokeStyle = '#b71c1c'; c.lineWidth = 2.5;
+    c.beginPath(); c.roundRect(fx, fy + (190 - fh) / 2, fw, fh, 30); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(183,28,28,.45)'; c.lineWidth = 2;
+    const nStripe = 9; for (let k = 1; k < nStripe; k++) { const xx = fx + fw * k / nStripe; c.beginPath(); c.moveTo(xx, fy + (190 - fh) / 2 + 8); c.lineTo(xx, fy + (190 - fh) / 2 + fh - 8); c.stroke(); }
+    c.fillStyle = '#333'; c.font = '14px Arial'; c.fillText('muscle fiber', 505, 330);
+    c.strokeStyle = '#557'; c.lineWidth = 2 / s; c.strokeRect(0, 0, W, H);
+    c.restore();
+  }
+  function drawChart() {
+    const { g: c, w, h } = fitCanvas(chart); c.clearRect(0, 0, w, h);
+    const l = 40, b = h - 22, top = 8;
+    const t0 = hist.length ? hist[0][0] : 0, t1 = Math.max(t0 + 20, hist.length ? hist[hist.length - 1][0] : 20);
+    const X = tt => l + (w - l - 10) * (tt - t0) / (t1 - t0), Y = v => b - (b - top) * v / 100;
+    c.strokeStyle = '#999'; c.lineWidth = 1; c.beginPath(); c.moveTo(l, top); c.lineTo(l, b); c.lineTo(w - 10, b); c.stroke();
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'right'; c.fillText('100%', l - 4, top + 8); c.fillText('0', l - 4, b);
+    c.textAlign = 'center'; c.fillText('time (s)', (l + w) / 2, h - 4);
+    c.strokeStyle = '#1e88e5'; c.lineWidth = 2.5; c.beginPath(); hist.forEach((r, i) => i ? c.lineTo(X(r[0]), Y(r[1])) : c.moveTo(X(r[0]), Y(r[1]))); c.stroke();
+  }
+  function updateUI() {
+    const a = nATP();
+    $('atpPct').textContent = a; $('used').textContent = Math.round(usedRate); $('made').textContent = Math.round(madeRate);
+    $('tired').classList.toggle('on', act !== 'rest' && a < 25);
+  }
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+  $('restart').addEventListener('click', reset);
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  document.querySelectorAll('input[name=act]').forEach(r => r.addEventListener('change', () => { act = r.value; }));
+  document.querySelectorAll('input[name=o2]').forEach(r => r.addEventListener('change', () => { o2 = r.value === '1'; }));
+
+  reset(); syncPlay();
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(.05, (now - last) / 1000); last = now;
+    if (playing) { let d = realDt * speed; while (d > 1e-9) { const hh = Math.min(1 / 60, d); step(hh); d -= hh; } }
+    draw(); drawChart(); updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

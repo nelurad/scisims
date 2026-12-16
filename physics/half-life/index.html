@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radioactive Half-Life · PhysSims</title>
+<meta name="description" content="Watch a sample of radioactive atoms decay one at a time, at random, and see why half of them are always gone after one half-life.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #dbe8ff; }
+  .stage { background: #f2f7ff; border-color: #9ab; }
+  .info, .embed-box { border-color: #9ab; }
+  #chart { height: 170px; }
+  .stage { aspect-ratio: 3 / 2; }
+  .stats { font-size: 15px; }
+  .stats b { font-size: 17px; }
+  .key { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 1px solid #333; flex: none; }
+  .bigyellow.sm { font-size: 15px; padding: 8px 12px; }
+  .opt small { color: #444; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All PhysSims</a>
+  <h1>Radioactive Half-Life</h1>
+  <p class="intro">Every atom here is unstable and will decay at some random moment. Nobody can say which atom goes next, but you can say how long it takes for half of them to go. That time is the half-life.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="A grid of radioactive atoms. Each one changes color and gives off a flash when it decays."></canvas>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="3"> Fast Forward</label>
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.3"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+        </div>
+        <div class="right-ctrl">
+          <button class="rbtn reset" id="restart" type="button" aria-label="Start over with fresh atoms">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="chartbox" id="chartbox">
+        <h2>Atoms left over time</h2>
+        <div class="stats">
+          <span>Time passed: <b id="rT">0</b></span>
+          <span>Half-lives: <b id="rH">0.00</b></span>
+          <span><span id="pName">Parent</span> left: <b id="rP">0</b></span>
+          <span><span id="dName">Daughter</span> made: <b id="rD">0</b></span>
+        </div>
+        <canvas id="chart" role="img" aria-label="Line chart of how many original atoms are left, with the ideal half-life curve dashed"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box" role="radiogroup" aria-label="Isotope">
+        <h2>Isotope</h2>
+        <label class="opt"><input type="radio" name="iso" value="c14" checked> Carbon-14 <small>(5,730 years)</small></label>
+        <label class="opt"><input type="radio" name="iso" value="i131"> Iodine-131 <small>(8 days)</small></label>
+        <label class="opt"><input type="radio" name="iso" value="u238"> Uranium-238 <small>(4.5 billion years)</small></label>
+        <label class="opt"><input type="radio" name="iso" value="x"> Made-up atom <small>(seconds)</small></label>
+        <div class="lg" style="margin-top:10px"><i class="key" id="kP"></i><span id="kPn">Carbon-14</span></div>
+        <div class="lg"><i class="key" id="kD"></i><span id="kDn">Nitrogen-14</span></div>
+      </div>
+      <div class="box">
+        <h2>Half-life</h2>
+        <label class="slider"><span id="hlLabel">One half-life on screen</span> <b><span id="hlVal"></span></b><input type="range" id="hl" min="1" max="20" step="0.5" value="5"></label>
+      </div>
+      <div class="box" role="radiogroup" aria-label="Number of atoms">
+        <h2>Number of atoms</h2>
+        <label class="opt"><input type="radio" name="n" value="16"> 16</label>
+        <label class="opt"><input type="radio" name="n" value="100"> 100</label>
+        <label class="opt"><input type="radio" name="n" value="400" checked> 400</label>
+        <label class="opt"><input type="radio" name="n" value="1600"> 1,600</label>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="showIdeal" checked> Ideal curve</label>
+        <label class="opt"><input type="checkbox" id="pauseEach"> Pause at each half-life</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Each atom decays at random.</b> An unstable nucleus can break down at any moment by throwing out a particle. Carbon-14 and iodine-131 give off a beta particle (a fast electron), and uranium-238 gives off an alpha particle (two protons and two neutrons). After that it is a different element.</li>
+      <li><b>Every atom has the same chance in each moment,</b> no matter how long it has already waited. Atoms do not get "older" or closer to decaying.</li>
+      <li><b>That is why half go in each half-life.</b> Because each remaining atom has the same chance, about half of whatever is left decays in every half-life: half after one, a quarter left after two, an eighth after three. The number left is <i>N</i> = <i>N</i><sub>0</sub> × (½)<sup><i>t</i>/<i>T</i></sup>, where <i>T</i> is the half-life.</li>
+      <li><b>Bigger samples follow the curve more closely.</b> With 16 atoms the count jumps around a lot. With 1,600 it hugs the dashed line. Real samples hold trillions of atoms, so they follow it almost exactly.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Pick 16 atoms and run it a few times. Does exactly half decay in the first half-life? Now try 1,600.</p>
+    <p>Carbon dating: living things keep taking in carbon-14, but once they die, it starts to run down. A bone has one quarter of the carbon-14 that a living animal has. Use the sim with carbon-14 to find how old the bone is. (Answer: two half-lives, about 11,460 years.)</p>
+    <h2>Keep in mind</h2>
+    <p>The screen speeds time up enormously. Uranium-238 actually decays through a long chain of steps that ends at lead-206, and this sim only shows the first step, to thorium-234. Iodine-131 becomes xenon-131. Heating, cooling, or squeezing a sample does not change its half-life in any way you could measure in a classroom.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/physics/half-life/&quot; width=&quot;100%&quot; height=&quot;1250&quot; style=&quot;border:0&quot; title=&quot;Radioactive Half-Life&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Ling, S. J., Sanny, J., &amp; Moebs, W. (2016). <i>University Physics, Volume 3</i>, Section 10.4: Radioactive decay. OpenStax. https://openstax.org/books/university-physics-volume-3/pages/10-4-radioactive-decay</li>
+        <li>National Nuclear Data Center, Brookhaven National Laboratory. NuDat 3: half-lives of C-14 (5,700 ± 30 years; 5,730 years is the value most textbooks use), I-131 (8.02 days), and U-238 (4.468 × 10<sup>9</sup> years). https://www.nndc.bnl.gov/nudat3/</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+
+  const ISO = {
+    c14:  { p: 'Carbon-14',   ps: 'C',  d: 'Nitrogen-14', ds: 'N',  T: 5730,  unit: 'years', ray: 'beta',  pc: '#f39c12', dc: '#5c7cfa' },
+    i131: { p: 'Iodine-131',  ps: 'I',  d: 'Xenon-131',   ds: 'Xe', T: 8.02,  unit: 'days',  ray: 'beta',  pc: '#9c36b5', dc: '#20c997' },
+    u238: { p: 'Uranium-238', ps: 'U',  d: 'Thorium-234', ds: 'Th', T: 4.468e9, unit: 'years', ray: 'alpha', pc: '#2f9e44', dc: '#868e96' },
+    x:    { p: 'Parent atom', ps: 'P',  d: 'Daughter atom', ds: 'D', T: null, unit: 's',     ray: 'beta',  pc: '#e03131', dc: '#1c7ed6' },
+  };
+  const LAYOUT = { 16: 4, 100: 10, 400: 20, 1600: 40 };
+  const cv = $('cv'), chart = $('chart');
+  const W = 600, H = 400;
+  let iso = 'c14', N = 400, Tscreen = 5, speed = 1, playing = true, showIdeal = true, pauseEach = false;
+  let atoms = [], hl = 0, hist = [], histT = 0, nextStop = 1, shots = [];
+
+  function reset() {
+    atoms = []; for (let i = 0; i < N; i++) atoms.push({ alive: true, flash: 0 });
+    hl = 0; hist = [[0, N]]; histT = 0; nextStop = 1; shots = [];
+  }
+  function remaining() { let k = 0; for (const a of atoms) if (a.alive) k++; return k; }
+  function cell(i) {
+    const n = LAYOUT[N], size = Math.min(W - 40, H - 30) / n, ox = (W - size * n) / 2, oy = (H - size * n) / 2;
+    return { x: ox + (i % n + .5) * size, y: oy + (Math.floor(i / n) + .5) * size, r: size * .38, size };
+  }
+  function step(dt) {
+    const d = dt / Tscreen, p = 1 - Math.pow(2, -d);
+    atoms.forEach((a, i) => {
+      if (a.flash > 0) a.flash = Math.max(0, a.flash - dt * 1.6);
+      if (a.alive && Math.random() < p) {
+        a.alive = false; a.flash = 1;
+        const c = cell(i), ang = Math.random() * 6.283;
+        if (shots.length < 120) shots.push({ x: c.x, y: c.y, vx: Math.cos(ang), vy: Math.sin(ang), life: 1, ray: ISO[iso].ray, s: c.size });
+      }
+    });
+    for (const s of shots) { s.x += s.vx * dt * 260; s.y += s.vy * dt * 260; s.life -= dt * 1.8; }
+    shots = shots.filter(s => s.life > 0);
+    hl += d; histT += dt;
+    if (histT >= .1) { histT = 0; hist.push([hl, remaining()]); if (hist.length > 2000) hist.shift(); }
+    if (pauseEach && hl >= nextStop) { hl = nextStop; nextStop++; playing = false; syncPlay(); hist.push([hl, remaining()]); return true; }
+    return false;
+  }
+
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
+    c.clearRect(0, 0, w, h); c.save(); c.translate(ox, oy); c.scale(s, s);
+    const I = ISO[iso];
+    atoms.forEach((a, i) => {
+      const p = cell(i);
+      if (a.flash > 0) { c.fillStyle = `rgba(255, 214, 10, ${a.flash * .8})`; c.beginPath(); c.arc(p.x, p.y, p.r * (1 + (1 - a.flash) * 1.6), 0, 7); c.fill(); }
+      c.fillStyle = a.alive ? I.pc : I.dc; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill();
+      if (p.r > 5) { c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = Math.max(1, p.r * .06); c.stroke(); }
+      if (p.r > 12) {
+        c.fillStyle = '#fff';
+        c.font = `bold ${Math.round((a.alive ? I.ps : I.ds).length === 1 ? p.r * .9 : p.r * .7)}px Arial`;
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(a.alive ? I.ps : I.ds, p.x, p.y + 1);
+      }
+    });
+    for (const sh of shots) {
+      c.globalAlpha = Math.max(0, sh.life);
+      if (sh.ray === 'alpha') { c.fillStyle = '#e8590c'; c.beginPath(); c.arc(sh.x, sh.y, Math.max(2.5, sh.s * .14), 0, 7); c.fill(); }
+      else { c.strokeStyle = '#1971c2'; c.lineWidth = 2; c.beginPath(); c.moveTo(sh.x, sh.y); c.lineTo(sh.x - sh.vx * 14, sh.y - sh.vy * 14); c.stroke(); }
+    }
+    c.globalAlpha = 1;
+    c.restore();
+  }
+
+  function drawChart() {
+    const { g: c, w, h } = fitCanvas(chart); c.clearRect(0, 0, w, h);
+    const l = 44, b = h - 24, top = 10, r = w - 12, xmax = Math.max(5, Math.ceil(hl + .5));
+    const X = v => l + (r - l) * v / xmax, Y = v => b - (b - top) * v / N;
+    c.strokeStyle = '#999'; c.lineWidth = 1; c.beginPath(); c.moveTo(l, top); c.lineTo(l, b); c.lineTo(r, b); c.stroke();
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'right'; c.textBaseline = 'middle';
+    c.fillText(N.toLocaleString(), l - 5, Y(N)); c.fillText('0', l - 5, b);
+    // half, quarter, eighth markers
+    c.setLineDash([2, 4]); c.strokeStyle = '#adb5bd';
+    [[1, '½'], [2, '¼'], [3, '⅛']].forEach(([k, lab]) => {
+      const y = Y(N / Math.pow(2, k)), x = X(k);
+      c.beginPath(); c.moveTo(l, y); c.lineTo(x, y); c.lineTo(x, b); c.stroke();
+      c.fillStyle = '#333'; c.textAlign = 'right'; if (b - y > 11) c.fillText(lab, l - 5, y);
+    });
+    c.setLineDash([]); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    for (let k = 1; k <= xmax; k++) c.fillText(k, X(k), b + 14);
+    c.fillText('half-lives', (l + r) / 2, h - 2);
+    if (showIdeal) {
+      c.setLineDash([7, 5]); c.strokeStyle = '#495057'; c.lineWidth = 2; c.beginPath();
+      for (let i = 0; i <= 200; i++) { const v = xmax * i / 200, y = Y(N * Math.pow(.5, v)); i ? c.lineTo(X(v), y) : c.moveTo(X(v), y); }
+      c.stroke(); c.setLineDash([]);
+    }
+    c.strokeStyle = ISO[iso].pc; c.lineWidth = 3; c.beginPath();
+    hist.forEach(([v, n], i) => i ? c.lineTo(X(v), Y(n)) : c.moveTo(X(v), Y(n)));
+    c.lineTo(X(hl), Y(remaining())); c.stroke();
+    c.font = 'bold 13px Arial'; c.textAlign = 'right';
+    c.fillStyle = ISO[iso].pc; c.fillText('— atoms left', r, top + 10);
+    if (showIdeal) { c.fillStyle = '#495057'; c.fillText('- - ideal', r, top + 26); }
+  }
+
+  function fmtTime() {
+    const I = ISO[iso];
+    if (!I.T) return (hl * Tscreen).toFixed(1) + ' s';
+    const v = hl * I.T;
+    if (I.unit === 'days') return v.toFixed(1) + ' days';
+    if (v >= 1e9) return (v / 1e9).toFixed(2) + ' billion years';
+    if (v >= 1e6) return (v / 1e6).toFixed(1) + ' million years';
+    return Math.round(v).toLocaleString() + ' years';
+  }
+  function updateUI() {
+    const k = remaining();
+    $('rT').textContent = fmtTime(); $('rH').textContent = hl.toFixed(2);
+    $('rP').textContent = k.toLocaleString(); $('rD').textContent = (N - k).toLocaleString();
+  }
+  function applyIso() {
+    const I = ISO[iso];
+    $('pName').textContent = I.p; $('dName').textContent = I.d;
+    $('kP').style.background = I.pc; $('kD').style.background = I.dc;
+    $('kPn').textContent = I.p + (I.ps === 'P' ? '' : ' (' + I.ps + ')'); $('kDn').textContent = I.d + (I.ds === 'D' ? '' : ' (' + I.ds + ')');
+    $('hlLabel').textContent = I.T ? 'One half-life on screen' : 'Half-life';
+  }
+
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; if (playing && remaining() === 0) reset(); syncPlay(); });
+  $('restart').addEventListener('click', () => { reset(); playing = true; syncPlay(); });
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  document.querySelectorAll('input[name=iso]').forEach(r => r.addEventListener('change', () => { iso = r.value; applyIso(); reset(); playing = true; syncPlay(); }));
+  document.querySelectorAll('input[name=n]').forEach(r => r.addEventListener('change', () => { N = +r.value; reset(); playing = true; syncPlay(); }));
+  $('showIdeal').addEventListener('change', e => { showIdeal = e.target.checked; });
+  $('pauseEach').addEventListener('change', e => { pauseEach = e.target.checked; nextStop = Math.floor(hl) + 1; });
+  const hlEl = $('hl'), hlUpd = () => { Tscreen = +hlEl.value; $('hlVal').textContent = Tscreen + ' s'; };
+  hlEl.addEventListener('input', hlUpd); hlUpd();
+
+  applyIso(); reset(); syncPlay();
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(.05, (now - last) / 1000); last = now;
+    if (playing) { let d = realDt * speed; while (d > 1e-9) { const hh = Math.min(1 / 60, d); if (step(hh)) break; d -= hh; } }
+    else { for (const a of atoms) if (a.flash > 0) a.flash = Math.max(0, a.flash - realDt * 1.6); }
+    draw(); drawChart(); updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

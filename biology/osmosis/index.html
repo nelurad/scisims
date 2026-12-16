@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Osmosis · BioSims</title>
+<meta name="description" content="Add solute to one side of a membrane that only lets water through, and watch water move toward the saltier side. Then put a red blood cell or a plant cell into different solutions.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #e2f5d6; }
+  .stage { background: #f6fdf0; border-color: #9b9; }
+  .info, .embed-box { border-color: #9b9; }
+  .counts { position: absolute; top: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .counts.left { left: 10px; } .counts.right { right: 10px; }
+  .addgrid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px 10px; align-items: center; font-size: 15px; }
+  .addgrid b { text-align: center; }
+  .bigyellow.sm { font-size: 15px; padding: 7px 8px; }
+  .lgm { display: flex; align-items: center; gap: 6px; }
+  .dot { display: inline-block; border-radius: 50%; border: 1px solid #333; }
+  .dot.small { width: 10px; height: 10px; background: #1e88e5; }
+  .dot.large { width: 18px; height: 18px; background: #8e24aa; }
+  #chart { height: 160px; }
+  .counts { text-align: left; }
+  .flowtag { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: #fff; border: 1px solid #333; border-radius: 4px; padding: 4px 10px; font-size: 14px; pointer-events: none; white-space: nowrap; }
+  .dot.water { width: 8px; height: 8px; background: #4fc3f7; }
+  .dot.solute { width: 16px; height: 16px; background: #8e24aa; }
+  .cellsec { margin-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .cellsec { grid-template-columns: minmax(0, 1fr); } }
+  .cellstage { background: #f6fdf0; border: 1px solid #9b9; position: relative; }
+  .cellstage svg { display: block; width: 100%; height: auto; }
+  .tonic { position: absolute; left: 10px; top: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.4; max-width: 60%; }
+  .tonic b.big { font-size: 18px; }
+  h2.part { font-size: 22px; margin: 26px 0 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All BioSims</a>
+  <h1>Osmosis</h1>
+  <p class="intro">The membrane in the middle lets water through but not the purple solute. Add solute to one side and watch where the water goes.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="A tank split by a membrane. Small water molecules cross the membrane; purple solute particles cannot. The water level rises on the side with more solute."></canvas>
+        <div class="counts left"><b>Left</b><br>Solute: <b id="sL">0</b><br>Water level: <b id="hL">0</b></div>
+        <div class="counts right"><b>Right</b><br>Solute: <b id="sR">0</b><br>Water level: <b id="hR">0</b></div>
+        <div class="flowtag" id="flow">Water moves both ways evenly</div>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="3"> Fast Forward</label>
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.3"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+        </div>
+        <div class="right-ctrl">
+          <button class="rbtn reset" id="restart" type="button" aria-label="Start over">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="chartbox" id="chartbox">
+        <h2>Water level on each side</h2>
+        <canvas id="chart" role="img" aria-label="Line chart of the water level on the left and right over time"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Add solute</h2>
+        <div class="addgrid">
+          <span></span><b>Left</b><b>Right</b>
+          <span class="lgm"><i class="dot solute"></i>Solute</span>
+          <button class="bigyellow sm" data-add="L" type="button">+5</button>
+          <button class="bigyellow sm" data-add="R" type="button">+5</button>
+        </div>
+      </div>
+      <div class="box" role="radiogroup" aria-label="Membrane">
+        <h2>Membrane lets through</h2>
+        <label class="opt"><input type="radio" name="mem" value="water" checked> Only water</label>
+        <label class="opt"><input type="radio" name="mem" value="both"> Water and solute</label>
+      </div>
+      <div class="box">
+        <h2>Key</h2>
+        <div class="lg"><i class="dot water"></i>Water molecule</div>
+        <div class="lg"><i class="dot solute"></i>Solute (for example, sugar or salt)</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">A cell in a solution</h2>
+  <p class="intro">The inside of a cell is about as salty as 0.9% salt water. Change how salty the water outside is and see what happens to the cell.</p>
+  <div class="cellsec">
+    <div class="cellstage">
+      <svg id="cell" viewBox="0 0 600 380" role="img" aria-label="A cell in a solution, with arrows showing which way water moves"></svg>
+      <div class="tonic" id="tonic"></div>
+    </div>
+    <div class="side">
+      <div class="box" role="radiogroup" aria-label="Cell type">
+        <h2>Cell</h2>
+        <label class="opt"><input type="radio" name="ctype" value="rbc" checked> Red blood cell</label>
+        <label class="opt"><input type="radio" name="ctype" value="plant"> Plant cell</label>
+      </div>
+      <div class="box">
+        <h2>Outside the cell</h2>
+        <label class="slider">Salt <b><span id="saltVal"></span></b><input type="range" id="salt" min="0" max="3" step="0.1" value="0.9"></label>
+        <div style="font-size:14px;color:#355">Inside the cell: 0.9%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Osmosis is diffusion of water.</b> Water molecules move back and forth across the membrane all the time. When one side has more solute, fewer of its water molecules are free to cross, so more water crosses into that side than leaves it.</li>
+      <li><b>Water moves toward more solute.</b> A handy way to remember it: water follows salt. The side with more dissolved stuff pulls in water and its level rises.</li>
+      <li><b>The rise stops on its own.</b> The taller column of water pushes back. When that push balances the pull of the solute, water crosses equally both ways again.</li>
+      <li><b>Cells live by this.</b> In <i>hypotonic</i> water (less salty than the cell), water rushes in. A red blood cell swells and can burst, while a plant cell presses against its wall and becomes firm. In <i>hypertonic</i> water (saltier than the cell), water leaves: red blood cells shrivel and the plant cell's membrane pulls away from its wall. In <i>isotonic</i> water, nothing changes overall.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Add 10 solute to the left side and watch the levels. Then add 10 to the right as well. What happens? Now switch the membrane to let solute through. Why do the levels even out again?</p>
+    <p>For the cell, slide the salt down to 0% with the red blood cell, then try the same with the plant cell. Why doesn't the plant cell burst?</p>
+    <h2>Keep in mind</h2>
+    <p>Real membranes let water through tiny protein channels called aquaporins. This model shows far fewer molecules than a real solution and exaggerates the level change so it is easy to see.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/biology/osmosis/&quot; width=&quot;100%&quot; height=&quot;1600&quot; style=&quot;border:0&quot; title=&quot;Osmosis&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Clark, M. A., Douglas, M., &amp; Choi, J. (2018). <i>Biology 2e</i>, Section 5.2: Passive transport. OpenStax. https://openstax.org/books/biology-2e/pages/5-2-passive-transport</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+
+  // ---------------- tank ----------------
+  const cv = $('cv'), chart = $('chart');
+  const W = 600, H = 400, MX = 300, MW = 8, SIDE = MX - MW / 2;   // each side is SIDE wide
+  const START_W = 130, PER = 1.7;                                   // water molecules per side, height per molecule
+  const RW = 3, RS = 7, MAXH = 385;
+  let mols = [], mem = 'water', speed = 1, playing = true, t = 0, hist = [], histT = 0, flows = [];
+  let hL = START_W * PER, hR = START_W * PER;
+  const PORES = []; for (let y = H - 6; y > 8; y -= 14) PORES.push(y);
+  const VW = 80, VS = 40;
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function spawn(type, side) {
+    const r = type === 'w' ? RW : RS, h = side === 'L' ? hL : hR, x0 = side === 'L' ? r : MX + MW / 2 + r, x1 = side === 'L' ? SIDE - r : W - r;
+    const a = Math.random() * 7, v = (type === 'w' ? VW : VS) * rand(.6, 1.4);
+    mols.push({ type, x: rand(x0, x1), y: rand(H - h + r, H - r), vx: Math.cos(a) * v, vy: Math.sin(a) * v });
+  }
+  function reset() {
+    mols = []; hist = []; flows = []; t = 0; hL = hR = START_W * PER;
+    for (let i = 0; i < START_W; i++) { spawn('w', 'L'); spawn('w', 'R'); }
+  }
+  function counts() {
+    const c = { wL: 0, wR: 0, sL: 0, sR: 0 };
+    for (const m of mols) { const L = m.x < MX; if (m.type === 'w') L ? c.wL++ : c.wR++; else L ? c.sL++ : c.sR++; }
+    return c;
+  }
+  function freeFrac(w, s) { return w / (w + 6 * s); }
+  function step(dt) {
+    t += dt;
+    const c = counts();
+    // water level follows how much water is on each side
+    const tL = Math.min(MAXH, c.wL * PER), tR = Math.min(MAXH, c.wR * PER);
+    hL += (tL - hL) * Math.min(1, dt * 3); hR += (tR - hR) * Math.min(1, dt * 3);
+    const fL = freeFrac(c.wL, c.sL), fR = freeFrac(c.wR, c.sR);
+    for (const m of mols) {
+      const r = m.type === 'w' ? RW : RS, v0 = m.type === 'w' ? VW : VS;
+      m.vx += (Math.random() - .5) * v0 * 10 * dt; m.vy += (Math.random() - .5) * v0 * 10 * dt;
+      const sp = Math.hypot(m.vx, m.vy) || 1, k = 1 + (v0 / sp - 1) * Math.min(1, 2 * dt); m.vx *= k; m.vy *= k;
+      const ox = m.x; m.x += m.vx * dt; m.y += m.vy * dt;
+      const side = ox < MX ? 'L' : 'R', h = side === 'L' ? hL : hR, top = H - h + r;
+      if (m.y < top) { m.y = top + 0.5; m.vy = Math.abs(m.vy); }
+      if (m.y > H - r) { m.y = H - r; m.vy = -Math.abs(m.vy); }
+      if (m.x < r) { m.x = r; m.vx = Math.abs(m.vx); } if (m.x > W - r) { m.x = W - r; m.vx = -Math.abs(m.vx); }
+      const Lb = MX - MW / 2 - r, Rb = MX + MW / 2 + r;
+      if ((ox <= Lb && m.x > Lb) || (ox >= Rb && m.x < Rb)) {
+        const fromL = ox <= Lb, hOther = fromL ? hR : hL, hSelf = fromL ? hL : hR;
+        const atPore = PORES.some(py => Math.abs(m.y - py) < 5.5) && m.y > H - hOther + r;
+        let pass = false;
+        if (atPore && (m.type === 'w' || mem === 'both')) {
+          if (m.type === 'w') {
+            const f = fromL ? fL : fR, push = 1 + 0.5 * (hSelf - hOther) / H;
+            pass = Math.random() < Math.max(.02, Math.min(1, .95 * f * push)) && hOther < MAXH - 2;
+          } else pass = Math.random() < .35;
+        }
+        if (pass) { m.x = fromL ? Rb + 1 : Lb - 1; if (m.type === 'w') flows.push([t, fromL ? 1 : -1]); }
+        else if (fromL) { m.x = Lb; m.vx = -Math.abs(m.vx); } else { m.x = Rb; m.vx = Math.abs(m.vx); }
+      }
+    }
+    while (flows.length && flows[0][0] < t - 4) flows.shift();
+    histT += dt;
+    if (histT >= .25) { histT = 0; hist.push([t, hL, hR]); if (hist.length > 480) hist.shift(); }
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
+    c.clearRect(0, 0, w, h); c.save(); c.translate(ox, oy); c.scale(s, s);
+    c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#d7f0fb'; c.fillRect(0, H - hL, SIDE, hL); c.fillRect(MX + MW / 2, H - hR, SIDE, hR);
+    c.strokeStyle = '#4fa3c7'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(0, H - hL); c.lineTo(SIDE, H - hL); c.moveTo(MX + MW / 2, H - hR); c.lineTo(W, H - hR); c.stroke();
+    // membrane with pores
+    let y0 = 0;
+    for (const py of [...PORES].reverse()) { c.fillStyle = '#ffcc80'; c.fillRect(MX - MW / 2, y0, MW, py - 3 - y0); y0 = py + 3; }
+    c.fillRect(MX - MW / 2, y0, MW, H - y0);
+    c.fillStyle = '#ef6c00'; for (let yy = 3; yy < H; yy += 6) { if (PORES.some(py => Math.abs(yy - py) < 4)) continue; c.beginPath(); c.arc(MX - MW / 2, yy, 2.2, 0, 7); c.arc(MX + MW / 2, yy, 2.2, 0, 7); c.fill(); }
+    for (const m of mols) {
+      if (m.type === 'w') { c.fillStyle = '#29b6f6'; c.beginPath(); c.arc(m.x, m.y, RW, 0, 7); c.fill(); }
+      else { c.fillStyle = '#8e24aa'; c.beginPath(); c.arc(m.x, m.y, RS, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 1; c.stroke(); }
+    }
+    c.strokeStyle = '#557'; c.lineWidth = 2 / s; c.strokeRect(0, 0, W, H);
+    c.restore();
+  }
+  function drawChart() {
+    const { g: c, w, h } = fitCanvas(chart); c.clearRect(0, 0, w, h);
+    const l = 40, b = h - 22, top = 8, maxY = H;
+    const t0 = hist.length ? hist[0][0] : 0, t1 = Math.max(t0 + 20, hist.length ? hist[hist.length - 1][0] : 20);
+    const X = tt => l + (w - l - 10) * (tt - t0) / (t1 - t0), Y = v => b - (b - top) * v / maxY;
+    c.strokeStyle = '#999'; c.lineWidth = 1; c.beginPath(); c.moveTo(l, top); c.lineTo(l, b); c.lineTo(w - 10, b); c.stroke();
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'right'; c.fillText('high', l - 4, top + 8); c.fillText('low', l - 4, b);
+    c.textAlign = 'center'; c.fillText('time (s)', (l + w) / 2, h - 4);
+    for (const [idx, col] of [[1, '#1e88e5'], [2, '#e53935']]) { c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); hist.forEach((r, i) => i ? c.lineTo(X(r[0]), Y(r[idx])) : c.moveTo(X(r[0]), Y(r[idx]))); c.stroke(); }
+    c.font = 'bold 13px Arial'; c.textAlign = 'left';
+    c.fillStyle = '#1e88e5'; c.fillText('— Left', w - 120, top + 12); c.fillStyle = '#e53935'; c.fillText('— Right', w - 64, top + 12);
+  }
+  function updateUI() {
+    const k = counts(), base = START_W * PER;
+    $('sL').textContent = k.sL; $('sR').textContent = k.sR;
+    const lvl = v => { const d = Math.round((v - base) / 3.4); return d > 0 ? '+' + d : d < 0 ? '−' + (-d) : '0'; };
+    $('hL').textContent = lvl(hL); $('hR').textContent = lvl(hR);
+    const net = flows.reduce((a, f) => a + f[1], 0);
+    $('flow').textContent = net > 10 ? 'Water is moving right  →' : net < -10 ? '←  Water is moving left' : 'Water moves both ways evenly';
+  }
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+  $('restart').addEventListener('click', reset);
+  document.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', () => {
+    const k = counts(); if ((btn.dataset.add === 'L' ? k.sL : k.sR) >= 40) return;
+    for (let i = 0; i < 5; i++) spawn('s', btn.dataset.add);
+    if (!playing) { playing = true; syncPlay(); }
+  }));
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  document.querySelectorAll('input[name=mem]').forEach(r => r.addEventListener('change', () => { mem = r.value; }));
+
+  // ---------------- cell ----------------
+  const svg = $('cell'), NS = 'http://www.w3.org/2000/svg';
+  let ctype = 'rbc', salt = 0.9, cur = 1, arrowPh = 0;
+  function el(t, a) { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; }
+  function targetSize() {
+    if (ctype === 'rbc') return salt < 0.9 ? 1 + 0.38 * (0.9 - salt) / 0.9 : 1 - 0.32 * Math.min(1, (salt - 0.9) / 1.6);
+    return salt < 0.9 ? 1 + 0.12 * (0.9 - salt) / 0.9 : 1 - 0.3 * Math.min(1, (salt - 0.9) / 1.6);
+  }
+  function blob(cx, cy, R, amp, n, ry) {
+    let d = ''; for (let i = 0; i <= 120; i++) { const a = i / 120 * Math.PI * 2, r = R * (1 + amp * Math.sin(n * a)); d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a) * ry).toFixed(1); }
+    return d + 'Z';
+  }
+  function drawCell(dt) {
+    cur += (targetSize() - cur) * Math.min(1, dt * 1.6); arrowPh = (arrowPh + dt * 30) % 40;
+    svg.innerHTML = '';
+    // salt in the water outside
+    const n = Math.round(salt * 26); let sd = 11;
+    for (let i = 0; i < n; i++) { sd = (sd * 16807) % 2147483647; const x = 20 + (sd % 560); sd = (sd * 16807) % 2147483647; const y = 20 + (sd % 340);
+      if (Math.hypot(x - 300, (y - 200) * 1.3) < 175) continue; el('circle', { cx: x, cy: y, r: 4, fill: '#8e24aa', opacity: .55 }); }
+    const cx = 300, cy = 205, burst = ctype === 'rbc' && salt < 0.3 && cur > 1.3;
+    if (ctype === 'rbc') {
+      const R = 95 * cur, amp = salt > 0.9 ? 0.09 * Math.min(1, (salt - 0.9) / 1.2) : 0;
+      if (burst) {
+        for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + .3, d = R * 1.05; el('path', { d: blob(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .8, 22, .25, 3, .7), fill: '#e57373', stroke: '#b71c1c', 'stroke-width': 2, opacity: .8 }); }
+        el('text', { x: cx, y: cy + 8, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: '#b71c1c' }).textContent = 'Pop! The cell burst.';
+      } else {
+        el('path', { d: blob(cx, cy, R, amp, 14, .8), fill: '#e53935', stroke: '#8e1414', 'stroke-width': 3 });
+        const inner = Math.max(.15, .45 - (cur - 1) * 1.1);   // dimple fades as the cell swells into a sphere
+        el('ellipse', { cx, cy, rx: R * inner, ry: R * inner * .8, fill: '#ef9a9a', opacity: .75 });
+      }
+    } else {
+      const wx = 160, wy = 85, ww = 280, wh = 240;
+      el('rect', { x: wx, y: wy, width: ww, height: wh, rx: 18, fill: '#e8f5e9', stroke: '#2e7d32', 'stroke-width': 10 });
+      const inset = 7 + Math.max(0, (1 - cur)) * 230, rr = 14 + Math.max(0, 1 - cur) * 140, bulge = Math.max(0, cur - 1) * 0;
+      const px = wx + inset, py = wy + inset * .85, pw = ww - 2 * inset, ph = wh - 1.7 * inset;
+      el('rect', { x: px, y: py, width: pw, height: ph, rx: Math.min(rr, pw / 2, ph / 2), fill: '#c5e1a5', stroke: '#558b2f', 'stroke-width': 3 });
+      const vin = 16 + Math.max(0, 1 - cur) * 20; const vw = Math.max(10, pw - 2 * vin - (cur < 1 ? 0 : 0)), vh = Math.max(10, ph - 2 * vin);
+      el('rect', { x: px + vin, y: py + vin, width: vw, height: vh, rx: Math.min(40, vw / 2, vh / 2), fill: '#e1f5fe', stroke: '#81d4fa', 'stroke-width': 2 });
+      const ch = [[.12, .5], [.88, .3], [.88, .75], [.5, .1], [.3, .92], [.7, .92]];
+      ch.forEach(([a, b]) => el('ellipse', { cx: px + a * pw, cy: py + b * ph, rx: 10 * Math.min(1, cur + .2), ry: 6 * Math.min(1, cur + .2), fill: '#43a047' }));
+      el('circle', { cx: px + pw * .82, cy: py + ph * .5, r: 13 * Math.min(1, cur + .1), fill: '#8d6e63' });
+      el('text', { x: wx - 10, y: wy + 30, 'text-anchor': 'end', 'font-size': 15, fill: '#2e7d32' }).textContent = 'cell wall';
+    }
+    // water arrows
+    const dir = salt < 0.85 ? 1 : salt > 0.95 ? -1 : 0;
+    if (!burst) for (let i = 0; i < 8; i++) {
+      const a = i / 8 * 6.283 + .39, r0 = ctype === 'rbc' ? 95 * cur + 28 : 190, ux = Math.cos(a), uy = Math.sin(a) * .8;
+      if (dir === 0) { el('text', { x: cx + ux * (r0 + 14), y: cy + uy * (r0 + 14) + 5, 'text-anchor': 'middle', 'font-size': 18, fill: '#0277bd' }).textContent = '⇄'; continue; }
+      const off = (arrowPh / 40) * 22, s0 = dir > 0 ? r0 + 40 - off : r0 + off, s1 = dir > 0 ? s0 - 26 : s0 + 26;
+      const x0 = cx + ux * s0, y0 = cy + uy * s0, x1 = cx + ux * s1, y1 = cy + uy * s1;
+      el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: '#0288d1', 'stroke-width': 4, 'stroke-linecap': 'round' });
+      const hx = x1 - (x1 - x0) * .4, hy = y1 - (y1 - y0) * .4, px = -(y1 - y0) * .25, py = (x1 - x0) * .25;
+      el('path', { d: `M${x1} ${y1} L${hx + px} ${hy + py} L${hx - px} ${hy - py}Z`, fill: '#0288d1' });
+    }
+    let txt;
+    if (dir > 0) txt = `<b class="big">Hypotonic</b><br>Less salty outside, so water flows <b>in</b>. ` + (ctype === 'rbc' ? (burst ? 'Too much water burst the cell.' : 'The cell swells.') : 'The cell presses against its wall and gets firm. The wall keeps it from bursting.');
+    else if (dir < 0) txt = `<b class="big">Hypertonic</b><br>Saltier outside, so water flows <b>out</b>. ` + (ctype === 'rbc' ? 'The cell shrivels.' : 'The cell shrinks away from its wall and the plant wilts.');
+    else txt = `<b class="big">Isotonic</b><br>Same saltiness inside and out. Water moves in and out equally.`;
+    if ($('tonic').innerHTML !== txt) $('tonic').innerHTML = txt;
+  }
+  document.querySelectorAll('input[name=ctype]').forEach(r => r.addEventListener('change', () => { ctype = r.value; cur = 1; }));
+  const sl = $('salt'); const upd = () => { salt = +sl.value; $('saltVal').textContent = salt.toFixed(1) + '%'; }; sl.addEventListener('input', upd); upd();
+
+  reset(); syncPlay();
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(.05, (now - last) / 1000); last = now;
+    if (playing) { let d = realDt * speed; while (d > 1e-9) { const hh = Math.min(1 / 120, d); step(hh); d -= hh; } }
+    draw(); drawChart(); updateUI(); drawCell(realDt);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

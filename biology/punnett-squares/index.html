@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Punnett Squares · BioSims</title>
+<meta name="description" content="Pick two pea plant parents, fill in the Punnett square, and breed 100 offspring to see how real results compare with the expected ratio.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #e2f5d6; }
+  .stage { background: #f6fdf0; border-color: #9b9; }
+  .info, .embed-box { border-color: #9b9; }
+  .counts { position: absolute; top: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .counts.left { left: 10px; } .counts.right { right: 10px; }
+  .addgrid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px 10px; align-items: center; font-size: 15px; }
+  .addgrid b { text-align: center; }
+  .bigyellow.sm { font-size: 15px; padding: 7px 8px; }
+  .lgm { display: flex; align-items: center; gap: 6px; }
+  .dot { display: inline-block; border-radius: 50%; border: 1px solid #333; }
+  .dot.small { width: 10px; height: 10px; background: #1e88e5; }
+  .dot.large { width: 18px; height: 18px; background: #8e24aa; }
+  #chart { height: 160px; }
+  .stage.sq { aspect-ratio: auto; background: #fff; padding: 6px; }
+  .stage.sq svg { display: block; width: 100%; height: auto; }
+  .gbtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
+  .gbtn { font: bold 17px Arial, sans-serif; padding: 8px 0; border: 1.5px solid #8c8424; border-radius: 6px; background: #fff; cursor: pointer; color: #111; }
+  .gbtn[aria-pressed="true"] { background: #f6ec3c; box-shadow: inset 0 2px 3px rgba(0,0,0,.25); }
+  .pdesc { font-size: 14px; color: #355; margin-top: 6px; min-height: 18px; }
+  .res { font-size: 15px; line-height: 1.5; }
+  .res table { border-collapse: collapse; width: 100%; margin: 2px 0 8px; }
+  .res td { padding: 2px 4px; font-variant-numeric: tabular-nums; }
+  .res td:last-child { text-align: right; }
+  .res .ratio { font-weight: bold; }
+  .breedbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 12px; }
+  .breedbox h2 { font-size: 17px; margin: 0 0 6px; }
+  .breedrow { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  #kids { display: block; width: 100%; height: auto; margin-top: 8px; }
+  .tally { font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .al-d { color: #1a4f8b; font-weight: bold; } .al-r { color: #c2185b; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All BioSims</a>
+  <h1>Punnett Squares</h1>
+  <p class="intro">Pick the genes of two pea plant parents. The Punnett square shows every way their genes can combine in a baby plant. Then breed 100 plants and see how close real results come to the prediction.</p>
+  <div class="sim">
+    <div>
+      <div class="stage sq">
+        <svg id="sq" viewBox="0 0 600 530" role="img" aria-label="A Punnett square showing the gene combinations the offspring can get"></svg>
+      </div>
+      <div class="breedbox">
+        <div class="breedrow">
+          <button class="bigyellow" id="breed" type="button">Breed 100 offspring</button>
+          <button class="bigyellow sm" id="clear" type="button">Clear</button>
+          <div class="tally" id="tally">No offspring yet.</div>
+        </div>
+        <svg id="kids" viewBox="0 0 600 300" role="img" aria-label="Grid of 100 offspring plants"></svg>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box" role="radiogroup" aria-label="Trait">
+        <h2>Trait</h2>
+        <label class="opt"><input type="radio" name="trait" value="flower" checked> Flower color</label>
+        <label class="opt"><input type="radio" name="trait" value="seed"> Seed shape</label>
+      </div>
+      <div class="box">
+        <h2>Parent 1</h2>
+        <div class="gbtns" data-parent="0"></div>
+        <div class="pdesc" id="p0d"></div>
+      </div>
+      <div class="box">
+        <h2>Parent 2</h2>
+        <div class="gbtns" data-parent="1"></div>
+        <div class="pdesc" id="p1d"></div>
+      </div>
+      <div class="box res" id="res"></div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Every plant has two copies of each gene.</b> One copy came from each parent. The different versions of a gene are called alleles. Here a capital letter is the dominant allele and a lowercase letter is the recessive one.</li>
+      <li><b>Dominant hides recessive.</b> A pea plant with even one purple allele (P) has purple flowers. Only a plant with two white alleles (pp) has white flowers. The same goes for seeds: R gives round seeds, and only rr seeds are wrinkled.</li>
+      <li><b>Genotype and phenotype.</b> The genotype is the pair of letters, like Pp. The phenotype is what you can see, like purple flowers. Two plants can look the same (PP and Pp are both purple) but carry different genes.</li>
+      <li><b>Homozygous and heterozygous.</b> A plant with two matching alleles (PP or pp) is homozygous. A plant with one of each (Pp) is heterozygous, sometimes called a carrier of the recessive allele.</li>
+      <li><b>Each parent passes on one allele, by chance.</b> The top of the square lists the two alleles Parent 1 could pass on, and the side lists Parent 2's. Each box is one equally likely combination, so each box is a 1 in 4 chance.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Cross two Pp plants. The square predicts 3 purple to 1 white. Breed 100 offspring a few times. Do you ever get exactly 75 purple? What happens to the overall percentage as the total grows?</p>
+    <p>A purple plant could be PP or Pp. Cross it with a white plant (pp). If any white babies show up, what does that tell you about the purple parent?</p>
+    <h2>Keep in mind</h2>
+    <p>Mendel picked pea traits that are controlled by a single gene with one fully dominant allele. Most traits, including most human traits, depend on many genes and on the environment, so they do not follow these simple ratios.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/biology/punnett-squares/&quot; width=&quot;100%&quot; height=&quot;1500&quot; style=&quot;border:0&quot; title=&quot;Punnett Squares&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Clark, M. A., Douglas, M., &amp; Choi, J. (2018). <i>Biology 2e</i>, Section 12.2: Characteristics and traits. OpenStax. https://openstax.org/books/biology-2e/pages/12-2-characteristics-and-traits</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for science classes by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+  const TRAITS = {
+    flower: { D: 'P', r: 'p', dom: 'purple flowers', rec: 'white flowers', domS: 'Purple', recS: 'White' },
+    seed:   { D: 'R', r: 'r', dom: 'round seeds', rec: 'wrinkled seeds', domS: 'Round', recS: 'Wrinkled' }
+  };
+  let trait = 'flower', par = [1, 1], kids = [], total = { n: 0, dom: 0 };   // par: number of dominant alleles (0, 1, 2)
+  const T = () => TRAITS[trait];
+  const alleles = n => n === 2 ? [T().D, T().D] : n === 1 ? [T().D, T().r] : [T().r, T().r];
+  const geno = (a, b) => (a === a.toUpperCase() || b !== b.toUpperCase()) ? a + b : b + a;   // dominant letter first
+  const isDom = g => g[0] === g[0].toUpperCase();
+  const name = g => g[0] === g[1] ? (isDom(g) ? 'homozygous dominant' : 'homozygous recessive') : 'heterozygous';
+  const col = ch => ch === ch.toUpperCase() ? '#1a4f8b' : '#c2185b';
+
+  function mk(p, t, a, txt) { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; p.appendChild(e); return e; }
+  // little pictures of the phenotype
+  function pic(p, x, y, s, dom) {
+    const g = mk(p, 'g', { transform: `translate(${x} ${y}) scale(${s})` });
+    if (trait === 'flower') {
+      mk(g, 'path', { d: 'M0 10 Q3 24 0 34', stroke: '#388e3c', 'stroke-width': 3, fill: 'none' });
+      mk(g, 'ellipse', { cx: 7, cy: 26, rx: 6, ry: 3, fill: '#66bb6a', transform: 'rotate(-30 7 26)' });
+      const pc = dom ? '#8e44ad' : '#ffffff', st = dom ? '#5e2a7e' : '#9e9e9e';
+      for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 - 1.57; mk(g, 'circle', { cx: Math.cos(a) * 9, cy: Math.sin(a) * 9, r: 7, fill: pc, stroke: st, 'stroke-width': 1.5 }); }
+      mk(g, 'circle', { cx: 0, cy: 0, r: 4.5, fill: '#fdd835', stroke: '#c49000', 'stroke-width': 1 });
+    } else if (dom) {
+      mk(g, 'circle', { cx: 0, cy: 8, r: 15, fill: '#d4e157', stroke: '#827717', 'stroke-width': 2 });
+      mk(g, 'ellipse', { cx: -5, cy: 2, rx: 4, ry: 2.5, fill: '#fff', opacity: .6 });
+    } else {
+      let d = ''; for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.283, r = 13 * (1 + .14 * Math.sin(7 * a)); d += (i ? 'L' : 'M') + (Math.cos(a) * r).toFixed(1) + ' ' + (8 + Math.sin(a) * r).toFixed(1); }
+      mk(g, 'path', { d: d + 'Z', fill: '#c0ca33', stroke: '#827717', 'stroke-width': 2 });
+      mk(g, 'path', { d: 'M-6 2 Q0 6 -3 12 M4 0 Q8 8 3 14', stroke: '#827717', 'stroke-width': 1.2, fill: 'none' });
+    }
+  }
+  function alleleText(p, x, y, size, str, anchor) {
+    const t = mk(p, 'text', { x, y, 'font-size': size, 'font-weight': 700, 'text-anchor': anchor || 'middle', 'font-family': 'Arial, sans-serif' });
+    for (const ch of str) mk(t, 'tspan', { fill: col(ch) }, ch);
+    return t;
+  }
+
+  function drawSquare() {
+    const svg = $('sq'); svg.innerHTML = '';
+    const a1 = alleles(par[0]), a2 = alleles(par[1]);
+    const X0 = 170, Y0 = 120, C = 190;
+    // parents
+    mk(svg, 'text', { x: X0 + C, y: 30, 'text-anchor': 'middle', 'font-size': 17, fill: '#333' }, `Parent 1 (${a1.join('')}) passes on one of these`);
+    mk(svg, 'text', { x: 30, y: Y0 + C, 'font-size': 17, fill: '#333', transform: `rotate(-90 30 ${Y0 + C})`, 'text-anchor': 'middle' }, `Parent 2 (${a2.join('')}) passes on one of these`);
+    // headers
+    a1.forEach((a, i) => { mk(svg, 'circle', { cx: X0 + C * i + C / 2, cy: Y0 - 30, r: 24, fill: '#fff', stroke: col(a), 'stroke-width': 3 }); alleleText(svg, X0 + C * i + C / 2, Y0 - 20, 28, a); });
+    a2.forEach((a, j) => { mk(svg, 'circle', { cx: X0 - 34, cy: Y0 + C * j + C / 2, r: 24, fill: '#fff', stroke: col(a), 'stroke-width': 3 }); alleleText(svg, X0 - 34, Y0 + C * j + C / 2 + 10, 28, a); });
+    // cells
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+      const g = geno(a1[i], a2[j]), x = X0 + C * i, y = Y0 + C * j, d = isDom(g);
+      mk(svg, 'rect', { x, y, width: C, height: C, fill: d ? (trait === 'flower' ? '#f3e8f8' : '#f6f8dc') : '#fafafa', stroke: '#333', 'stroke-width': 2 });
+      alleleText(svg, x + C / 2, y + 52, 40, g);
+      pic(svg, x + C / 2, y + 92, 1.5, d);
+      mk(svg, 'text', { x: x + C / 2, y: y + C - 14, 'text-anchor': 'middle', 'font-size': 14, fill: '#555' }, d ? T().domS : T().recS);
+    }
+    mk(svg, 'text', { x: X0 + C, y: Y0 + 2 * C + 26, 'text-anchor': 'middle', 'font-size': 15, fill: '#555' }, 'Each box is a 1 in 4 chance for each baby plant.');
+  }
+
+  function expected() {
+    const a1 = alleles(par[0]), a2 = alleles(par[1]), c = {};
+    for (const x of a1) for (const y of a2) { const g = geno(x, y); c[g] = (c[g] || 0) + 1; }
+    return c;
+  }
+  function ratioText(d, r) {
+    if (!r) return `all ${T().domS.toLowerCase()}`; if (!d) return `all ${T().recS.toLowerCase()}`;
+    return d === r ? '1 : 1' : `${d} : ${r}`;
+  }
+  function drawRes() {
+    const c = expected(), gs = Object.keys(c).sort((a, b) => (b[0] === T().D) - (a[0] === T().D) || (b[1] === T().D) - (a[1] === T().D));
+    const dom = gs.filter(isDom).reduce((s, g) => s + c[g], 0), rec = 4 - dom;
+    let h = '<h2>Predicted babies</h2><b>Genotypes</b><table>';
+    for (const g of gs) h += `<tr><td>${[...g].map(ch => `<span class="${ch === ch.toUpperCase() ? 'al-d' : 'al-r'}">${ch}</span>`).join('')}</td><td>${c[g]} of 4</td><td>${c[g] * 25}%</td></tr>`;
+    h += '</table><b>What they look like</b><table>';
+    if (dom) h += `<tr><td>${T().domS}</td><td>${dom} of 4</td><td>${dom * 25}%</td></tr>`;
+    if (rec) h += `<tr><td>${T().recS}</td><td>${rec} of 4</td><td>${rec * 25}%</td></tr>`;
+    h += `</table><span class="ratio">Ratio: ${ratioText(dom, rec)}</span>`;
+    $('res').innerHTML = h;
+    for (const p of [0, 1]) { const g = alleles(par[p]).join(''); $('p' + p + 'd').textContent = `${g}: ${name(g)}, ${par[p] ? T().dom : T().rec}`; }
+  }
+  function drawKids() {
+    const svg = $('kids'); svg.innerHTML = '';
+    kids.forEach((d, i) => pic(svg, 30 + (i % 20) * 28.5, 14 + Math.floor(i / 20) * 56, .72, d));
+    svg.setAttribute('viewBox', `0 0 600 ${kids.length ? 290 : 10}`);
+    if (!kids.length) { $('tally').textContent = 'No offspring yet.'; return; }
+    const c = expected(), domE = Object.keys(c).filter(isDom).reduce((s, g) => s + c[g], 0) * 25, d = kids.filter(Boolean).length;
+    $('tally').innerHTML = `This batch: <b>${d}</b> ${T().domS.toLowerCase()}, <b>${100 - d}</b> ${T().recS.toLowerCase()} (the square predicts ${domE} and ${100 - domE})<br>` +
+      `All batches so far: ${total.n} plants, <b>${(100 * total.dom / total.n).toFixed(1)}%</b> ${T().domS.toLowerCase()}`;
+  }
+  function breed() {
+    const a1 = alleles(par[0]), a2 = alleles(par[1]);
+    kids = Array.from({ length: 100 }, () => isDom(geno(a1[Math.random() < .5 ? 0 : 1], a2[Math.random() < .5 ? 0 : 1])));
+    total.n += 100; total.dom += kids.filter(Boolean).length; drawKids();
+  }
+  function clearKids() { kids = []; total = { n: 0, dom: 0 }; drawKids(); }
+  function buildButtons() {
+    document.querySelectorAll('.gbtns').forEach(box => {
+      const p = +box.dataset.parent; box.innerHTML = '';
+      [2, 1, 0].forEach(n => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'gbtn'; b.innerHTML = alleles(n).map(ch => `<span class="${ch === ch.toUpperCase() ? 'al-d' : 'al-r'}">${ch}</span>`).join('');
+        b.setAttribute('aria-pressed', par[p] === n); b.setAttribute('aria-label', `Parent ${p + 1}: ${alleles(n).join('')}`);
+        b.addEventListener('click', () => { par[p] = n; clearKids(); render(); });
+        box.appendChild(b);
+      });
+    });
+  }
+  function render() { buildButtons(); drawSquare(); drawRes(); drawKids(); }
+  document.querySelectorAll('input[name=trait]').forEach(r => r.addEventListener('change', () => { trait = r.value; clearKids(); render(); }));
+  $('breed').addEventListener('click', breed);
+  $('clear').addEventListener('click', clearKids);
+  render();
+})();
+</script>
+</body>
+</html>
