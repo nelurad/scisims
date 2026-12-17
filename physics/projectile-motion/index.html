@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projectile Motion · PhysSims</title>
 <meta name="description" content="Launch a cannonball and see how angle, speed, height, and gravity shape its path.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
   body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
   .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
@@ -78,11 +79,60 @@
   .stage { touch-action: none; }
   .hit { position: absolute; top: 12px; right: 14px; background: #fff7b0; border: 2px solid #333; border-radius: 6px; padding: 6px 14px; font: bold 22px Arial, sans-serif; }
   .lgv { display:inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 4px; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="../">&larr; All PhysSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">PROJECTILES!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">PROJECTILES!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">SIDEWAYS STAYS STEADY, DOWN SPEEDS UP!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">SIDEWAYS STAYS STEADY, DOWN SPEEDS UP!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...the sideways motion and the falling motion happen at the same time, and neither one changes the other.</p>
+    <div class="eq" id="eq" role="group" aria-label="The height equation. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
   <h1>Projectile Motion</h1>
   <p class="intro">Aim the cannon, set the launch speed, and fire. Try to hit the target, and watch how the angle and the gravity change where the ball lands. Drag the target to move it.</p>
   <div class="sim">
@@ -309,6 +359,43 @@
   }
   requestAnimationFrame(frame);
 
+})();
+</script>
+<script>const EQ = [{"sym": "y", "c": "#e5484d", "name": "Height, y", "u": "measured in meters (m)", "what": "How high the ball is above where it started, at time t.", "real": "A basketball shot rises, slows, stops at the top for an instant, then falls into the hoop.", "pic": "<svg viewBox='0 0 300 90'><path d='M20 80 Q150 -20 280 80' fill='none' stroke='#e5484d' stroke-width='4' stroke-dasharray='8 6'/><circle cx='150' cy='31' r='9' fill='#f59e0b'/><line x1='150' y1='40' x2='150' y2='84' stroke='#555' stroke-width='2'/><text x='158' y='68' font-size='14' fill='#555'>y</text></svg>"}, {"sym": "=", "c": "#f59e0b", "name": "equals", "what": "The height at any moment comes from two parts added together: the upward launch and the pull of gravity."}, {"sym": "v<sub>0</sub>&thinsp;sin&thinsp;θ", "c": "#22a06b", "name": "Starting upward speed, v₀ sin θ", "u": "meters per second (m/s)", "what": "v₀ is the launch speed and θ is the launch angle. sin θ picks out the part of the speed that points straight up. Aim higher and more of the speed goes up.", "real": "Kick a ball straight up (θ = 90°) and all its speed goes up; kick it flat along the ground (θ = 0°) and none does.", "pic": "<svg viewBox='0 0 300 100'><line x1='40' y1='90' x2='280' y2='90' stroke='#555' stroke-width='2'/><path d='M60 90 L200 20' stroke='#22a06b' stroke-width='5'/><path d='M200 90 L200 22' stroke='#3b82f6' stroke-width='4' stroke-dasharray='6 5'/><path d='M60 90 L198 90' stroke='#e5484d' stroke-width='4' stroke-dasharray='6 5'/><path d='M100 90 A40 40 0 0 0 96 72' fill='none' stroke='#555' stroke-width='2'/><text x='105' y='84' font-size='14' fill='#555'>θ</text><text x='120' y='42' font-size='14' fill='#22a06b'>v₀</text><text x='208' y='60' font-size='14' fill='#3b82f6'>v₀ sin θ (up)</text></svg>"}, {"sym": "·&thinsp;t", "c": "#3b82f6", "name": "Time, t", "u": "seconds (s)", "what": "How long since the launch. Without gravity, the ball would keep rising at its starting speed, so the height would just grow with time.", "real": "In space, far from any planet, a thrown ball keeps going at the same speed in a straight line."}, {"sym": "−", "c": "#8b5cf6", "name": "minus", "what": "Gravity takes height away. This is why every thrown ball eventually comes back down."}, {"sym": "½&thinsp;g&thinsp;t<sup>2</sup>", "c": "#d6336c", "name": "The drop from gravity, ½ g t²", "u": "g ≈ 9.8 m/s² on Earth", "what": "How far gravity has pulled the ball down by time t. Because time is squared, the drop grows faster and faster: in 1 s a ball falls about 4.9 m, in 2 s about 19.6 m.", "real": "Drop one ball and throw another sideways at the same moment from the same height. They hit the ground together.", "pic": "<svg viewBox='0 0 300 110'><circle cx='60' cy='12' r='7' fill='#d6336c'/><circle cx='60' cy='22' r='7' fill='#d6336c' opacity='.7'/><circle cx='60' cy='45' r='7' fill='#d6336c' opacity='.5'/><circle cx='60' cy='82' r='7' fill='#d6336c' opacity='.35'/><text x='80' y='26' font-size='13' fill='#555'>after 1 s</text><text x='80' y='49' font-size='13' fill='#555'>after 2 s</text><text x='80' y='86' font-size='13' fill='#555'>after 3 s: much farther</text></svg>"}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
 })();
 </script>
 </body>
