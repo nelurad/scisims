@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning Rates, Momentum, and Adam · MLSims</title>
+<meta name="description" content="Race plain gradient descent, momentum, and Adam down a long narrow valley. Push the learning rate to the edge of stability and watch the zigzag turn into a blow-up.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .stage { aspect-ratio: 16 / 10; }
+  .stage canvas { cursor: crosshair; }
+  #chart { height: 160px; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">MOMENTUM!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">MOMENTUM!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">KEEP ROLLING THE WAY YOU&#x27;VE BEEN GOING!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">KEEP ROLLING THE WAY YOU&#x27;VE BEEN GOING!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...average your recent steps so the zigzags cancel and the steady downhill push builds up speed.</p>
+    <div class="eq" id="eq" style="font-size:clamp(30px, 5.4vw, 86px)" role="group" aria-label="Gradient descent with momentum. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Learning Rates, Momentum, and Adam</h1>
+  <p class="intro">Real loss landscapes are often long, narrow valleys: steep across, gentle along. Plain gradient descent zigzags across the steep walls and crawls along the floor. Momentum builds up speed in consistent directions; Adam gives each direction its own step size. Click to drop all three balls.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="T"><canvas id="cv" role="img" aria-label="A narrow elliptical valley with three optimizer paths"></canvas></div>
+      <p class="hint">Click anywhere to start all three from there.</p>
+      <div class="controls">
+        <div class="transport"><button class="rbtn play" id="play" type="button" aria-label="Run"></button></div>
+        <div class="right-ctrl"><button class="rbtn reset" id="reset" type="button" aria-label="Start over"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg></button></div>
+      </div>
+      <div class="chartbox"><h2>Loss over steps (log scale)</h2><canvas id="chart" role="img" aria-label="Loss over steps for the three optimizers"></canvas></div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Valley</h2>
+        <label class="slider">Narrowness (condition number) <b><span id="kVal"></span></b><input type="range" id="k" min="1" max="80" step="1" value="40"></label>
+      </div>
+      <div class="box">
+        <h2>Step sizes</h2>
+        <label class="slider">Learning rate η (GD and momentum) <b><span id="lrVal"></span></b><input type="range" id="lr" min="0.1" max="2.3" step="0.05" value="1.7"></label>
+        <label class="slider">Momentum β <b><span id="bVal"></span></b><input type="range" id="b" min="0" max="0.98" step="0.01" value="0.6"></label>
+        <label class="slider">Adam step size <b><span id="alrVal"></span></b><input type="range" id="alr" min="0.01" max="0.5" step="0.01" value="0.15"></label>
+      </div>
+      <div class="box rd" id="leg">
+        <h2>Racers</h2>
+        <b style="color:#d0342c">● Gradient descent</b>: <span id="s0"></span><br>
+        <b style="color:#1f9d55">● Momentum</b>: <span id="s1"></span><br>
+        <b style="color:#3b82f6">● Adam</b>: <span id="s2"></span>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Narrow valleys cause zigzags.</b> The gradient points mostly across the valley (the steep direction), not along it toward the minimum. So plain GD bounces wall to wall and makes slow progress along the floor. The narrower the valley, the worse it gets.</li>
+      <li><b>The learning rate has a hard ceiling.</b> If η is bigger than 2 ÷ (the steepest curvature), the bouncing grows with each step and the loss explodes. Since that ceiling is set by the steep direction, the gentle direction is stuck with tiny steps.</li>
+      <li><b>Momentum averages out the zigzag.</b> It keeps a running velocity: v = β·v + gradient. Back-and-forth pushes across the valley cancel out, while the small, consistent push along the floor adds up and picks up speed, like a ball rolling downhill.</li>
+      <li><b>Adam rescales each direction.</b> It divides each coordinate's step by a running average of that coordinate's gradient size. Steep directions get smaller steps, gentle ones bigger, so the valley effectively looks rounder.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Run with the starting settings and compare paths. Then raise the learning rate past 2: GD's zigzag grows and flies off (watch its loss in the chart). Set narrowness to 1 (a round bowl): all three do fine. Set momentum to 0.95 and watch the green ball overshoot and swing back and forth.</p>
+    <h2>Keep in mind</h2>
+    <p>Most large models are trained with Adam or its variant AdamW, with a learning-rate schedule: a short warm-up from tiny steps, then a slow decay. "The loss went to NaN" is very often a learning rate past the stability edge.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/momentum/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Learning Rates, Momentum, and Adam&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Goh, G. (2017). Why momentum really works. <i>Distill</i>. https://distill.pub/2017/momentum/</li>
+        <li>Kingma, D. P., &amp; Ba, J. (2015). Adam: A method for stochastic optimization. <i>Proceedings of ICLR</i>.</li>
+        <li>Cohen, J. M., Kaur, S., Li, Y., Kolter, J. Z., &amp; Talwalkar, A. (2021). Gradient descent on neural networks typically occurs at the edge of stability. <i>Proceedings of ICLR</i>.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const PLAY = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>', PAUSE = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  let K = 40, start = [-3.4, 1.6], R, playing = false;
+  const XR = 4, YR = 2.5, lossF = (x, y) => .5 * (x * x + K * y * y) / K * 1, grad = (x, y) => [x / K, y];
+  // rescale so steep direction curvature is 1 (y) and gentle is 1/K (x)
+  function reset() { R = [0, 1, 2].map(() => ({ p: start.slice(), v: [0, 0], m: [0, 0], s: [0, 0], t: 0, path: [start.slice()], hist: [lossF(...start)], dead: false })); }
+  function step() { const lr = +$('lr').value, b = +$('b').value, alr = +$('alr').value;
+    R.forEach((r, i) => { if (r.dead) return; const g = grad(...r.p); r.t++;
+      if (i === 0) r.p = [r.p[0] - lr * g[0], r.p[1] - lr * g[1]];
+      if (i === 1) { const lm = lr; r.v = [b * r.v[0] + g[0], b * r.v[1] + g[1]]; r.p = [r.p[0] - lm * r.v[0], r.p[1] - lm * r.v[1]]; }
+      if (i === 2) { const b1 = .9, b2 = .999; r.m = r.m.map((m, k) => b1 * m + (1 - b1) * g[k]); r.s = r.s.map((s, k) => b2 * s + (1 - b2) * g[k] * g[k]); const mh = r.m.map(m => m / (1 - b1 ** r.t)), sh = r.s.map(s => s / (1 - b2 ** r.t)); r.p = r.p.map((p, k) => p - alr * mh[k] / (Math.sqrt(sh[k]) + 1e-8)); }
+      if (!isFinite(r.p[0]) || Math.abs(r.p[0]) > 60 || Math.abs(r.p[1]) > 60) r.dead = true;
+      r.path.push(r.p.slice()); r.hist.push(r.dead ? Infinity : lossF(...r.p)); }); }
+  const COL = ['#d0342c', '#1f9d55', '#3b82f6'];
+  function draw() {
+    const { g: c, w, h } = fitCanvas($('cv')); const X = x => (x + XR) / (2 * XR) * w, Y = y => (YR - y) / (2 * YR) * h, n = 100, img = c.createImageData(n, Math.round(n * h / w));
+    for (let j = 0; j < img.height; j++) for (let i = 0; i < n; i++) { const L = lossF(-XR + 2 * XR * (i + .5) / n, YR - 2 * YR * (j + .5) / img.height), t = Math.min(1, Math.sqrt(L / 3.2)), band = Math.floor(t * 16) % 2 ? 0 : 9, q = 4 * (j * n + i); img.data[q] = 60 + 190 * t + band; img.data[q + 1] = 40 + 190 * t + band; img.data[q + 2] = 130 + 115 * t; img.data[q + 3] = 255; }
+    const off = document.createElement('canvas'); off.width = n; off.height = img.height; off.getContext('2d').putImageData(img, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(off, 0, 0, w, h);
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(X(0), Y(0), 5, 0, 7); c.fill();
+    R.forEach((r, i) => { c.strokeStyle = COL[i]; c.lineWidth = 2.2; c.beginPath(); r.path.forEach(([x, y], k) => { const px = Math.max(-50, Math.min(w + 50, X(x))), py = Math.max(-50, Math.min(h + 50, Y(y))); k ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke();
+      if (!r.dead) { c.fillStyle = COL[i]; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(X(r.p[0]), Y(r.p[1]), 7, 0, 7); c.fill(); c.stroke(); } });
+    const { g: d, w: cw, h: ch } = fitCanvas($('chart')); d.clearRect(0, 0, cw, ch); const l = 40, bt = ch - 18, tp = 8, T = Math.max(60, R[0].hist.length), Xc = s => l + (cw - l - 10) * s / T, lo = -8, hi = 1, Yc = v => bt - (bt - tp) * (Math.max(lo, Math.min(hi, Math.log10(v))) - lo) / (hi - lo);
+    d.strokeStyle = '#999'; d.lineWidth = 1; d.beginPath(); d.moveTo(l, tp); d.lineTo(l, bt); d.lineTo(cw - 10, bt); d.stroke(); d.fillStyle = '#333'; d.font = '11px Arial'; d.textAlign = 'right'; [1, -2, -5, -8].forEach(e => d.fillText('1e' + e, l - 3, Yc(10 ** e) + 4));
+    R.forEach((r, i) => { d.strokeStyle = COL[i]; d.lineWidth = 2.2; d.beginPath(); r.hist.forEach((v, s) => s ? d.lineTo(Xc(s), Yc(isFinite(v) ? v : 1e9)) : d.moveTo(Xc(s), Yc(v))); d.stroke(); });
+    R.forEach((r, i) => $('s' + i).textContent = r.dead ? 'blew up!' : `loss ${lossF(...r.p).toExponential(1)} after ${r.t} steps`);
+    const lr = +$('lr').value; $('msg').textContent = lr > 2 ? 'This learning rate is past the stability edge (2 ÷ steepest curvature) for plain GD.' : lr > 1.6 ? 'Close to the stability edge: expect wild zigzags.' : 'Stable learning rate.';
+  }
+  slider('k', v => v, v => { K = v; reset(); draw(); }); slider('lr', v => v.toFixed(2), () => { if (R) draw(); }); slider('b', v => v.toFixed(2)); slider('alr', v => v.toFixed(2));
+  const sync = () => { $('play').innerHTML = playing ? PAUSE : PLAY; }; $('play').addEventListener('click', () => { playing = !playing; sync(); }); $('reset').addEventListener('click', () => { playing = false; sync(); reset(); draw(); });
+  $('cv').addEventListener('pointerdown', e => { const r = $('cv').getBoundingClientRect(); start = [-XR + 2 * XR * (e.clientX - r.left) / r.width, YR - 2 * YR * (e.clientY - r.top) / r.height]; reset(); playing = true; sync(); draw(); });
+  let acc = 0, last = 0; function frame(now) { acc += Math.min(.1, (now - last) / 1000 || 0); last = now; if (acc > .06) { acc = 0; if (playing && R[0].t < 400) { step(); draw(); } } requestAnimationFrame(frame); } requestAnimationFrame(frame);
+  addEventListener('resize', draw); reset(); sync(); draw();
+})();
+</script>
+<script>const EQ = [{"sym": "v", "c": "#1f9d55", "name": "Velocity, v", "what": "A running memory of recent gradients: which way, and how fast, the ball has been rolling."}, {"sym": "←&thinsp;β&thinsp;v", "c": "#8b5cf6", "name": "Keep a fraction β of the old velocity", "what": "β (beta) is usually around 0.9: keep 90% of the old velocity each step. Bigger β means a heavier ball that's slower to turn and more likely to overshoot.", "pic": "<svg viewBox='0 0 300 90'><path d='M20 20 L60 70 L100 20 L140 70 L180 20 L220 70 L260 20' fill='none' stroke='#d0342c' stroke-width='2.5'/><path d='M20 45 C90 45 170 45 280 45' stroke='#1f9d55' stroke-width='4' fill='none'/><text x='150' y='88' text-anchor='middle' font-size='12' fill='#555'>zigzag in, smooth average out</text></svg>"}, {"sym": "+&thinsp;∇L", "c": "#e0560b", "name": "Plus the new gradient, ∇L", "what": "Add today's uphill direction. Pushes that keep flipping cancel in the running sum; pushes that agree pile up."}, {"sym": ";", "c": "#8b8b8b", "name": "then", "what": "Two updates per step: first the velocity, then the position."}, {"sym": "w&thinsp;←&thinsp;w&thinsp;−&thinsp;η&thinsp;v", "c": "#d0342c", "name": "Move by the velocity, w ← w − η v", "what": "Step downhill using the smoothed velocity instead of the raw gradient. η is the learning rate.", "real": "Adam adds a second running average, of squared gradients, and divides by its square root so each weight gets its own step size."}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
