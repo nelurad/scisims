@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markov Chains · MLSims</title>
+<meta name="description" content="Watch a walker hop between weather states using only today's weather, see the visit counts settle into a stationary distribution, and generate text one word at a time.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .stage { aspect-ratio: 16 / 10; }
+  #bars { height: 170px; width: 100%; display: block; }
+  .gen { font: 18px Georgia, serif; line-height: 1.6; background: #fff; border: 1px solid #c9bde6; border-radius: 8px; padding: 10px 14px; min-height: 60px; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">MARKOV CHAINS!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">MARKOV CHAINS!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">WHERE YOU GO NEXT DEPENDS ONLY ON WHERE YOU ARE!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">WHERE YOU GO NEXT DEPENDS ONLY ON WHERE YOU ARE!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...forget the past, follow the arrows, and the long run always settles down.</p>
+    <div class="eq" id="eq" style="font-size:clamp(40px, 7vw, 110px)" role="group" aria-label="The stationary distribution. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Markov Chains</h1>
+  <p class="intro">A Markov chain moves between states at random, and the chance of where it goes next depends only on where it is now, not on how it got there. Run a walker around three weather states and watch the long-run fractions settle down, no matter where it started.</p>
+  <h2 class="part">1. The weather walker</h2>
+  <div class="sim">
+    <div>
+      <div class="stage" id="T"><canvas id="cv" role="img" aria-label="Three weather states with arrows labeled by transition probabilities and a walker moving between them"></canvas></div>
+      <div class="controls">
+        <div class="transport"><button class="rbtn play" id="play" type="button" aria-label="Run"></button><button class="rbtn step" id="one" type="button" aria-label="One day"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 4 L15 12 L5 20 Z" fill="#123"/><rect x="16" y="4" width="3.5" height="16" fill="#123"/></svg></button></div>
+        <div class="right-ctrl"><button class="rbtn reset" id="reset" type="button" aria-label="Start over"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg></button></div>
+      </div>
+      <div class="chartbox"><h2>Fraction of days spent in each state</h2><canvas id="bars" role="img" aria-label="Bars of visit fractions compared with the stationary distribution"></canvas></div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Tomorrow's chances</h2>
+        <label class="slider">Sunny → sunny <b><span id="ssVal"></span></b><input type="range" id="ss" min="0" max="0.95" step="0.05" value="0.7"></label>
+        <label class="slider">Cloudy → cloudy <b><span id="ccVal"></span></b><input type="range" id="cc" min="0" max="0.95" step="0.05" value="0.4"></label>
+        <label class="slider">Rainy → rainy <b><span id="rrVal"></span></b><input type="range" id="rr" min="0" max="0.95" step="0.05" value="0.5"></label>
+        <div class="hint">The rest of each state's chance is split evenly between the other two.</div>
+      </div>
+      <div class="box rd">
+        <h2>Long run</h2>
+        Days so far: <b id="days">0</b>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+  <h2 class="part">2. A word-level Markov chain</h2>
+  <div class="sim">
+    <div><div class="gen" id="gen"></div></div>
+    <div class="side">
+      <div class="box">
+        <h2>Generate</h2>
+        <div class="btnrow"><button class="bigyellow sm" id="g1" type="button">Next word</button><button class="bigyellow sm" id="g20" type="button">20 words</button><button class="bigyellow sm" id="gc" type="button">Clear</button></div>
+        <div class="hint">Trained on a few short sentences. Each next word is drawn from the words that followed the current one in training.</div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Only the present matters.</b> Tomorrow's weather here depends only on today's, using the numbers on the arrows. Each state's outgoing chances add up to 1. Collected into a grid, they form the transition matrix T.</li>
+      <li><b>The long run forgets the start.</b> Run the walker for a while and the fraction of days in each state settles down to fixed numbers, the same no matter where you began. That's the stationary distribution π.</li>
+      <li><b>π is an eigenvector.</b> If π describes today's odds, then π T gives tomorrow's odds. Stationary means π T = π: an eigenvector of T with eigenvalue 1. You can find it by multiplying by T over and over (the power method).</li>
+      <li><b>Text as a chain.</b> A word-level Markov chain picks each next word based only on the current one. The output sounds locally sensible and globally rambling, because it has a memory of exactly one word.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Run the walker and watch the bars settle onto the outlines. Make rainy days very "sticky" (rainy → rainy = 0.9) and see rain take over the long run. In part 2, generate a few sentences and spot where it wanders off topic.</p>
+    <h2>Keep in mind</h2>
+    <p>Markov chains underlie PageRank, MCMC sampling for Bayesian inference, reinforcement learning (Markov decision processes), and hidden Markov models in speech recognition. A modern language model is far richer than a one-word chain, but it still generates text one token at a time from a probability distribution over the next token.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/markov-chains/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Markov Chains&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Norris, J. R. (1997). <i>Markov Chains</i>. Cambridge University Press.</li>
+        <li>Shannon, C. E. (1948). A mathematical theory of communication. <i>Bell System Technical Journal, 27</i>(3), 379–423. (Section 3 builds text from word-level Markov chains.)</li>
+        <li>Sutton, R. S., &amp; Barto, A. G. (2018). <i>Reinforcement Learning: An Introduction</i> (2nd ed.), Chapter 3. MIT Press.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const PLAY = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>', PAUSE = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  const NAMES = ['Sunny', 'Cloudy', 'Rainy'], ICON = ['☀️', '☁️', '🌧️'], COLS = ['#f59e0b', '#8b8b8b', '#3b82f6'];
+  let cur = 0, counts = [0, 0, 0], days = 0, playing = false, anim = 0, prev = 0;
+  const T = () => { const d = [+$('ss').value, +$('cc').value, +$('rr').value]; return d.map((v, i) => [0, 1, 2].map(j => j === i ? v : (1 - v) / 2)); };
+  const stat = () => { const M = T(); let p = [1 / 3, 1 / 3, 1 / 3]; for (let k = 0; k < 500; k++) p = [0, 1, 2].map(j => p.reduce((s, v, i) => s + v * M[i][j], 0)); return p; };
+  function step() { const M = T()[cur], r = Math.random(); prev = cur; cur = r < M[0] ? 0 : r < M[0] + M[1] ? 1 : 2; counts[cur]++; days++; anim = 1; }
+  function draw() {
+    const { g: c, w, h } = fitCanvas($('cv')); c.clearRect(0, 0, w, h); const M = T(), R = Math.min(w, h) * .115, P = [[w * .5, h * .32], [w * .2, h * .74], [w * .8, h * .74]];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { if (i === j) { const [x, y] = P[i], a = Math.atan2(y - h * .55, x - w * .5); c.strokeStyle = COLS[i]; c.lineWidth = 1 + 6 * M[i][j]; c.beginPath(); c.arc(x + Math.cos(a) * R * 1.25, y + Math.sin(a) * R * 1.25, R * .45, 0, 7); c.stroke(); c.fillStyle = '#333'; c.font = 'bold 14px Arial'; c.textAlign = 'center'; c.fillText(M[i][j].toFixed(2), x + Math.cos(a) * R * 2.0, y + Math.sin(a) * R * 2.0 + 5); continue; }
+      const [x0, y0] = P[i], [x1, y1] = P[j], an = Math.atan2(y1 - y0, x1 - x0), off = 10, ox = -Math.sin(an) * off, oy = Math.cos(an) * off, sx = x0 + Math.cos(an) * R + ox, sy = y0 + Math.sin(an) * R + oy, ex = x1 - Math.cos(an) * R + ox, ey = y1 - Math.sin(an) * R + oy;
+      c.strokeStyle = COLS[i]; c.fillStyle = COLS[i]; c.lineWidth = 1 + 6 * M[i][j]; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.stroke(); c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex - 12 * Math.cos(an - .4), ey - 12 * Math.sin(an - .4)); c.lineTo(ex - 12 * Math.cos(an + .4), ey - 12 * Math.sin(an + .4)); c.fill();
+      c.fillStyle = '#333'; c.font = 'bold 13px Arial'; c.textAlign = 'center'; c.fillText(M[i][j].toFixed(2), (sx + ex) / 2 + ox * 1.8, (sy + ey) / 2 + oy * 1.8 + 4); }
+    P.forEach(([x, y], i) => { c.fillStyle = '#fff'; c.strokeStyle = COLS[i]; c.lineWidth = i === cur ? 6 : 3; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.stroke(); c.font = `${R * .7}px serif`; c.textAlign = 'center'; c.fillText(ICON[i], x, y + R * .1); c.fillStyle = '#333'; c.font = 'bold 13px Arial'; c.fillText(NAMES[i], x, y + R * .62); });
+    const [ax, ay] = P[prev], [bx, by] = P[cur], e = 1 - anim, wx = ax + (bx - ax) * e, wy = ay + (by - ay) * e - Math.sin(Math.PI * e) * 30; c.fillStyle = '#d0342c'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(wx, wy - R - 6, 10, 0, 7); c.fill(); c.stroke();
+    const { g: d, w: bw, h: bh } = fitCanvas($('bars')); d.clearRect(0, 0, bw, bh); const pi = stat(), cw = (bw - 40) / 3;
+    pi.forEach((v, i) => { const fr = days ? counts[i] / days : 0, x = 20 + i * cw; d.fillStyle = COLS[i]; d.fillRect(x + 20, bh - 26 - (bh - 50) * fr, cw - 40, (bh - 50) * fr); d.strokeStyle = '#222'; d.lineWidth = 2.5; d.setLineDash([6, 4]); d.strokeRect(x + 20, bh - 26 - (bh - 50) * v, cw - 40, (bh - 50) * v); d.setLineDash([]); d.fillStyle = '#333'; d.font = 'bold 13px Arial'; d.textAlign = 'center'; d.fillText(`${NAMES[i]} ${(fr * 100).toFixed(0)}%`, x + cw / 2, bh - 8); d.font = '11px Arial'; d.fillText(`π = ${(v * 100).toFixed(0)}%`, x + cw / 2, bh - 30 - (bh - 50) * Math.max(v, fr)); });
+    $('days').textContent = days; $('msg').textContent = days < 30 ? 'Run more days. The dashed outlines show the stationary distribution π.' : 'The visit fractions are settling onto π, whatever the starting state.';
+  }
+  ['ss', 'cc', 'rr'].forEach(id => slider(id, v => v.toFixed(2), () => draw()));
+  const sync = () => { $('play').innerHTML = playing ? PAUSE : PLAY; }; $('play').addEventListener('click', () => { playing = !playing; sync(); }); $('one').addEventListener('click', () => { step(); });
+  $('reset').addEventListener('click', () => { counts = [0, 0, 0]; days = 0; cur = Math.floor(Math.random() * 3); prev = cur; anim = 0; playing = false; sync(); draw(); });
+  let acc = 0, last = 0; function frame(now) { const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; if (anim > 0) { anim = Math.max(0, anim - dt * 4); draw(); } else if (playing) { acc += dt; if (acc > .05) { acc = 0; step(); draw(); } } requestAnimationFrame(frame); } requestAnimationFrame(frame);
+  // text chain
+  const CORPUS = 'the cat sat on the mat . the dog sat on the log . the cat saw the dog . the dog saw a bird on the mat . a bird sat on the cat . the model saw the data and the data saw the model . the cat ate the data .'.split(' ');
+  const NEXT = {}; CORPUS.forEach((wd, i) => { if (i + 1 < CORPUS.length) (NEXT[wd] = NEXT[wd] || []).push(CORPUS[i + 1]); });
+  let words = ['the'];
+  const show = () => { $('gen').innerHTML = words.map((x, i) => i === words.length - 1 ? `<b style="color:#5b3fa8">${x}</b>` : x).join(' ').replace(/ \./g, '.') + (NEXT[words[words.length - 1]] ? `<div class="hint">After "${words[words.length - 1]}", training text had: ${Object.entries(NEXT[words[words.length - 1]].reduce((m, x) => (m[x] = (m[x] || 0) + 1, m), {})).map(([k, v]) => `${k} ×${v}`).join(', ')}</div>` : ''); };
+  const nxt = () => { const opts = NEXT[words[words.length - 1]] || ['the']; words.push(opts[Math.floor(Math.random() * opts.length)]); };
+  $('g1').addEventListener('click', () => { nxt(); show(); }); $('g20').addEventListener('click', () => { for (let i = 0; i < 20; i++) nxt(); show(); }); $('gc').addEventListener('click', () => { words = ['the']; show(); });
+  addEventListener('resize', draw); sync(); draw(); show();
+})();
+</script>
+<script>const EQ = [{"sym": "π", "c": "#5b3fa8", "name": "The stationary distribution, π (pi)", "what": "The long-run fraction of time spent in each state. Here, three numbers adding up to 1: the dashed outlines."}, {"sym": "T", "c": "#e0560b", "name": "The transition matrix, T", "what": "Row i lists the chances of moving from state i to every state. Each row adds up to 1. Multiplying odds by T moves them one day forward.", "real": "PageRank treats the web as a giant Markov chain where a random surfer clicks links; π is each page's rank.", "pic": "<svg viewBox='0 0 300 90'><text x='20' y='30' font-family='Courier New' font-size='14'>      ☀  ☁  🌧</text><text x='20' y='50' font-family='Courier New' font-size='14'>☀ [.70 .15 .15]</text><text x='20' y='70' font-family='Courier New' font-size='14'>☁ [.30 .40 .30]</text><text x='20' y='90' font-family='Courier New' font-size='14'>🌧 [.25 .25 .50]</text></svg>"}, {"sym": "=", "c": "#f59e0b", "name": "equals", "what": "After one more day, the odds haven't changed. That's what \"stationary\" means."}, {"sym": "π", "c": "#5b3fa8", "name": "…π again", "what": "So π is an eigenvector of T (on the left side) with eigenvalue 1. Repeatedly multiplying any starting odds by T converges to it."}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
