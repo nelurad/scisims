@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entropy and Information · MLSims</title>
+<meta name="description" content="Play twenty questions against different distributions. Entropy is the average number of yes/no questions you need, and it sets the limit on how small anything can be compressed.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .duo { grid-template-columns: 1fr; } }
+  .panel { background: #fbf9ff; border: 1px solid #b3a3dc; position: relative; aspect-ratio: 1 / 1; }
+  .panel canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bars { cursor: ns-resize; }
+  .big { font-size: 26px; font-weight: bold; color: #5b3fa8; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">ENTROPY!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">ENTROPY!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">SURPRISE, AVERAGED: THE BITS YOU CAN&#x27;T SQUEEZE OUT!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">SURPRISE, AVERAGED: THE BITS YOU CAN&#x27;T SQUEEZE OUT!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...entropy is how many yes/no questions it takes, on average, to learn what happened.</p>
+    <div class="eq" id="eq" style="font-size:clamp(36px, 6.4vw, 100px)" role="group" aria-label="Shannon entropy. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Entropy and Information</h1>
+  <p class="intro">How surprising is the outcome of a random event? Entropy measures that, in bits: the average number of yes-or-no questions needed to find out what happened. A fair coin needs 1. A loaded coin needs less. Shape a distribution and see its entropy and its best question tree.</p>
+  <div class="sim">
+    <div>
+      <div class="duo" id="T">
+        <div class="panel"><canvas id="bars" role="img" aria-label="Bar chart of probabilities for eight outcomes, each labeled with its surprise in bits"></canvas></div>
+        <div class="panel"><canvas id="tree" role="img" aria-label="The optimal yes-no question tree (Huffman code) for this distribution"></canvas></div>
+      </div>
+      <p class="hint">Drag bars up and down to reshape the distribution. Right: the best question tree. Common outcomes sit near the top (few questions); rare ones sit deep.</p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Presets</h2>
+        <div class="seg" id="pre"><button type="button" data-p="u">Even</button><button type="button" data-p="s">Skewed</button><button type="button" data-p="c">Almost certain</button><button type="button" data-p="h">Halves</button></div>
+      </div>
+      <div class="box rd">
+        <h2>Measures</h2>
+        Entropy H: <span class="big" id="H"></span> bits<br>
+        Best tree's average questions: <b id="L"></b><br>
+        Most possible (8 outcomes): <b>3.000</b>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Surprise is −log₂ p.</b> An outcome with probability 1/2 carries 1 bit of surprise; 1/4 carries 2 bits; 1/8 carries 3. Rare events are more surprising and, when they happen, tell you more.</li>
+      <li><b>Entropy is the average surprise.</b> Weight each outcome's surprise by how often it happens and add them up. Eight equally likely outcomes give exactly 3 bits: three yes/no questions always find the answer.</li>
+      <li><b>Predictable means low entropy.</b> If one outcome happens 95% of the time, you can usually guess it with one question, so the average drops far below 3. Certainty is 0 bits: there's nothing to ask.</li>
+      <li><b>Entropy is the compression limit.</b> The question tree is a code: "yes, no, yes" → 101. Huffman's method builds the best possible tree, and its average length is always between H and H + 1. No code can beat H on average (Shannon's source coding theorem).</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Press "Halves": every probability is a power of 1/2, and the tree's average matches the entropy exactly. Press "Almost certain" and read how few bits it takes. Then drag bars to make the distribution as flat as you can and watch H climb to 3.</p>
+    <h2>Keep in mind</h2>
+    <p>Entropy shows up all over ML: cross-entropy loss, decision trees choosing the split that most reduces entropy (information gain), language models measured in bits per character, and "maximum entropy" as the least-assuming choice of distribution. A good language model is a good compressor.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/entropy/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Entropy and Information&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Shannon, C. E. (1948). A mathematical theory of communication. <i>Bell System Technical Journal, 27</i>(3), 379–423.</li>
+        <li>Huffman, D. A. (1952). A method for the construction of minimum-redundancy codes. <i>Proceedings of the IRE, 40</i>(9), 1098–1101.</li>
+        <li>MacKay, D. J. C. (2003). <i>Information Theory, Inference, and Learning Algorithms</i>, Chapters 2 and 5. Cambridge University Press. https://www.inference.org.uk/mackay/itila/</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const LAB = 'ABCDEFGH'.split(''), COLS = ['#d0342c', '#e0560b', '#f59e0b', '#1f9d55', '#14b8a6', '#3b82f6', '#5b3fa8', '#d6336c'];
+  let W = [1, 1, 1, 1, 1, 1, 1, 1], drag = -1;
+  const P = () => { const s = W.reduce((a, b) => a + b, 0); return W.map(v => v / s); };
+  function huff(p) { let nodes = p.map((q, i) => ({ q, i })); while (nodes.length > 1) { nodes.sort((a, b) => a.q - b.q); const [a, b] = nodes.splice(0, 2); nodes.push({ q: a.q + b.q, l: a, r: b }); } return nodes[0]; }
+  function bars() { const p = P(), { g: c, w, h } = fitCanvas($('bars')); c.clearRect(0, 0, w, h); const l = 14, b = h - 40, t = 30, bw = (w - 2 * l) / 8;
+    p.forEach((q, i) => { const y = b - (b - t) * q / .7; c.fillStyle = COLS[i]; c.fillRect(l + i * bw + 4, y, bw - 8, b - y); c.fillStyle = '#333'; c.font = 'bold 14px Arial'; c.textAlign = 'center'; c.fillText(LAB[i], l + (i + .5) * bw, b + 16); c.font = '11px Arial'; c.fillText((q * 100).toFixed(0) + '%', l + (i + .5) * bw, y - 16); c.fillStyle = '#5b3fa8'; c.fillText(q > 0 ? (-Math.log2(q)).toFixed(1) + 'b' : '∞', l + (i + .5) * bw, y - 4); });
+    c.fillStyle = '#555'; c.font = '12px Arial'; c.textAlign = 'center'; c.fillText('bar label: probability, then surprise −log₂p in bits', w / 2, h - 6); c.font = 'bold 13px Arial'; c.fillText('The distribution', w / 2, 16); }
+  function tree() { const p = P(), root = huff(p), { g: c, w, h } = fitCanvas($('tree')); c.clearRect(0, 0, w, h); let depthMax = 0; const leaves = [];
+    (function walk(n, d) { if (n.l) { walk(n.l, d + 1); walk(n.r, d + 1); } else { leaves.push(n); depthMax = Math.max(depthMax, d); } })(root, 0);
+    let k = 0; const pos = new Map(); (function lay(n, d) { if (n.l) { lay(n.l, d + 1); lay(n.r, d + 1); pos.set(n, [(pos.get(n.l)[0] + pos.get(n.r)[0]) / 2, d]); } else { pos.set(n, [k++, d]); } })(root, 0);
+    const X = i => 20 + (w - 40) * (i + .5) / leaves.length, Y = d => 40 + (h - 80) * d / Math.max(1, depthMax);
+    (function edges(n, code) { if (!n.l) return; const [x, d] = pos.get(n); [[n.l, 'yes', '0'], [n.r, 'no', '1']].forEach(([ch, lab]) => { const [x2, d2] = pos.get(ch); c.strokeStyle = '#9b8fc0'; c.lineWidth = 2; c.beginPath(); c.moveTo(X(x), Y(d)); c.lineTo(X(x2), Y(d2)); c.stroke(); c.fillStyle = '#888'; c.font = '10px Arial'; c.textAlign = 'center'; c.fillText(lab, (X(x) + X(x2)) / 2 + (x2 < x ? -8 : 8), (Y(d) + Y(d2)) / 2); edges(ch); }); })(root);
+    pos.forEach(([x, d], n) => { if (n.l) { c.fillStyle = '#fff'; c.strokeStyle = '#5b3fa8'; c.lineWidth = 2; c.beginPath(); c.arc(X(x), Y(d), 7, 0, 7); c.fill(); c.stroke(); } else { c.fillStyle = COLS[n.i]; c.beginPath(); c.arc(X(x), Y(d), 13, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 13px Arial'; c.textAlign = 'center'; c.fillText(LAB[n.i], X(x), Y(d) + 5); c.fillStyle = '#555'; c.font = '11px Arial'; c.fillText(d + 'q', X(x), Y(d) + 28); } });
+    c.fillStyle = '#333'; c.font = 'bold 13px Arial'; c.textAlign = 'center'; c.fillText('Best yes/no question tree (Huffman)', w / 2, 16);
+    const Lavg = leaves.reduce((s, n) => s + p[n.i] * pos.get(n)[1], 0), H = p.reduce((s, q) => s - (q > 0 ? q * Math.log2(q) : 0), 0);
+    $('H').textContent = H.toFixed(3); $('L').textContent = Lavg.toFixed(3) + ' questions';
+    $('msg').textContent = H > 2.95 ? 'Maximum uncertainty: every outcome is equally likely.' : H < .6 ? 'Very predictable: you can usually guess right away.' : Math.abs(Lavg - H) < .005 ? 'Every probability is a power of ½, so the tree matches the entropy exactly.' : `The tree is within ${(Lavg - H).toFixed(2)} questions of the limit H.`; }
+  const all = () => { bars(); tree(); };
+  const PRE = { u: [1, 1, 1, 1, 1, 1, 1, 1], s: [10, 6, 4, 3, 2, 1.5, 1, .5], c: [95, 1, 1, .8, .7, .6, .5, .4], h: [32, 16, 8, 4, 2, 1, .5, .5] };
+  document.querySelectorAll('#pre button').forEach(bt => bt.addEventListener('click', () => { W = PRE[bt.dataset.p].slice(); all(); }));
+  const cv = $('bars'), at = e => { const r = cv.getBoundingClientRect(), i = Math.floor((e.clientX - r.left - 14) / ((r.width - 28) / 8)), b = r.height - 40, t = 30, q = Math.max(.001, Math.min(.7, (b - (e.clientY - r.top)) / (b - t) * .7)); return [i, q]; };
+  const setQ = (i, q) => { if (i < 0 || i > 7) return; const p = P(), rest = 1 - p[i]; W = p.map((v, k) => k === i ? q : rest > 0 ? v / rest * (1 - q) : (1 - q) / 7); all(); };
+  cv.addEventListener('pointerdown', e => { const [i, q] = at(e); drag = i; cv.setPointerCapture(e.pointerId); setQ(i, q); }); cv.addEventListener('pointermove', e => { if (drag < 0) return; setQ(drag, at(e)[1]); }); cv.addEventListener('pointerup', () => { drag = -1; });
+  addEventListener('resize', all); W = PRE.s.slice(); all();
+})();
+</script>
+<script>const EQ = [{"sym": "H", "c": "#5b3fa8", "name": "Entropy, H", "what": "The average uncertainty of a random variable, measured in bits. 0 means completely predictable."}, {"sym": "=", "c": "#f59e0b", "name": "equals", "what": "The average surprise over all outcomes."}, {"sym": "−Σ", "c": "#8b8b8b", "name": "Minus the sum over outcomes", "what": "Add up one term per possible outcome. The minus sign makes the answer positive, because logs of probabilities are negative."}, {"sym": "p(x)", "c": "#1f9d55", "name": "How often x happens, p(x)", "what": "Weights each outcome's surprise by how often you'd experience it."}, {"sym": "log₂&thinsp;p(x)", "c": "#e0560b", "name": "Log base 2 of p(x)", "what": "−log₂ p(x) is the surprise of x in bits: the number of yes/no questions an ideal code spends on it. Using natural log instead gives units called nats.", "real": "English text has roughly 1 to 1.5 bits of entropy per character, which is why it compresses well. Good language models get close to that.", "pic": "<svg viewBox='0 0 300 90'><text x='20' y='30' font-size='14'>p = 1/2 → 1 bit</text><text x='20' y='52' font-size='14'>p = 1/4 → 2 bits</text><text x='20' y='74' font-size='14'>p = 1/8 → 3 bits</text><path d='M180 20 L180 80 M180 20 L230 40 L280 60' stroke='#e0560b' stroke-width='3' fill='none'/></svg>"}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
