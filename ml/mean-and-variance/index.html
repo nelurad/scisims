@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mean and Variance of a Category · MLSims</title>
+<meta name="description" content="Every category of pictures forms a cloud of points. See its center (the mean), its spread (the variance), its radius, and how overlap makes two categories hard to tell apart.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; aspect-ratio: 1 / 1; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; cursor: grab; }
+  .readout { line-height: 1.5; }
+  .readout .cat { color: #d4661c; } .readout .dog { color: #2f6fd6; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .tbl th, .tbl td { padding: 3px 4px; text-align: right; } .tbl th:first-child, .tbl td:first-child { text-align: left; }
+  .tbl .cat { color: #d4661c; } .tbl .dog { color: #2f6fd6; }
+  .acc { font-size: 15px; margin-top: 6px; }
+  .acc b { font-size: 18px; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  #chart { height: 170px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <h1>Mean and Variance of a Category</h1>
+  <p class="intro">When a model turns every cat picture into a point, all the cats together make a cloud. The same goes for dogs. Two numbers describe a cloud well: where its center is, and how spread out it is.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="Two clouds of points, cats in orange and dogs in blue, each with a cross at its center and a circle showing its radius. The background is shaded by which center is closer."></canvas>
+      </div>
+      <p class="hint">Drag any point to move it and watch its cloud's center and radius change. Points with a red ring are closer to the other category's center.</p>
+      <div class="chartbox">
+        <h2>Looking along the line between the two centers</h2>
+        <canvas id="chart" role="img" aria-label="Histograms of the cats and dogs projected onto the line joining the two centers, showing how much they overlap"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>The clouds</h2>
+        <table class="tbl">
+          <tr><th></th><th class="cat">Cats</th><th class="dog">Dogs</th></tr>
+          <tr><td>Center</td><td id="mA"></td><td id="mB"></td></tr>
+          <tr><td>Variance ↔</td><td id="vxA"></td><td id="vxB"></td></tr>
+          <tr><td>Variance ↕</td><td id="vyA"></td><td id="vyB"></td></tr>
+          <tr><td>Radius</td><td id="rA"></td><td id="rB"></td></tr>
+        </table>
+        <div class="acc">Distance between centers: <b id="dc"></b></div>
+        <div class="acc">Sorted correctly by nearest center: <b id="acc"></b></div>
+      </div>
+      <div class="box">
+        <h2>Change the clouds</h2>
+        <label class="slider">Cat spread <b><span id="sAVal"></span></b><input type="range" id="sA" min="0.2" max="2.5" step="0.05" value="0.9"></label>
+        <label class="slider">Dog spread <b><span id="sBVal"></span></b><input type="range" id="sB" min="0.2" max="2.5" step="0.05" value="0.9"></label>
+        <label class="slider">Distance apart <b><span id="sepVal"></span></b><input type="range" id="sep" min="0" max="8" step="0.1" value="4"></label>
+        <label class="slider">Points per category <b><span id="nVal"></span></b><input type="range" id="n" min="5" max="150" step="5" value="40"></label>
+        <div class="btnrow">
+          <button class="bigyellow sm" id="resample" type="button">Draw new samples</button>
+          <button class="bigyellow sm" id="outlier" type="button">Add a weird cat</button>
+        </div>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="showR" checked> Radius circles</label>
+        <label class="opt"><input type="checkbox" id="showBG" checked> Nearest-center regions</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>The mean is the center.</b> Average all the cats' first numbers, then all their second numbers. That pair is the cloud's center, shown as a cross. It is the single point that best stands in for "a typical cat".</li>
+      <li><b>The variance is the spread.</b> For each point, measure how far it is from the center along one direction, square it, and average. A big variance means the cats are spread out in that direction. There is one variance per direction: ↔ for left–right and ↕ for up–down.</li>
+      <li><b>The radius sums it up.</b> Add the variances of all directions and take the square root. This is the typical distance from a point to its center: √(variance left–right + variance up–down). It is the circle around each cloud, and it is one number for how big a category is.</li>
+      <li><b>Overlap makes categories hard to tell apart.</b> A simple way to sort a new point is to give it the label of the nearest center. That works well when the centers are far apart compared with the radii, and badly when the clouds overlap. The shaded regions show where each label wins.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Set the distance apart to about 3 and raise both spreads until the clouds overlap. Watch the sorting score drop. Then press "Add a weird cat" a few times. One far-off cat drags the center toward it and makes the radius much bigger, even though most cats didn't move. Finally, set the points per category to 5 and press "Draw new samples" several times. With few points, the center and radius jump around from sample to sample.</p>
+    <h2>Keep in mind</h2>
+    <p>Real model representations have hundreds of directions, not two. The same formulas work in any number of directions, and the radius just adds up the variance along all of them. Real categories are also rarely perfect round clouds; they can be stretched or curved.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/mean-and-variance/&quot; width=&quot;100%&quot; height=&quot;1500&quot; style=&quot;border:0&quot; title=&quot;Mean and Variance of a Category&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Deisenroth, M. P., Faisal, A. A., &amp; Ong, C. S. (2020). <i>Mathematics for Machine Learning</i>, Section 6.4: Summary statistics. Cambridge University Press. https://mml-book.github.io</li>
+        <li>Sorscher, B., Ganguli, S., &amp; Sompolinsky, H. (2022). Neural representational geometry underlies few-shot concept learning. <i>PNAS, 119</i>(43), e2200800119.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const COL = ['#d4661c', '#2f6fd6'], R = 6;
+  let pts = [[], []], seed = 1, drag = null, view;
+  const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const gauss = () => { const u = rng() || 1e-9, v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  // each point stores a standard-normal "shape" so sliders stretch the same sample instead of redrawing it
+  let base = [[], []];
+  function resample() { seed = 1 + Math.floor(Math.random() * 1e6); base = [0, 1].map(() => Array.from({ length: 150 }, () => [gauss(), gauss()])); build(); }
+  function build() {
+    const sep = +$('sep').value, n = +$('n').value, s = [+$('sA').value, +$('sB').value];
+    pts = [0, 1].map(k => base[k].slice(0, n).map(([u, v]) => ({ x: (k ? 1 : -1) * sep / 2 + u * s[k], y: (k ? -0.6 : 0.6) + v * s[k] })));
+    extra.forEach(p => pts[0].push({ ...p }));
+  }
+  let extra = [];
+  function stats(P) {
+    const n = P.length, mx = P.reduce((a, p) => a + p.x, 0) / n, my = P.reduce((a, p) => a + p.y, 0) / n;
+    const vx = P.reduce((a, p) => a + (p.x - mx) ** 2, 0) / n, vy = P.reduce((a, p) => a + (p.y - my) ** 2, 0) / n;
+    return { mx, my, vx, vy, r: Math.sqrt(vx + vy) };
+  }
+  const cv = $('cv');
+  const S = (x, y) => [view.cx + x * view.s, view.cy - y * view.s], Wd = (px, py) => [(px - view.cx) / view.s, (view.cy - py) / view.s];
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv); view = { s: Math.min(w, h) / (2 * R), cx: w / 2, cy: h / 2 };
+    c.clearRect(0, 0, w, h);
+    const st = [stats(pts[0]), stats(pts[1])];
+    if ($('showBG').checked) {
+      const step = 8;
+      for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) {
+        const [wx, wy] = Wd(x + step / 2, y + step / 2), d0 = (wx - st[0].mx) ** 2 + (wy - st[0].my) ** 2, d1 = (wx - st[1].mx) ** 2 + (wy - st[1].my) ** 2;
+        c.fillStyle = d0 < d1 ? 'rgba(212,102,28,.07)' : 'rgba(47,111,214,.07)'; c.fillRect(x, y, step, step);
+      }
+    }
+    c.strokeStyle = '#ece6f7'; c.lineWidth = 1;
+    for (let i = -R; i <= R; i++) { let [a, b] = S(i, -R), [d, e] = S(i, R); c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); [a, b] = S(-R, i); [d, e] = S(R, i); c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); }
+    // line between centers
+    const [ax, ay] = S(st[0].mx, st[0].my), [bx, by] = S(st[1].mx, st[1].my);
+    c.setLineDash([6, 6]); c.strokeStyle = '#7a6aa8'; c.lineWidth = 2; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.setLineDash([]);
+    if ($('showR').checked) st.forEach((s, k) => { const [x, y] = S(s.mx, s.my); c.strokeStyle = COL[k]; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, s.r * view.s, 0, 7); c.stroke(); c.fillStyle = COL[k]; c.font = 'bold 13px Arial'; c.textAlign = 'center'; c.fillText('radius ' + s.r.toFixed(2), x, y - s.r * view.s - 6); });
+    pts.forEach((P, k) => P.forEach(p => {
+      const [x, y] = S(p.x, p.y), d0 = (p.x - st[0].mx) ** 2 + (p.y - st[0].my) ** 2, d1 = (p.x - st[1].mx) ** 2 + (p.y - st[1].my) ** 2, wrong = k === 0 ? d1 < d0 : d0 < d1;
+      c.fillStyle = COL[k]; c.globalAlpha = .85; c.beginPath(); c.arc(x, y, 5.5, 0, 7); c.fill(); c.globalAlpha = 1;
+      if (wrong) { c.strokeStyle = '#d0021b'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 9, 0, 7); c.stroke(); }
+    }));
+    st.forEach((s, k) => { const [x, y] = S(s.mx, s.my); c.strokeStyle = '#fff'; c.lineWidth = 7; c.beginPath(); c.moveTo(x - 11, y - 11); c.lineTo(x + 11, y + 11); c.moveTo(x + 11, y - 11); c.lineTo(x - 11, y + 11); c.stroke(); c.strokeStyle = COL[k]; c.lineWidth = 4; c.stroke(); c.fillStyle = '#222'; c.font = 'bold 14px Arial'; c.textAlign = 'left'; c.fillText(k ? 'dog center' : 'cat center', x + 14, y + 18); });
+    return st;
+  }
+  function drawChart(st) {
+    const { g: c, w, h } = fitCanvas($('chart')); c.clearRect(0, 0, w, h);
+    const ux0 = st[1].mx - st[0].mx, uy0 = st[1].my - st[0].my, L = Math.hypot(ux0, uy0) || 1, ux = ux0 / L, uy = uy0 / L;
+    const proj = pts.map(P => P.map(p => (p.x - st[0].mx) * ux + (p.y - st[0].my) * uy));
+    const lo = -6, hi = L + 6, bins = 40, bw = (hi - lo) / bins, H = [new Array(bins).fill(0), new Array(bins).fill(0)];
+    proj.forEach((A, k) => A.forEach(v => { const i = Math.floor((v - lo) / bw); if (i >= 0 && i < bins) H[k][i]++; }));
+    const mx = Math.max(3, ...H[0], ...H[1]), l = 10, r = w - 10, b = h - 22, t = 8, X = v => l + (r - l) * (v - lo) / (hi - lo);
+    c.strokeStyle = '#999'; c.lineWidth = 1; c.beginPath(); c.moveTo(l, b); c.lineTo(r, b); c.stroke();
+    H.forEach((hh, k) => { c.fillStyle = k ? 'rgba(47,111,214,.45)' : 'rgba(212,102,28,.45)'; hh.forEach((n, i) => { const y = b - (b - t) * n / mx; c.fillRect(X(lo + i * bw) + 1, y, (r - l) / bins - 2, b - y); }); });
+    c.strokeStyle = '#7a6aa8'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(X(L / 2), t); c.lineTo(X(L / 2), b); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'center'; c.fillText('cat center', X(0), h - 6); c.fillText('dog center', X(L), h - 6); c.fillText('halfway', X(L / 2), t + 10);
+  }
+  function ui(st) {
+    const f = v => v.toFixed(2);
+    [['A', 0], ['B', 1]].forEach(([s, k]) => { $('m' + s).textContent = `(${st[k].mx.toFixed(1)}, ${st[k].my.toFixed(1)})`; $('vx' + s).textContent = f(st[k].vx); $('vy' + s).textContent = f(st[k].vy); $('r' + s).textContent = f(st[k].r); });
+    $('dc').textContent = f(Math.hypot(st[1].mx - st[0].mx, st[1].my - st[0].my));
+    let ok = 0, tot = 0; pts.forEach((P, k) => P.forEach(p => { const d0 = (p.x - st[0].mx) ** 2 + (p.y - st[0].my) ** 2, d1 = (p.x - st[1].mx) ** 2 + (p.y - st[1].my) ** 2; tot++; if ((k === 0) === (d0 <= d1)) ok++; }));
+    $('acc').textContent = `${ok} of ${tot} (${Math.round(100 * ok / tot)}%)`;
+  }
+  function render() { const st = draw(); drawChart(st); ui(st); }
+  function nearest(e) {
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; let best = null, bd = 16;
+    pts.forEach((P, k) => P.forEach((p, i) => { const [x, y] = S(p.x, p.y), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = [k, i]; } })); return best;
+  }
+  cv.addEventListener('pointerdown', e => { drag = nearest(e); if (drag) cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!drag) return; const r = cv.getBoundingClientRect(); const [x, y] = Wd(e.clientX - r.left, e.clientY - r.top); const p = pts[drag[0]][drag[1]]; p.x = Math.max(-R, Math.min(R, x)); p.y = Math.max(-R, Math.min(R, y)); render(); });
+  cv.addEventListener('pointerup', () => { drag = null; });
+  const bind = (id, fmt) => { const el = $(id), upd = () => { $(id + 'Val').textContent = fmt(+el.value); }; el.addEventListener('input', () => { upd(); build(); render(); }); upd(); };
+  bind('sA', v => v.toFixed(2)); bind('sB', v => v.toFixed(2)); bind('sep', v => v.toFixed(1)); bind('n', v => v);
+  $('resample').addEventListener('click', () => { extra = []; resample(); render(); });
+  $('outlier').addEventListener('click', () => { extra.push({ x: -5.5 + Math.random() * 1.5, y: 3.8 + Math.random() * 1.7 }); build(); render(); });
+  ['showR', 'showBG'].forEach(id => $(id).addEventListener('change', render));
+  addEventListener('resize', render);
+  resample(); render();
+})();
+</script>
+</body>
+</html>
