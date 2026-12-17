@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viscosity · PhysSims</title>
+<meta name="description" content="Race steel balls through water, oil, glycerin, and honey, warm them up, and slide fluid layers past each other to see what makes a liquid thick.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #dbe8ff; }
+  .stage { background: #f2f7ff; border-color: #9ab; }
+  .info, .embed-box { border-color: #9ab; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #9ab; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .tubes { aspect-ratio: 3 / 2; }
+  #sh { width: 100%; height: 100%; }
+  .shear { position: relative; aspect-ratio: 5 / 2; background: #f2f7ff; border: 1px solid #9ab; }
+  .shear canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .tbl td { padding: 3px 4px; border-bottom: 1px solid #ddd8b0; }
+  .tbl td:last-child { text-align: right; font-weight: bold; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid #555; vertical-align: -1px; margin-right: 5px; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All PhysSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">VISCOSITY!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">VISCOSITY!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">THICK LIQUIDS DRAG ON THEMSELVES!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">THICK LIQUIDS DRAG ON THEMSELVES!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...viscosity is friction between layers of a liquid sliding past each other.</p>
+    <div class="eq" id="eq" style="font-size:clamp(56px, 8vw, 116px)" role="group" aria-label="Newton&#x27;s law of viscosity. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Viscosity</h1>
+  <p class="intro">Drop a marble in water and it's at the bottom in a blink. Drop it in honey and it sinks in slow motion. That thickness, how much a liquid resists flowing, is called viscosity.</p>
+  <div class="sim">
+    <div>
+      <div class="stage tubes" id="T"><canvas id="cv" role="img" aria-label="Four tall tubes of water, olive oil, glycerin, and honey, each with a steel ball sinking through it"></canvas></div>
+      <div class="controls">
+        <div class="btnrow" style="margin:0"><button class="bigyellow" id="drop" type="button">Drop the balls!</button></div>
+        <div class="right-ctrl"><label class="opt"><input type="checkbox" id="ff"> Fast-forward ×20 <small>(times shown are still real)</small></label></div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Temperature</h2>
+        <label class="slider">All four liquids <b><span id="tempVal"></span></b><input type="range" id="temp" min="0" max="60" step="1" value="20"></label>
+      </div>
+      <div class="box">
+        <h2>Ball</h2>
+        <label class="slider">Steel ball radius <b><span id="rVal"></span></b><input type="range" id="r" min="1" max="8" step="0.5" value="4"></label>
+      </div>
+      <div class="box">
+        <h2>Viscosity η</h2>
+        <table class="tbl" id="tbl"></table>
+        <p class="hint">Pa·s, pascal-seconds. Water is 1,000× thinner than glycerin.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">Inside the liquid: layers sliding past each other</h2>
+  <p class="hint" style="margin:0 0 8px">A thin layer of liquid sits between two plates. The bottom plate is fixed and you slide the top one. The liquid touching each plate moves with it, and each layer drags on the ones next to it. The green dye line shows the layers.</p>
+  <div class="sim">
+    <div>
+      <div class="shear"><canvas id="sh" role="img" aria-label="Liquid between a fixed bottom plate and a moving top plate, with tracer dots and a dye line that tilts as the layers slide"></canvas></div>
+      <div class="btnrow"><button class="bigyellow sm" id="dye" type="button">New dye line</button></div>
+    </div>
+    <div class="side">
+      <div class="box seg" id="fl" role="radiogroup" aria-label="Liquid"></div>
+      <div class="box">
+        <label class="slider">Top plate speed v <b><span id="vVal"></span></b><input type="range" id="v" min="0" max="10" step="0.5" value="4"></label>
+        <label class="slider">Gap d <b><span id="dVal"></span></b><input type="range" id="d" min="1" max="10" step="0.5" value="5"></label>
+      </div>
+      <div class="box rd">
+        Force to keep the plate (10 cm × 10 cm) moving:<br><b id="Fout"></b><br><span id="Fcmp"></span>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>A liquid flows in layers.</b> When liquid moves past a surface, the layer touching it sticks, and each layer above slides a bit faster than the one below. Viscosity is the friction between these layers.</li>
+      <li><b>Thick liquids have molecules that cling and tangle.</b> Water molecules are small and slide past each other easily. Honey is mostly sugar, which forms many sticky hydrogen bonds. Glycerin does too. That makes their layers drag hard on each other.</li>
+      <li><b>A sinking ball has to shove those layers aside.</b> It speeds up until the drag equals its weight (minus buoyancy). Then it falls at a steady <i>terminal speed</i>. In thick liquids that speed is tiny, and for a small ball it's proportional to r² ÷ η: double the radius, four times as fast.</li>
+      <li><b>Heat makes liquids thinner.</b> Warmer molecules jiggle harder and break their grip on each other more easily. Honey is about ten times runnier at 40 °C than at 20 °C, which is why you warm it up to pour it.</li>
+      <li><b>In the bottom sim, F = η A v ÷ d.</b> Slide faster, or squeeze the liquid into a thinner gap, and the layers have to shear faster, so it takes more force.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Honey at room temperature is slow: a 4 mm ball takes about 4 minutes, so tick fast-forward. Drop the balls at 20 °C, then warm everything to 50 °C and drop again. Which liquid changed the most? Make the ball smaller: the honey ball almost stops, but the water ball barely changes. In the bottom sim, halve the gap and watch the force double.</p>
+    <h2>Keep in mind</h2>
+    <p>The viscosity values are typical numbers; real honey varies a lot with water content. In water the ball is going so fast that swirls (turbulence) cause most of the drag, and viscosity hardly matters, which the sim includes. Ketchup, paint, and cornstarch goo are "non-Newtonian": their viscosity changes when you stir or hit them, so F = ηAv/d doesn't hold for them.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/physics/viscosity/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Viscosity&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Ling, S. J., Sanny, J., &amp; Moebs, W. (2016). <i>University Physics, Volume 1</i>, Section 14.7: Viscosity and turbulence. OpenStax. https://openstax.org/books/university-physics-volume-1/pages/14-7-viscosity-and-turbulence</li>
+        <li>Segur, J. B., &amp; Oberstar, H. E. (1951). Viscosity of glycerol and its aqueous solutions. <i>Industrial &amp; Engineering Chemistry, 43</i>(9), 2117–2120.</li>
+        <li>Yanniotis, S., Skaltsi, S., &amp; Karaburnioti, S. (2006). Effect of moisture content on the viscosity of honey at different temperatures. <i>Journal of Food Engineering, 72</i>(4), 372–377.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  // eta at 20 C (Pa·s), and the factor it drops by per 20 C of warming
+  const FL = [
+    { name: 'Water', eta: 0.001, drop: 1.5, rho: 1000, col: 'rgba(120,190,240,.45)', solid: '#78bef0' },
+    { name: 'Olive oil', eta: 0.084, drop: 2.3, rho: 910, col: 'rgba(196,170,40,.55)', solid: '#c4aa28' },
+    { name: 'Glycerin', eta: 1.41, drop: 5, rho: 1260, col: 'rgba(205,225,235,.7)', solid: '#cde1eb' },
+    { name: 'Honey', eta: 10, drop: 10, rho: 1420, col: 'rgba(225,150,25,.8)', solid: '#e19619' },
+  ];
+  const RHO_B = 7800, Gr = 9.8, LEN = 0.5, cv = $('cv'), W = 600, H = 400;
+  let T = 20, rad = 0.004, balls = FL.map(() => ({ y: 0, v: 0, t: 0, done: false, trail: [] })), running = false;
+  const eta = (f, temp = T) => f.eta * Math.pow(f.drop, -(temp - 20) / 20);
+  const fmtEta = e => e >= 1 ? e.toFixed(1) : e >= 0.01 ? e.toFixed(3) : e.toFixed(4);
+  function table() { $('tbl').innerHTML = FL.map(f => `<tr><td><i class="dot" style="background:${f.solid}"></i>${f.name}</td><td>${fmtEta(eta(f))}</td></tr>`).join(''); }
+  function step(dt) {
+    if (!running) return;
+    const m = RHO_B * 4 / 3 * Math.PI * rad ** 3, A = Math.PI * rad * rad;
+    FL.forEach((f, i) => {
+      const b = balls[i]; if (b.done) return;
+      const gEff = Gr * (1 - f.rho / RHO_B), k = 6 * Math.PI * eta(f) * rad / m, c2 = .5 * .47 * f.rho * A / m;
+      const n = Math.ceil(dt / 0.002), h = dt / n;
+      for (let j = 0; j < n; j++) { b.v = (b.v + h * (gEff - c2 * b.v * b.v)) / (1 + h * k); b.y += b.v * h; }
+      b.t += dt;
+      if (b.y >= LEN) { b.y = LEN; b.done = true; }
+    });
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
+    c.clearRect(0, 0, w, h); c.save(); c.translate(ox, oy); c.scale(s, s);
+    const top = 70, bot = 340, tw = 90, gap = (W - 4 * tw) / 5, pr = Math.max(4, rad * 1700);
+    FL.forEach((f, i) => {
+      const x = gap + i * (tw + gap), b = balls[i];
+      c.fillStyle = f.col; c.fillRect(x, top, tw, bot - top);
+      c.strokeStyle = '#556'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, top - 14); c.lineTo(x, bot); c.lineTo(x + tw, bot); c.lineTo(x + tw, top - 14); c.stroke();
+      c.fillStyle = '#111'; c.font = 'bold 16px Arial'; c.textAlign = 'center'; c.fillText(f.name, x + tw / 2, top - 24);
+      const by = top + pr + (bot - top - 2 * pr) * b.y / LEN;
+      const grd = c.createRadialGradient(x + tw / 2 - pr * .35, by - pr * .35, pr * .1, x + tw / 2, by, pr);
+      grd.addColorStop(0, '#fff'); grd.addColorStop(.5, '#a3acb9'); grd.addColorStop(1, '#4b5563');
+      c.fillStyle = grd; c.beginPath(); c.arc(x + tw / 2, by, pr, 0, 7); c.fill();
+      c.font = '14px Arial'; c.fillStyle = '#111';
+      const tt = b.t < 10 ? b.t.toFixed(2) : b.t.toFixed(1);
+      c.fillText(b.done ? '✓ ' + tt + ' s' : running ? tt + ' s' : '', x + tw / 2, bot + 22);
+      c.fillStyle = '#444'; c.font = '13px Arial';
+      if (running || b.done) c.fillText((b.v * 100 < 1 ? (b.v * 1000).toFixed(1) + ' mm/s' : (b.v * 100).toFixed(1) + ' cm/s'), x + tw / 2, bot + 40);
+    });
+    c.fillStyle = '#333'; c.font = '13px Arial'; c.textAlign = 'left'; c.fillText('tubes are 50 cm tall', 10, 22);
+    c.restore();
+  }
+  // ---- shear panel ----
+  const sh = $('sh'), SW = 600, SH = 240;
+  let fi = 3, pv = 4, pd = 5, plateX = 0, dots = [], dye = [];
+  const gapPx = () => 30 + pd * 17;
+  function seed() {
+    dots = []; for (let i = 0; i < 140; i++) dots.push({ x: Math.random() * SW, f: (i % 14 + .5) / 14 });
+    newDye();
+  }
+  function newDye() { dye = []; for (let i = 0; i <= 20; i++) dye.push({ x: 180, f: i / 20 }); }
+  $('fl').innerHTML = FL.map((f, i) => `<button type="button" data-i="${i}" class="${i === fi ? 'on' : ''}">${f.name}</button>`).join('');
+  $('fl').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { fi = +b.dataset.i; $('fl').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); force(); newDye(); }));
+  function force() {
+    const F = eta(FL[fi]) * 0.01 * (pv / 100) / (pd / 1000), g = F / 9.8 * 1000;
+    $('Fout').textContent = F >= 0.1 ? F.toFixed(2) + ' N' : F >= 0.001 ? (F * 1000).toFixed(1) + ' mN' : (F * 1e6).toFixed(1) + ' µN';
+    $('Fcmp').textContent = 'About the weight of ' + (g >= 1000 ? (g / 1000).toFixed(1) + ' kg' : g >= 1 ? g.toFixed(g < 10 ? 1 : 0) + ' g' : g >= .01 ? g.toFixed(2) + ' g' : (g * 1000).toFixed(1) + ' mg') + (g < .05 ? ' (a few grains of sand)' : g < 3 ? ' (a paperclip or so)' : g < 300 ? '' : ' (a bag of sugar or more)') + '.';
+  }
+  function shStep(dt) {
+    const sp = pv * 14; // px per s per (cm/s)
+    plateX += sp * dt;
+    dots.forEach(d => { d.x = (d.x + sp * d.f * dt) % SW; });
+    dye.forEach(d => { d.x += sp * d.f * dt; });
+    if (dye[dye.length - 1].x > SW + 60) newDye();
+  }
+  function shDraw() {
+    const { g: c, w, h } = fitCanvas(sh), s = Math.min(w / SW, h / SH), ox = (w - SW * s) / 2, oy = (h - SH * s) / 2;
+    c.clearRect(0, 0, w, h); c.save(); c.translate(ox, oy); c.scale(s, s);
+    const yb = 205, gp = gapPx(), yt = yb - gp, f = FL[fi];
+    c.fillStyle = f.col; c.fillRect(0, yt, SW, gp);
+    c.fillStyle = '#6b7280'; c.fillRect(0, yb, SW, 16);
+    c.fillStyle = '#1f2937'; c.font = '13px Arial'; c.textAlign = 'left'; c.fillText('fixed plate', 8, yb + 30);
+    c.fillStyle = '#2563eb'; c.fillRect(0, yt - 16, SW, 16);
+    c.fillStyle = 'rgba(255,255,255,.7)'; for (let X = -(plateX % 40); X < SW; X += 40) c.fillRect(X, yt - 12, 14, 8);
+    c.fillStyle = '#1e3a8a'; c.fillText('moving plate', 8, yt - 22);
+    dots.forEach(d => { c.fillStyle = 'rgba(30,41,59,.55)'; c.beginPath(); c.arc(d.x, yb - d.f * gp, 2.5, 0, 7); c.fill(); });
+    c.strokeStyle = '#16a34a'; c.lineWidth = 4; c.beginPath(); dye.forEach((d, i) => { const y = yb - d.f * gp; i ? c.lineTo(d.x, y) : c.moveTo(d.x, y); }); c.stroke();
+    // velocity profile arrows
+    const ax = 470; c.strokeStyle = c.fillStyle = '#b91c1c'; c.lineWidth = 2;
+    for (let i = 1; i <= 4; i++) { const fr = i / 4, y = yb - fr * gp, L = fr * Math.min(110, pv * 11); if (L > 3) { c.beginPath(); c.moveTo(ax, y); c.lineTo(ax + L, y); c.stroke(); c.beginPath(); c.moveTo(ax + L + 6, y); c.lineTo(ax + L - 2, y - 5); c.lineTo(ax + L - 2, y + 5); c.fill(); } }
+    c.beginPath(); c.moveTo(ax, yb); c.lineTo(ax, yt); c.stroke();
+    c.font = '13px Arial'; c.textAlign = 'center'; c.fillText('layer speeds', ax + 40, yb + 30);
+    c.restore();
+  }
+  slider('temp', v => v + ' °C', v => { T = v; table(); force(); });
+  slider('r', v => v + ' mm', v => { rad = v / 1000; });
+  slider('v', v => v + ' cm/s', v => { pv = v; force(); });
+  slider('d', v => v + ' mm', v => { pd = v; force(); });
+  $('drop').addEventListener('click', () => { balls = FL.map(() => ({ y: 0, v: 0, t: 0, done: false })); running = true; });
+  $('dye').addEventListener('click', newDye);
+  seed();
+  window.__demo = () => { balls = FL.map(() => ({ y: 0, v: 0, t: 0, done: false })); running = true; for (let i = 0; i < 60 * 3.5; i++) step(1 / 60); running = false; };
+  let last = performance.now();
+  function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt * ($('ff').checked ? 20 : 1)); shStep(dt); draw(); shDraw(); requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>const EQ = [{"sym": "F", "c": "#e5484d", "name": "Force, F", "u": "newtons (N)", "what": "How hard you have to push to keep the top plate sliding over the liquid at a steady speed.", "real": "Stirring honey takes real effort; stirring water takes almost none."}, {"sym": "=", "c": "#f59e0b", "name": "equals", "what": "The force is set by how thick the liquid is, how big the plate is, and how fast the layers have to slide past each other."}, {"sym": "η", "c": "#22a06b", "name": "Viscosity, η (eta)", "u": "pascal-seconds (Pa·s)", "what": "How strongly the liquid's layers drag on each other: its thickness. It's a property of the liquid, and it drops a lot when the liquid warms up.", "real": "Water 0.001, olive oil 0.08, honey about 10 Pa·s. Glass is a liquid-like solid with η far beyond 10¹⁵.", "pic": "<svg viewBox='0 0 300 80'><rect x='20' y='10' width='40' height='60' fill='#78bef0'/><rect x='130' y='10' width='40' height='60' fill='#c4aa28'/><rect x='240' y='10' width='40' height='60' fill='#e19619'/><circle cx='40' cy='62' r='7' fill='#555'/><circle cx='150' cy='40' r='7' fill='#555'/><circle cx='260' cy='18' r='7' fill='#555'/><text x='40' y='80' font-size='12' text-anchor='middle' fill='#555'>water</text><text x='150' y='80' font-size='12' text-anchor='middle' fill='#555'>oil</text><text x='260' y='80' font-size='12' text-anchor='middle' fill='#555'>honey</text></svg>"}, {"sym": "A", "c": "#8b5cf6", "name": "Area, A", "u": "square metres (m²)", "what": "How much plate touches the liquid. Twice the area means twice as many layers of liquid to drag, so twice the force."}, {"sym": "v&thinsp;/&thinsp;d", "c": "#3b82f6", "name": "How fast the layers shear, v ÷ d", "u": "per second", "what": "v is the plate's speed and d is the thickness of the liquid. Their ratio says how quickly each layer slides past its neighbor. Fast plate or thin gap: big shear, big force.", "real": "Engine oil only a fraction of a millimetre thick keeps metal parts from touching, but the thin gap makes shear huge, which is why oil viscosity grades matter.", "pic": "<svg viewBox='0 0 300 90'><rect x='10' y='8' width='280' height='8' fill='#2563eb'/><rect x='10' y='76' width='280' height='8' fill='#6b7280'/><path d='M60 76 L180 16' stroke='#16a34a' stroke-width='4'/><path d='M60 46 L120 46' stroke='#b91c1c' stroke-width='2'/><path d='M60 30 L150 30' stroke='#b91c1c' stroke-width='2'/><text x='200' y='50' font-size='13' fill='#555'>top layers</text><text x='200' y='66' font-size='13' fill='#555'>move fastest</text></svg>"}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
