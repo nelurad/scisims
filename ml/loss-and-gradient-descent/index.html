@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loss and Gradient Descent · MLSims</title>
+<meta name="description" content="Fit a line to points by walking downhill on the loss. See what a loss function is, what gradient descent does, and what happens when the learning rate is too small or too big.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .duo { grid-template-columns: 1fr; } }
+  .panel { background: #fbf9ff; border: 1px solid #b3a3dc; position: relative; aspect-ratio: 1 / 1; }
+  .panel canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .panel .cap { position: absolute; left: 8px; top: 6px; font-size: 14px; font-weight: bold; color: #333; pointer-events: none; background: rgba(255,255,255,.8); padding: 1px 5px; border-radius: 4px; }
+  .panel.wide { aspect-ratio: 2 / 1; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  #chart { height: 150px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <h1>Loss and Gradient Descent</h1>
+  <p class="intro">Training a model means adjusting its numbers until it makes fewer mistakes. Here the model is a straight line with two numbers: its slope <i>w</i> and its height <i>b</i>. The loss scores how wrong the line is. Gradient descent keeps taking small steps downhill on the loss until it reaches the bottom.</p>
+  <div class="sim">
+    <div>
+      <div class="duo">
+        <div class="panel"><canvas id="fit" role="img" aria-label="Data points with the current line and the errors drawn as vertical segments"></canvas><span class="cap">The data and the line</span></div>
+        <div class="panel"><canvas id="land" role="img" aria-label="The loss landscape over slope and height. Darker is lower loss. A ball marks the current line and its path shows the steps taken."></canvas><span class="cap">The loss landscape</span></div>
+      </div>
+      <p class="hint">Drag the data points. Click anywhere on the landscape to start the ball from there.</p>
+      <div class="controls">
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Run"></button>
+          <button class="rbtn step" id="step" type="button" aria-label="Take one step"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 4 L15 12 L5 20 Z" fill="#123"/><rect x="16" y="4" width="3.5" height="16" fill="#123"/></svg></button>
+        </div>
+        <div class="right-ctrl">
+          <button class="rbtn reset" id="restart" type="button" aria-label="Start over">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="chartbox">
+        <h2>Loss after each step</h2>
+        <canvas id="chart" role="img" aria-label="Line chart of the loss after each step"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box rd">
+        <h2>Right now</h2>
+        Slope <i>w</i>: <b id="w"></b><br>
+        Height <i>b</i>: <b id="b"></b><br>
+        Loss (mean squared error): <b id="loss"></b><br>
+        Steps taken: <b id="steps"></b>
+        <div class="msg" id="msg"></div>
+      </div>
+      <div class="box">
+        <h2>Learning rate</h2>
+        <label class="slider">Step size <b><span id="lrVal"></span></b><input type="range" id="lr" min="0" max="100" step="1" value="45"></label>
+        <div class="btnrow">
+          <button class="bigyellow sm" data-lr="0.005" type="button">Tiny</button>
+          <button class="bigyellow sm" data-lr="0.08" type="button">Good</button>
+          <button class="bigyellow sm" data-lr="0.5" type="button">Too big</button>
+        </div>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="showRes" checked> Errors on the data</label>
+        <label class="opt"><input type="checkbox" id="showGrad" checked> Downhill arrow</label>
+        <button class="bigyellow sm" id="newData" type="button" style="margin-top:6px">New data</button>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">When the landscape is bumpy</h2>
+  <p class="intro">A straight line has a bowl-shaped loss with one bottom. Bigger models have bumpy landscapes with many valleys. Gradient descent only looks at the slope right under its feet, so where it ends up depends on where it starts.</p>
+  <div class="sim">
+    <div>
+      <div class="panel wide"><canvas id="bumpy" role="img" aria-label="A bumpy loss curve with a ball rolling down into a valley"></canvas><span class="cap">Click anywhere to drop the ball there</span></div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Roll the ball</h2>
+        <label class="slider">Step size <b><span id="lr2Val"></span></b><input type="range" id="lr2" min="0.02" max="1.5" step="0.02" value="0.3"></label>
+        <div class="btnrow"><button class="bigyellow sm" id="roll" type="button">Roll</button><button class="bigyellow sm" id="drop" type="button">Random start</button></div>
+      </div>
+      <div class="box rd"><h2>Where it stopped</h2><span id="where">Drop the ball and press Roll.</span></div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>The loss is a score for wrongness.</b> For each data point, take the gap between the point and the line (the red segments), square it, and average. That's the mean squared error. A perfect line would score 0.</li>
+      <li><b>Every line is a spot on the landscape.</b> Each pair of numbers (<i>w</i>, <i>b</i>) is one possible line, and its loss is the height of the landscape there. Darker means lower loss. The best line sits at the bottom of the bowl.</li>
+      <li><b>The gradient points uphill.</b> At any spot, the gradient says which way the loss rises fastest and how steeply. Gradient descent steps the opposite way: new numbers = old numbers − learning rate × gradient. Then it repeats.</li>
+      <li><b>The learning rate is the step size.</b> Too small, and training crawls. Too big, and each step overshoots the bottom, lands higher up the other side, and can bounce farther and farther out until the loss blows up.</li>
+      <li><b>Bumpy landscapes have traps.</b> In the second panel, a ball can settle in a shallow valley (a local minimum) even though a deeper one exists. A bigger step size can sometimes hop over small bumps, but it can also bounce around and never settle.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Press "Good" and then Run, and watch the ball curve toward the bottom while the line swings into place. Start over with "Tiny" and count how many steps it takes. Then try "Too big". Drag one data point far away and run again: the best line moves, because one far point adds a big squared error. In the bumpy panel, drop the ball in several places and see which valley it ends up in each time.</p>
+    <h2>Keep in mind</h2>
+    <p>Real models have millions of numbers, so their landscapes can't be drawn, but the steps work the same way. Real training also usually computes the gradient on a small random batch of data at a time, which makes the path wobble. That wobble can help escape shallow valleys.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/loss-and-gradient-descent/&quot; width=&quot;100%&quot; height=&quot;1800&quot; style=&quot;border:0&quot; title=&quot;Loss and Gradient Descent&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Goodfellow, I., Bengio, Y., &amp; Courville, A. (2016). <i>Deep Learning</i>, Section 4.3: Gradient-based optimization. MIT Press. https://www.deeplearningbook.org</li>
+        <li>Deisenroth, M. P., Faisal, A. A., &amp; Ong, C. S. (2020). <i>Mathematics for Machine Learning</i>, Chapter 7: Continuous optimization. Cambridge University Press. https://mml-book.github.io</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  // ---------- line fitting ----------
+  const XR = 3, YR = 6, WR = 3, BR = 5;
+  let pts = [], w = -2.2, b = 3.5, start = [-2.2, 3.5], path = [], losses = [], playing = false, steps = 0, blown = false, landImg = null, landKey = '';
+  function newData() { const tw = 0.6 + Math.random() * 1.2, tb = -1 + Math.random() * 2; pts = Array.from({ length: 12 }, (_, i) => { const x = -2.6 + 5.2 * i / 11 + (Math.random() - .5) * .3; return { x, y: tw * x + tb + (Math.random() - .5) * 2.2 }; }); landKey = ''; }
+  const lossAt = (W, B) => pts.reduce((s, p) => s + (W * p.x + B - p.y) ** 2, 0) / pts.length;
+  const grad = (W, B) => { let gw = 0, gb = 0; pts.forEach(p => { const e = W * p.x + B - p.y; gw += 2 * e * p.x; gb += 2 * e; }); return [gw / pts.length, gb / pts.length]; };
+  const lrOf = v => 0.002 * Math.pow(300, v / 100);           // 0.002 .. 0.6, log scale
+  const vOf = lr => Math.round(100 * Math.log(lr / 0.002) / Math.log(300));
+  let lr = lrOf(45);
+  function restart(sw, sb) { w = sw; b = sb; start = [sw, sb]; path = [[w, b]]; losses = [lossAt(w, b)]; steps = 0; blown = false; }
+  function step() {
+    if (blown) return; const [gw, gb] = grad(w, b); w -= lr * gw; b -= lr * gb; steps++; path.push([w, b]); const L = lossAt(w, b); losses.push(L); if (losses.length > 400) losses.shift();
+    if (!isFinite(L) || L > 1e5 || Math.abs(w) > 1e3) { blown = true; playing = false; syncPlay(); }
+  }
+  function drawFit() {
+    const { g: c, w: W, h: H } = fitCanvas($('fit')), sx = v => W / 2 + v * W / (2 * XR + 0.6), sy = v => H / 2 - v * H / (2 * YR + 1);
+    c.clearRect(0, 0, W, H); c.strokeStyle = '#e4ddf3'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, sy(0)); c.lineTo(W, sy(0)); c.moveTo(sx(0), 0); c.lineTo(sx(0), H); c.stroke();
+    const okLine = isFinite(w) && isFinite(b) && Math.abs(w) < 1e3;
+    if ($('showRes').checked && okLine) pts.forEach(p => { c.strokeStyle = '#d0342c'; c.lineWidth = 2; c.beginPath(); c.moveTo(sx(p.x), sy(p.y)); c.lineTo(sx(p.x), sy(w * p.x + b)); c.stroke(); });
+    if (okLine) { c.strokeStyle = '#5b3fa8'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(sx(-XR - 1), sy(w * (-XR - 1) + b)); c.lineTo(sx(XR + 1), sy(w * (XR + 1) + b)); c.stroke(); }
+    pts.forEach(p => { c.fillStyle = '#1f4e8c'; c.beginPath(); c.arc(sx(p.x), sy(p.y), 7, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); });
+    return { sx, sy, W, H };
+  }
+  function lsx(W) { return v => (v + WR) / (2 * WR) * W; } function lsy(H) { return v => (BR - v) / (2 * BR) * H; }
+  function drawLand() {
+    const { g: c, w: W, h: H } = fitCanvas($('land')), X = lsx(W), Y = lsy(H), dpr = window.devicePixelRatio || 1;
+    const key = W + 'x' + H + ':' + pts.map(p => p.x.toFixed(3) + p.y.toFixed(3)).join();
+    if (key !== landKey) {
+      const res = 3, off = document.createElement('canvas'); off.width = Math.ceil(W / res); off.height = Math.ceil(H / res); const og = off.getContext('2d'), img = og.createImageData(off.width, off.height);
+      let mn = Infinity, mx = 0; const vals = [];
+      for (let j = 0; j < off.height; j++) for (let i = 0; i < off.width; i++) { const L = lossAt(-WR + 2 * WR * (i + .5) / off.width, BR - 2 * BR * (j + .5) / off.height); vals.push(L); mn = Math.min(mn, L); mx = Math.max(mx, L); }
+      vals.forEach((L, k) => { let t = Math.log(1 + L - mn) / Math.log(1 + mx - mn); t = Math.floor(t * 14) / 14; const band = Math.floor(t * 14) % 2 ? 0 : 8;
+        img.data[4 * k] = 40 + 205 * t + band; img.data[4 * k + 1] = 20 + 215 * t + band; img.data[4 * k + 2] = 90 + 150 * t; img.data[4 * k + 3] = 255; });
+      og.putImageData(img, 0, 0); landImg = off; landKey = key;
+    }
+    c.imageSmoothingEnabled = false; c.drawImage(landImg, 0, 0, W, H);
+    c.fillStyle = 'rgba(255,255,255,.9)'; c.font = '12px Arial'; c.textAlign = 'center'; c.fillText('slope w →', W / 2, H - 6); c.save(); c.translate(12, H / 2); c.rotate(-Math.PI / 2); c.fillText('height b →', 0, 0); c.restore();
+    // best spot
+    let sxx = 0, sx = 0, sy2 = 0, sxy = 0, n = pts.length; pts.forEach(p => { sx += p.x; sy2 += p.y; sxx += p.x * p.x; sxy += p.x * p.y; }); const bw = (n * sxy - sx * sy2) / (n * sxx - sx * sx), bb = (sy2 - bw * sx) / n;
+    c.strokeStyle = '#ffd84d'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(X(bw) - 8, Y(bb) - 8); c.lineTo(X(bw) + 8, Y(bb) + 8); c.moveTo(X(bw) + 8, Y(bb) - 8); c.lineTo(X(bw) - 8, Y(bb) + 8); c.stroke();
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); path.forEach(([pw, pb], i) => { const x = X(Math.max(-50, Math.min(50, pw))), y = Y(Math.max(-80, Math.min(80, pb))); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+    c.fillStyle = '#fff'; path.forEach(([pw, pb]) => { if (Math.abs(pw) < 50) { c.beginPath(); c.arc(X(pw), Y(pb), 2.2, 0, 7); c.fill(); } });
+    if (!blown && $('showGrad').checked) { const [gw, gb] = grad(w, b), m = Math.hypot(gw / (2 * WR) * W, gb / (2 * BR) * H) || 1, L = 40; const x0 = X(w), y0 = Y(b), dx = -gw / (2 * WR) * W / m * L, dy = gb / (2 * BR) * H / m * L;
+      if (m > 1) { c.strokeStyle = '#ffd84d'; c.fillStyle = '#ffd84d'; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + dx, y0 + dy); c.stroke(); const a = Math.atan2(dy, dx); c.beginPath(); c.moveTo(x0 + dx, y0 + dy); c.lineTo(x0 + dx - 10 * Math.cos(a - .45), y0 + dy - 10 * Math.sin(a - .45)); c.lineTo(x0 + dx - 10 * Math.cos(a + .45), y0 + dy - 10 * Math.sin(a + .45)); c.fill(); } }
+    if (!blown) { c.fillStyle = '#ff6b3d'; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(X(w), Y(b), 8, 0, 7); c.fill(); c.stroke(); }
+    else { c.fillStyle = 'rgba(208,52,44,.9)'; c.fillRect(W / 2 - 110, H / 2 - 20, 220, 40); c.fillStyle = '#fff'; c.font = 'bold 15px Arial'; c.fillText('The ball flew off the map!', W / 2, H / 2 + 5); }
+  }
+  function drawChart() {
+    const { g: c, w: W, h: H } = fitCanvas($('chart')); c.clearRect(0, 0, W, H); const l = 50, bt = H - 22, t = 10;
+    const fin = losses.filter(isFinite), mx = Math.max(1, ...fin.slice(0, 200)), n = Math.max(20, losses.length - 1);
+    c.strokeStyle = '#999'; c.lineWidth = 1; c.beginPath(); c.moveTo(l, t); c.lineTo(l, bt); c.lineTo(W - 10, bt); c.stroke();
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'right'; c.fillText(mx.toFixed(1), l - 4, t + 8); c.fillText('0', l - 4, bt); c.textAlign = 'center'; c.fillText('steps', (l + W) / 2, H - 4);
+    c.strokeStyle = '#5b3fa8'; c.lineWidth = 2.5; c.beginPath(); losses.forEach((L, i) => { const x = l + (W - l - 10) * i / n, y = bt - (bt - t) * Math.min(1.05, L / mx); i ? c.lineTo(x, Math.max(t - 4, y)) : c.moveTo(x, y); }); c.stroke();
+  }
+  function ui() {
+    const f = v => isFinite(v) && Math.abs(v) < 1e4 ? v.toFixed(3) : '∞'; $('w').textContent = f(w); $('b').textContent = f(b); $('loss').textContent = f(lossAt(w, b)); $('steps').textContent = steps;
+    let m; const L = losses, k = L.length;
+    if (blown) m = 'The step size is too big: each step overshot the bottom and landed higher up. Press start over and pick a smaller step.';
+    else if (k > 3 && L[k - 1] > L[k - 2] && L[k - 2] > L[k - 3]) m = 'The loss is going up. Each step overshoots the bottom of the bowl.';
+    else if (k > 1 && L[k - 2] - L[k - 1] < 1e-4 && steps > 5) m = 'Settled at the bottom. This is the best-fitting line.';
+    else if (steps > 60 && lr < 0.01) m = 'Still crawling. A tiny step size is safe but slow.';
+    else m = steps ? 'Walking downhill...' : 'Press Run or Step to start walking downhill.';
+    $('msg').textContent = m; $('lrVal').textContent = lr.toFixed(3);
+  }
+  function render() { drawFit(); drawLand(); drawChart(); ui(); }
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Run'); }
+  $('play').addEventListener('click', () => { if (blown) return; playing = !playing; syncPlay(); });
+  $('step').addEventListener('click', () => { playing = false; syncPlay(); step(); render(); });
+  $('restart').addEventListener('click', () => { playing = false; syncPlay(); restart(start[0], start[1]); render(); });
+  $('lr').addEventListener('input', () => { lr = lrOf(+$('lr').value); ui(); });
+  document.querySelectorAll('[data-lr]').forEach(bt => bt.addEventListener('click', () => { lr = +bt.dataset.lr; $('lr').value = vOf(lr); playing = false; syncPlay(); restart(start[0], start[1]); render(); }));
+  ['showRes', 'showGrad'].forEach(id => $(id).addEventListener('change', render));
+  $('newData').addEventListener('click', () => { newData(); restart(start[0], start[1]); render(); });
+  $('land').addEventListener('pointerdown', e => { const r = $('land').getBoundingClientRect(); const W = r.width, H = r.height; restart(-WR + 2 * WR * (e.clientX - r.left) / W, BR - 2 * BR * (e.clientY - r.top) / H); playing = false; syncPlay(); render(); });
+  let drag = -1; const fitCv = $('fit');
+  fitCv.addEventListener('pointerdown', e => { const r = fitCv.getBoundingClientRect(), W = r.width, H = r.height; let bd = 20; drag = -1; pts.forEach((p, i) => { const d = Math.hypot(W / 2 + p.x * W / (2 * XR + .6) - (e.clientX - r.left), H / 2 - p.y * H / (2 * YR + 1) - (e.clientY - r.top)); if (d < bd) { bd = d; drag = i; } }); if (drag >= 0) fitCv.setPointerCapture(e.pointerId); });
+  fitCv.addEventListener('pointermove', e => { if (drag < 0) return; const r = fitCv.getBoundingClientRect(), W = r.width, H = r.height; pts[drag].x = Math.max(-XR, Math.min(XR, (e.clientX - r.left - W / 2) / (W / (2 * XR + .6)))); pts[drag].y = Math.max(-YR, Math.min(YR, (H / 2 - (e.clientY - r.top)) / (H / (2 * YR + 1)))); losses[losses.length - 1] = lossAt(w, b); blown = false; render(); });
+  fitCv.addEventListener('pointerup', () => { drag = -1; });
+  // ---------- bumpy ----------
+  const f = t => 0.05 * t * t + Math.sin(1.6 * t) + 0.6 * Math.sin(3.1 * t + 1), df = t => 0.1 * t + 1.6 * Math.cos(1.6 * t) + 1.86 * Math.cos(3.1 * t + 1), T = 7;
+  let th = -5.5, trail = [], rolling = false, rsteps = 0;
+  const lr2 = () => +$('lr2').value;
+  function drawBumpy() {
+    const { g: c, w: W, h: H } = fitCanvas($('bumpy')); c.clearRect(0, 0, W, H); let mn = Infinity, mx = -Infinity; for (let t = -T; t <= T; t += .02) { mn = Math.min(mn, f(t)); mx = Math.max(mx, f(t)); }
+    const X = t => 20 + (W - 40) * (t + T) / (2 * T), Y = v => H - 20 - (H - 60) * (v - mn) / (mx - mn);
+    c.fillStyle = '#e4dcf6'; c.beginPath(); c.moveTo(X(-T), H); for (let t = -T; t <= T; t += .02) c.lineTo(X(t), Y(f(t))); c.lineTo(X(T), H); c.fill();
+    c.strokeStyle = '#5b3fa8'; c.lineWidth = 3; c.beginPath(); for (let t = -T; t <= T; t += .02) t === -T ? c.moveTo(X(t), Y(f(t))) : c.lineTo(X(t), Y(f(t))); c.stroke();
+    let gm = -T, gv = Infinity; for (let t = -T; t <= T; t += .01) if (f(t) < gv) { gv = f(t); gm = t; }
+    c.fillStyle = '#1f9d55'; c.font = 'bold 13px Arial'; c.textAlign = 'center'; c.fillText('deepest valley', X(gm), Y(gv) + 18);
+    c.strokeStyle = 'rgba(255,107,61,.6)'; c.lineWidth = 1.5; c.beginPath(); trail.forEach((t, i) => { const x = X(t), y = Y(f(t)) - 9; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+    c.fillStyle = '#ff6b3d'; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(X(th), Y(f(th)) - 9, 9, 0, 7); c.fill(); c.stroke();
+    return { gm, gv };
+  }
+  function rollStep() { const nt = th - lr2() * df(th); th = Math.max(-T, Math.min(T, nt)); trail.push(th); rsteps++; if (Math.abs(lr2() * df(th)) < 1e-3 || rsteps > 300) { rolling = false; whereUI(); } }
+  function whereUI() { const { gm, gv } = drawBumpy(); if (rolling) { $('where').textContent = 'Rolling...'; return; } if (!rsteps) { $('where').textContent = 'Drop the ball and press Roll.'; return; }
+    $('where').textContent = rsteps > 300 ? 'It never settled: the steps are so big that it keeps bouncing between valleys.' : Math.abs(th - gm) < 0.3 ? `Reached the deepest valley in ${rsteps} steps.` : `Stuck in a shallower valley after ${rsteps} steps (loss ${f(th).toFixed(2)}, while the deepest is ${gv.toFixed(2)}).`; }
+  function drop(t) { th = t; trail = [t]; rsteps = 0; rolling = false; whereUI(); }
+  $('bumpy').addEventListener('pointerdown', e => { const r = $('bumpy').getBoundingClientRect(); drop(-T + 2 * T * (e.clientX - r.left - 20) / (r.width - 40)); });
+  $('drop').addEventListener('click', () => drop(-T + 2 * T * Math.random()));
+  $('roll').addEventListener('click', () => { trail = [th]; rsteps = 0; rolling = true; });
+  $('lr2').addEventListener('input', () => $('lr2Val').textContent = (+$('lr2').value).toFixed(2)); $('lr2Val').textContent = (+$('lr2').value).toFixed(2);
+  addEventListener('resize', () => { landKey = ''; render(); whereUI(); });
+  newData(); restart(-2.2, 3.5); syncPlay(); render(); whereUI();
+  let last = 0, acc = 0;
+  function frame(now) { const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; acc += dt;
+    if (acc > 0.08) { acc = 0; if (playing) { step(); render(); } if (rolling) { rollStep(); whereUI(); } }
+    requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
