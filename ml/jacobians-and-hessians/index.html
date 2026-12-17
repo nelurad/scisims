@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jacobians and Hessians · MLSims</title>
+<meta name="description" content="See the Jacobian as the little matrix that turns a tiny square into a tilted parallelogram, and the Hessian as the bowl shape that tells you how a loss curves.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .stage { aspect-ratio: 1 / 1; }
+  .stage canvas { cursor: crosshair; }
+  .mat { font: 18px "Courier New", monospace; white-space: pre; background: #fff; border-radius: 6px; padding: 6px 10px; border: 1px solid #c9bde6; display: inline-block; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">JACOBIANS &amp; HESSIANS!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">JACOBIANS &amp; HESSIANS!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">ZOOM IN AND EVERY WARP IS A MATRIX!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">ZOOM IN AND EVERY WARP IS A MATRIX!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...the Jacobian is how outputs tilt; the Hessian is how a landscape curves.</p>
+    <div class="eq" id="eq" style="font-size:clamp(30px, 5.4vw, 86px)" role="group" aria-label="The Hessian: second derivatives in a grid. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Jacobians and Hessians</h1>
+  <p class="intro">The gradient handles one output. When a function has several outputs, or when you want to know how the slope itself changes, you need a whole matrix of derivatives. The Jacobian is the best straight-line copy of a warp near one point. The Hessian is how curved a landscape is.</p>
+  <h2 class="part">1. The Jacobian: a warp, zoomed in</h2>
+  <div class="sim">
+    <div>
+      <div class="stage" id="T"><canvas id="jc" role="img" aria-label="A curvy warp of the plane; a small square near the chosen point maps to a nearly perfect parallelogram"></canvas></div>
+      <p class="hint">Click anywhere to choose a point. Orange: where a small square around it actually goes. Dashed: where the Jacobian predicts it goes.</p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Square size</h2>
+        <label class="slider">Size <b><span id="szVal"></span></b><input type="range" id="sz" min="0.05" max="2" step="0.05" value="1.4"></label>
+        <div class="hint">Shrink it: the real shape and the prediction become identical.</div>
+      </div>
+      <div class="box rd">
+        <h2>Jacobian J at this point</h2>
+        <div class="mat" id="J"></div><br>
+        det J = <b id="dj"></b> (local area scale)
+      </div>
+    </div>
+  </div>
+  <h2 class="part">2. The Hessian: how a loss bowl curves</h2>
+  <div class="sim">
+    <div>
+      <div class="stage"><canvas id="hc" role="img" aria-label="Contours of a quadratic bowl with its two curvature directions shown"></canvas></div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Shape the bowl</h2>
+        <label class="slider">Curvature along x <b><span id="hxVal"></span></b><input type="range" id="hx" min="-2" max="3" step="0.1" value="2"></label>
+        <label class="slider">Curvature along y <b><span id="hyVal"></span></b><input type="range" id="hy" min="-2" max="3" step="0.1" value="0.4"></label>
+        <label class="slider">Twist (x–y interaction) <b><span id="hxyVal"></span></b><input type="range" id="hxy" min="-1.5" max="1.5" step="0.1" value="0.5"></label>
+      </div>
+      <div class="box rd">
+        <h2>Hessian H</h2>
+        <div class="mat" id="Hm"></div><br>
+        Eigenvalues: <b id="he"></b>
+        <div class="msg" id="hmsg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>The Jacobian is a matrix of partial derivatives.</b> For a function with inputs (x, y) and outputs (u, v), the Jacobian lists ∂u/∂x, ∂u/∂y in its first row and ∂v/∂x, ∂v/∂y in the second. Each row is the gradient of one output.</li>
+      <li><b>It's the best linear copy of the warp.</b> Zoom in on any smooth warp and it looks like a matrix transformation. That matrix is the Jacobian. Its determinant tells you how much tiny areas get stretched there.</li>
+      <li><b>The Hessian is the Jacobian of the gradient.</b> It holds all second derivatives: how the slope changes as you move. Its diagonal says how curved the landscape is along each axis; the off-diagonal entries say how the axes interact.</li>
+      <li><b>Hessian eigenvalues classify the landscape.</b> All positive: a bowl (a minimum). All negative: a dome (a maximum). Mixed signs: a saddle. Very different sizes: a long, narrow valley, which makes gradient descent zigzag.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>In part 1, click somewhere and shrink the square: the orange shape becomes a perfect parallelogram matching the dashed prediction. In part 2, set the curvature along y to a negative number and watch the bowl become a saddle. Then make the two curvatures very different and see the long narrow ellipses.</p>
+    <h2>Keep in mind</h2>
+    <p>Backprop is really a chain of Jacobian products, computed without ever building the full matrices. Hessians for big networks are far too large to store (billions × billions), so methods use Hessian-vector products or approximations. The ratio of the biggest to smallest Hessian eigenvalue (the condition number) predicts how hard a problem is for gradient descent.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/jacobians-and-hessians/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Jacobians and Hessians&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Deisenroth, M. P., Faisal, A. A., &amp; Ong, C. S. (2020). <i>Mathematics for Machine Learning</i>, Sections 5.3–5.8. Cambridge University Press.</li>
+        <li>Ghorbani, B., Krishnan, S., &amp; Xiao, Y. (2019). An investigation into neural net optimization via Hessian eigenvalue density. <i>Proceedings of ICML</i>, 2232–2241.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const Fw = (x, y) => [x + .35 * Math.sin(1.6 * y), y + .35 * Math.sin(1.4 * x) + .1 * x * x];
+  let Pp = [.6, .4];
+  const Jac = (x, y) => { const e = 1e-5, a = Fw(x + e, y), b = Fw(x - e, y), c = Fw(x, y + e), d = Fw(x, y - e); return [[(a[0] - b[0]) / (2 * e), (c[0] - d[0]) / (2 * e)], [(a[1] - b[1]) / (2 * e), (c[1] - d[1]) / (2 * e)]]; };
+  function jdraw() {
+    const { g: c, w, h } = fitCanvas($('jc')); c.clearRect(0, 0, w, h); const R = 3, X = x => (x + R) / (2 * R) * w, Y = y => (R - y) / (2 * R) * h;
+    c.strokeStyle = 'rgba(91,63,168,.35)'; c.lineWidth = 1; for (let i = -3; i <= 3; i += .5) { c.beginPath(); for (let t = -3; t <= 3.001; t += .05) { const [u, v] = Fw(i, t); t === -3 ? c.moveTo(X(u), Y(v)) : c.lineTo(X(u), Y(v)); } c.stroke(); c.beginPath(); for (let t = -3; t <= 3.001; t += .05) { const [u, v] = Fw(t, i); t === -3 ? c.moveTo(X(u), Y(v)) : c.lineTo(X(u), Y(v)); } c.stroke(); }
+    const s = +$('sz').value, [x, y] = Pp, J = Jac(x, y), F0 = Fw(x, y), sq = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => [p * s / 2, q * s / 2]);
+    c.fillStyle = 'rgba(224,86,11,.25)'; c.strokeStyle = '#e0560b'; c.lineWidth = 2.5; c.beginPath(); let first = true; for (let k = 0; k < 4; k++) { const [p0, q0] = sq[k], [p1, q1] = sq[(k + 1) % 4]; for (let t = 0; t <= 1; t += .05) { const [u, v] = Fw(x + p0 + (p1 - p0) * t, y + q0 + (q1 - q0) * t); first ? c.moveTo(X(u), Y(v)) : c.lineTo(X(u), Y(v)); first = false; } } c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = '#1f4e8c'; c.lineWidth = 2.5; c.setLineDash([6, 4]); c.beginPath(); sq.forEach(([p, q], k) => { const u = F0[0] + J[0][0] * p + J[0][1] * q, v = F0[1] + J[1][0] * p + J[1][1] * q; k ? c.lineTo(X(u), Y(v)) : c.moveTo(X(u), Y(v)); }); c.closePath(); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#222'; c.beginPath(); c.arc(X(F0[0]), Y(F0[1]), 4, 0, 7); c.fill();
+    const f = v => (v >= 0 ? ' ' : '') + v.toFixed(2); $('J').textContent = `[${f(J[0][0])} ${f(J[0][1])} ]\n[${f(J[1][0])} ${f(J[1][1])} ]`; $('dj').textContent = (J[0][0] * J[1][1] - J[0][1] * J[1][0]).toFixed(2);
+  }
+  function hdraw() {
+    const a = +$('hx').value, d = +$('hy').value, b = +$('hxy').value, { g: c, w, h } = fitCanvas($('hc')); c.clearRect(0, 0, w, h); const R = 2.5, n = 110;
+    const fq = (x, y) => .5 * (a * x * x + 2 * b * x * y + d * y * y), img = c.createImageData(n, n); let lo = Infinity, hi = -Infinity; const V = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = fq(-R + 2 * R * (i + .5) / n, R - 2 * R * (j + .5) / n); V.push(v); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    V.forEach((v, k) => { const t = (v - lo) / (hi - lo || 1), band = Math.floor(t * 14) % 2 ? 0 : 10; img.data[4 * k] = 70 + 180 * t + band; img.data[4 * k + 1] = 50 + 170 * t + band; img.data[4 * k + 2] = 150 + 90 * t; img.data[4 * k + 3] = 255; });
+    const off = document.createElement('canvas'); off.width = off.height = n; off.getContext('2d').putImageData(img, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(off, 0, 0, w, h);
+    const tr = a + d, dt = a * d - b * b, disc = Math.sqrt(Math.max(0, tr * tr / 4 - dt)), l1 = tr / 2 + disc, l2 = tr / 2 - disc, v1 = Math.abs(b) > 1e-9 ? [b, l1 - a] : (a >= d ? [1, 0] : [0, 1]), n1 = Math.hypot(...v1), u1 = [v1[0] / n1, v1[1] / n1], u2 = [-u1[1], u1[0]];
+    const X = x => (x + R) / (2 * R) * w, Y = y => (R - y) / (2 * R) * h;
+    [[u1, l1], [u2, l2]].forEach(([u, l]) => { const col = l > 0 ? '#1f9d55' : l < 0 ? '#d0342c' : '#999'; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.moveTo(X(-2 * u[0]), Y(-2 * u[1])); c.lineTo(X(2 * u[0]), Y(2 * u[1])); c.stroke(); const lab = `λ = ${l.toFixed(2)} ${l > 0 ? '(curves up)' : l < 0 ? '(curves down)' : '(flat)'}`; c.font = 'bold 14px Arial'; const tw = c.measureText(lab).width, lx = Math.max(6, Math.min(w - tw - 6, X(1.5 * u[0]) - tw / 2)), ly = Y(1.5 * u[1]) - 10; c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(lx - 4, ly - 15, tw + 8, 21); c.fillStyle = col; c.fillText(lab, lx, ly); });
+    const f = v => (v >= 0 ? ' ' : '') + v.toFixed(1); $('Hm').textContent = `[${f(a)} ${f(b)} ]\n[${f(b)} ${f(d)} ]`; $('he').textContent = `${l1.toFixed(2)} and ${l2.toFixed(2)}`;
+    $('hmsg').textContent = l2 > 0.01 ? `A bowl: a minimum. ${l1 / l2 > 8 ? 'Very stretched (condition number ' + (l1 / l2).toFixed(0) + '), so gradient descent will zigzag.' : 'Fairly round, so gradient descent heads straight in.'}` : l1 < -0.01 ? 'A dome: a maximum.' : l1 > 0.01 && l2 < -0.01 ? 'A saddle: up in one direction, down in the other.' : 'Flat in at least one direction.';
+  }
+  $('jc').addEventListener('pointerdown', e => { const r = $('jc').getBoundingClientRect(), R = 3; const tx = -R + 2 * R * (e.clientX - r.left) / r.width, ty = R - 2 * R * (e.clientY - r.top) / r.height; let best = [0, 0], bd = 1e9; for (let i = -3; i <= 3; i += .05) for (let j = -3; j <= 3; j += .05) { const [u, v] = Fw(i, j), dd = (u - tx) ** 2 + (v - ty) ** 2; if (dd < bd) { bd = dd; best = [i, j]; } } Pp = best; jdraw(); });
+  slider('sz', v => v.toFixed(2), () => jdraw()); ['hx', 'hy', 'hxy'].forEach(id => slider(id, v => v.toFixed(1), () => hdraw()));
+  addEventListener('resize', () => { jdraw(); hdraw(); }); jdraw(); hdraw();
+})();
+</script>
+<script>const EQ = [{"sym": "H", "c": "#5b3fa8", "name": "The Hessian, H", "what": "A square grid of second derivatives, one row and one column per input. It's symmetric: the top-right equals the bottom-left."}, {"sym": "=", "c": "#f59e0b", "name": "equals", "what": "For two inputs it's a 2 × 2 grid."}, {"sym": "[&thinsp;∂²f/∂x²", "c": "#d0342c", "name": "Curvature along x, ∂²f/∂x²", "what": "How fast the x-slope changes as you move in x. Positive: curves up like a bowl. Negative: curves down like a dome."}, {"sym": "∂²f/∂x∂y", "c": "#e0560b", "name": "Interaction, ∂²f/∂x∂y", "what": "How the x-slope changes when you move in y. Nonzero means the bowl is tilted diagonally (the twist slider).", "pic": "<svg viewBox='0 0 300 90'><ellipse cx='75' cy='45' rx='55' ry='22' fill='none' stroke='#5b3fa8' stroke-width='2.5'/><text x='75' y='86' text-anchor='middle' font-size='12'>no twist</text><ellipse cx='225' cy='45' rx='55' ry='22' fill='none' stroke='#5b3fa8' stroke-width='2.5' transform='rotate(-30 225 45)'/><text x='225' y='86' text-anchor='middle' font-size='12'>twist</text></svg>"}, {"sym": "∂²f/∂y²&thinsp;]", "c": "#1f9d55", "name": "Curvature along y, ∂²f/∂y²", "what": "The same idea along y. With the twist, the Hessian's eigenvectors give the bowl's true curvature directions.", "real": "Newton's method divides the gradient by the Hessian, taking big steps where the loss is flat and small ones where it's sharply curved."}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
