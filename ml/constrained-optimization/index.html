@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constrained Optimization and Lagrange Multipliers · MLSims</title>
+<meta name="description" content="Find the lowest point of a landscape while staying on a path or inside a fence. At the best spot, the contour just kisses the constraint and the two gradients line up.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .stage { aspect-ratio: 1 / 1; }
+  .big { font-size: 22px; font-weight: bold; color: #5b3fa8; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">CONSTRAINTS!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">CONSTRAINTS!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">AT THE BEST SPOT, THE CONTOUR JUST KISSES THE FENCE!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">AT THE BEST SPOT, THE CONTOUR JUST KISSES THE FENCE!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...when you can't go everywhere, the answer is where downhill points straight into the wall.</p>
+    <div class="eq" id="eq" style="font-size:clamp(40px, 7vw, 110px)" role="group" aria-label="The Lagrange condition. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Constrained Optimization and Lagrange Multipliers</h1>
+  <p class="intro">Sometimes you can't go anywhere you like: the weights must add up to 1, or stay inside a budget. Constrained optimization finds the best point you're allowed to reach. Slide a point along the purple constraint and watch what happens when the loss's contour lines just touch it.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="T"><canvas id="cv" role="img" aria-label="Loss contours, a constraint curve, and a point on it with both gradient arrows"></canvas></div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Constraint</h2>
+        <div class="seg" id="ck"><button type="button" class="on" data-c="line">On a line (x + y = 1)</button><button type="button" data-c="circle">On a circle</button><button type="button" data-c="ball">Inside a circle</button><button type="button" data-c="l1">Inside a diamond (L1)</button></div>
+        <label class="slider">Circle/diamond size <b><span id="rVal"></span></b><input type="range" id="r" min="0.3" max="3" step="0.05" value="1.2"></label>
+      </div>
+      <div class="box">
+        <h2>Move along the boundary</h2>
+        <label class="slider">Position <b><span id="tVal"></span></b><input type="range" id="t" min="0" max="1" step="0.002" value="0.42"></label>
+        <div class="btnrow"><button class="bigyellow sm" id="solve" type="button">Find the best spot</button></div>
+      </div>
+      <div class="box rd">
+        <h2>Readout</h2>
+        Loss here: <b id="lv"></b><br>
+        Angle between the two arrows: <b id="ang"></b><br>
+        λ = <span class="big" id="lam"></span> <span class="hint">(defined once the arrows line up)</span>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Walk the constraint, watch the loss.</b> As the point slides along the purple path, the loss rises and falls. The lowest point on the path is the constrained minimum, usually not the same as the unconstrained one (the white star).</li>
+      <li><b>At the best spot, the contour kisses the path.</b> If a contour line crossed the path, you could slide along the path into a lower contour. At the best point you can't, so the contour just touches the path without crossing.</li>
+      <li><b>Touching means the gradients line up.</b> Gradients are perpendicular to their level lines, so at the touching point the loss gradient ∇f (orange) and the constraint's gradient ∇g (purple) point along the same line: ∇f = λ ∇g. The number λ is the Lagrange multiplier.</li>
+      <li><b>λ is the price of the constraint.</b> It says how much the best loss would improve if you loosened the constraint by a tiny bit. For "inside" constraints, λ is 0 whenever the unconstrained best is already inside: the fence isn't binding.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Slide along the line until the angle readout hits 0°, then press "Find the best spot" to check. Choose "Inside a circle" and grow it until it contains the white star: λ drops to 0. Choose the L1 diamond, shrink it to about 0.5, and find the best spot: it lands on a corner, where one coordinate is exactly 0. That's why L1 regularization produces zeros.</p>
+    <h2>Keep in mind</h2>
+    <p>Regularization is constrained optimization in disguise: minimizing loss + λ‖w‖² is the same as minimizing loss while keeping ‖w‖ inside some ball. Support vector machines, fair-ML constraints, and the "trust regions" in RL methods like TRPO are all constrained problems. The general conditions for inequality constraints are called the KKT conditions.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/constrained-optimization/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Constrained Optimization and Lagrange Multipliers&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Boyd, S., &amp; Vandenberghe, L. (2004). <i>Convex Optimization</i>, Chapter 5: Duality. Cambridge University Press.</li>
+        <li>Deisenroth, M. P., Faisal, A. A., &amp; Ong, C. S. (2020). <i>Mathematics for Machine Learning</i>, Section 7.2. Cambridge University Press.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const C = [1.4, .9], f = (x, y) => .5 * ((x - C[0]) ** 2 * 1.6 + (y - C[1]) ** 2 * .7 + .6 * (x - C[0]) * (y - C[1])), gf = (x, y) => [1.6 * (x - C[0]) + .3 * (y - C[1]), .7 * (y - C[1]) + .3 * (x - C[0])];
+  let ck = 'line', R = 3;
+  const r = () => +$('r').value;
+  function bnd(t) { const a = 2 * Math.PI * t, rr = r(); if (ck === 'line') { const s = -2.5 + 5 * t; return [s, 1 - s]; } if (ck === 'l1') { const k = Math.floor(t * 4) % 4, u = t * 4 - Math.floor(t * 4), V = [[rr, 0], [0, rr], [-rr, 0], [0, -rr], [rr, 0]]; return [V[k][0] + (V[k + 1][0] - V[k][0]) * u, V[k][1] + (V[k + 1][1] - V[k][1]) * u]; } return [rr * Math.cos(a), rr * Math.sin(a)]; }
+  function gg(x, y) { if (ck === 'line') return [1, 1]; if (ck === 'l1') return [Math.sign(x) || 1, Math.sign(y) || 1]; return [2 * x, 2 * y]; }
+  const inside = (x, y) => ck === 'ball' ? x * x + y * y <= r() * r() : ck === 'l1' ? Math.abs(x) + Math.abs(y) <= r() : false;
+  const best = () => { let bt = 0, bv = Infinity; for (let t = 0; t <= 1; t += .0005) { const v = f(...bnd(t)); if (v < bv) { bv = v; bt = t; } } return bt; };
+  function draw() {
+    const { g: c, w, h } = fitCanvas($('cv')); const X = x => (x + R) / (2 * R) * w, Y = y => (R - y) / (2 * R) * h, n = 110, img = c.createImageData(n, n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = f(-R + 2 * R * (i + .5) / n, R - 2 * R * (j + .5) / n), t = Math.min(1, Math.sqrt(v / 12)), band = Math.floor(t * 16) % 2 ? 0 : 10, q = 4 * (j * n + i); img.data[q] = 70 + 180 * t + band; img.data[q + 1] = 50 + 175 * t + band; img.data[q + 2] = 150 + 95 * t; img.data[q + 3] = 255; }
+    const off = document.createElement('canvas'); off.width = off.height = n; off.getContext('2d').putImageData(img, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(off, 0, 0, w, h);
+    const unc = inside(...C);
+    if (ck === 'ball' || ck === 'l1') { c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); for (let t = 0; t <= 1.001; t += .005) { const p = bnd(t); t ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1])); } c.fill(); }
+    [['#fff', 7], ['#5b3fa8', 4]].forEach(([col, lw]) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let t = 0; t <= 1.001; t += .005) { const p = bnd(Math.min(1, t)); t ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1])); } c.stroke(); });
+    c.fillStyle = '#fff'; c.font = '22px Arial'; c.textAlign = 'center'; c.fillText('★', X(C[0]), Y(C[1]) + 8);
+    let p = bnd(+$('t').value); if (unc) p = C.slice();
+    const v = f(...p); c.strokeStyle = '#f59e0b'; c.lineWidth = 2; c.beginPath(); let first = true; for (let a = 0; a <= 6.3; a += .03) { // contour through p: solve along ray
+      const d = [Math.cos(a), Math.sin(a)]; let lo = 0, hi = 8; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; f(C[0] + m * d[0], C[1] + m * d[1]) < v ? lo = m : hi = m; } const q = [C[0] + lo * d[0], C[1] + lo * d[1]]; first ? c.moveTo(X(q[0]), Y(q[1])) : c.lineTo(X(q[0]), Y(q[1])); first = false; } c.closePath(); c.stroke();
+    const arrow = (v2, col) => { const L = Math.hypot(...v2) || 1, s = .9 / L, x1 = X(p[0] + v2[0] * s), y1 = Y(p[1] + v2[1] * s), x0 = X(p[0]), y0 = Y(p[1]), an = Math.atan2(y1 - y0, x1 - x0); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = col === '#5b3fa8' ? 8 : 3.5; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - 13 * Math.cos(an - .4), y1 - 13 * Math.sin(an - .4)); c.lineTo(x1 - 13 * Math.cos(an + .4), y1 - 13 * Math.sin(an + .4)); c.fill(); };
+    const G = gf(...p), H = gg(...p); if (!unc) { c.save(); arrow(H, '#5b3fa8'); c.restore(); const sv = c.lineWidth; arrow([-G[0], -G[1]], '#e0560b'); }
+    c.fillStyle = '#fff'; c.strokeStyle = '#222'; c.lineWidth = 2; c.beginPath(); c.arc(X(p[0]), Y(p[1]), 7, 0, 7); c.fill(); c.stroke();
+    c.font = 'bold 13px Arial'; c.textAlign = 'left'; c.fillStyle = 'rgba(30,20,60,.75)'; c.fillRect(0, 0, w, 24); c.fillStyle = '#fff'; c.fillText('★ best with no constraint', 8, 16); c.fillStyle = '#ffb27a'; c.fillText('orange: −∇f (downhill)', 190, 16); c.fillStyle = '#d6c8ff'; c.fillText('purple: ∇g (constraint)', 355, 16);
+    const cos = (-G[0] * H[0] - G[1] * H[1]) / (Math.hypot(...G) * Math.hypot(...H) || 1), ang = Math.acos(Math.max(-1, Math.min(1, Math.abs(cos)))) * 180 / Math.PI, lam = Math.hypot(...G) / (Math.hypot(...H) || 1) * Math.sign(cos);
+    $('lv').textContent = v.toFixed(3); $('ang').textContent = unc ? '–' : ang.toFixed(1) + '°'; $('lam').textContent = unc ? '0' : ang < 3 ? Math.abs(lam).toFixed(2) : '–';
+    const corner = ck === 'l1' && (Math.abs(p[0]) < 2e-3 || Math.abs(p[1]) < 2e-3), tb = best(), atBest = Math.abs(f(...bnd(tb)) - v) < 1e-4;
+    if (corner && atBest) { $('ang').textContent = ang.toFixed(1) + '° (fine at a corner)'; $('msg').textContent = 'A corner! The fence has no single direction here, so the arrows only need downhill to point out past the corner. One coordinate is exactly 0: this is how L1 creates zeros.'; return; }
+    $('msg').textContent = unc ? 'The unconstrained best is already inside the fence, so the constraint isn\'t binding: λ = 0.' : ang < 2 ? 'The arrows line up: this is the constrained best. The contour just touches the constraint.' : 'The arrows don\'t line up, so sliding along the constraint can still lower the loss.';
+  }
+  slider('t', v => v.toFixed(2), () => draw()); slider('r', v => v.toFixed(2), () => draw());
+  document.querySelectorAll('#ck button').forEach(bt => bt.addEventListener('click', () => { document.querySelectorAll('#ck button').forEach(x => x.classList.toggle('on', x === bt)); ck = bt.dataset.c; draw(); }));
+  $('solve').addEventListener('click', () => { const tb = best(), t0 = +$('t').value; let k = 0; const iv = setInterval(() => { k++; $('t').value = t0 + (tb - t0) * k / 25; $('tVal').textContent = (+$('t').value).toFixed(2); draw(); if (k >= 25) clearInterval(iv); }, 30); });
+  addEventListener('resize', draw); draw();
+})();
+</script>
+<script>const EQ = [{"sym": "∇f", "c": "#e0560b", "name": "Gradient of the loss, ∇f", "what": "The uphill direction of what you're minimizing. (The orange arrow shows −∇f, downhill.)"}, {"sym": "=", "c": "#f59e0b", "name": "equals", "what": "At the constrained best, the two gradients are parallel: they lie on the same line."}, {"sym": "λ", "c": "#1f9d55", "name": "The Lagrange multiplier, λ", "what": "The scaling between the two arrows. It's also the price of the constraint: how much the best loss would drop if you loosened the constraint a little.", "real": "In economics, λ is the \"shadow price\" of a budget. In an SVM, the nonzero λ's pick out the support vectors."}, {"sym": "∇g", "c": "#5b3fa8", "name": "Gradient of the constraint, ∇g", "what": "The constraint is written g(x) = c (stay on the path) or g(x) ≤ c (stay inside). Its gradient points straight out of the path, perpendicular to it.", "pic": "<svg viewBox='0 0 300 90'><line x1='20' y1='80' x2='280' y2='20' stroke='#c4b5fd' stroke-width='5'/><ellipse cx='150' cy='22' rx='70' ry='28' fill='none' stroke='#f59e0b' stroke-width='2.5' transform='rotate(-13 150 22)'/><circle cx='147' cy='51' r='5' fill='#222'/><text x='160' y='75' font-size='12' fill='#555'>contour just touches</text></svg>"}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
