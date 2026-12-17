@@ -15,11 +15,11 @@
   .home { display: inline-block; font-weight: 900; font-size: 26px; letter-spacing: 1px; color: #0f2b46; text-decoration: none; }
   .home:hover { color: #0e7490; }
   h1 { font-weight: 900; font-size: clamp(40px, 6vw, 64px); letter-spacing: 1px; margin: 9vh 0 36px; }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; max-width: 860px; }
   .col { display: block; background: #fff; border: 3px solid #0f2b46; border-radius: 22px; overflow: hidden; color: inherit; text-decoration: none;
     transition: transform .18s, box-shadow .18s; }
   .col:hover, .col:focus-visible { transform: translateY(-6px); box-shadow: 0 16px 0 -4px #5eead4; }
-  .col img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-bottom: 3px solid #0f2b46; background: #eef4f8; }
+  .col img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 3px solid #0f2b46; background: #eef4f8; }
   .col h2 { font-weight: 900; font-size: 30px; margin: 18px 22px 22px; display: flex; justify-content: space-between; align-items: center; }
   .col h2 span { font-size: 26px; transition: transform .18s; }
   .col:hover h2 span { transform: translateX(6px); }
@@ -34,6 +34,7 @@
     <a class="col" href="../neurosims/"><img src="../neurosims/action-potential/thumb.png" alt=""><h2>Neuroscience <span>&rarr;</span></h2></a>
     <a class="col" href="biology/"><img src="biology/diffusion/thumb.png" alt=""><h2>Biology <span>&rarr;</span></h2></a>
     <a class="col" href="physics/"><img src="physics/waves-on-a-string/thumb.png" alt=""><h2>Physics <span>&rarr;</span></h2></a>
+    <a class="col" href="ml/"><img src="ml/vectors-and-distance/thumb.png" alt=""><h2>Machine learning <span>&rarr;</span></h2></a>
   </div>
 </div>
 </body>

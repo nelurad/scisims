@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vectors and Distance · MLSims</title>
+<meta name="description" content="See how a model turns a picture into a list of numbers, a point in space, and how distance and angle measure how similar two points are.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; aspect-ratio: 1 / 1; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; cursor: grab; }
+  .readout { min-width: 210px; }
+  .readout .row { display: flex; justify-content: space-between; gap: 14px; }
+  .rank { font-size: 15px; margin: 0; padding-left: 20px; }
+  .rank li { margin: 3px 0; }
+  .rank .lbl { display: inline-block; min-width: 54px; font-weight: bold; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .two h3 { font-size: 15px; margin: 0 0 4px; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .pix { display: grid; grid-template-columns: auto minmax(0, 1fr) 270px; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .pix { grid-template-columns: minmax(0, 1fr); } }
+  .grid5 { display: grid; grid-template-columns: repeat(5, 52px); gap: 3px; background: #b3a3dc; padding: 3px; border-radius: 6px; touch-action: none; user-select: none; width: max-content; }
+  .grid5 div { width: 52px; height: 52px; cursor: pointer; }
+  .nums { font: 15px/1.5 ui-monospace, Menlo, monospace; background: #fff; border: 1px solid #b3a3dc; border-radius: 6px; padding: 8px 12px; word-break: break-word; }
+  .nums b { color: #6a3fc1; }
+  .matches { display: grid; gap: 8px; }
+  .match { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #b3a3dc; border-radius: 8px; padding: 6px 10px; font-size: 15px; cursor: pointer; }
+  .match.best { border: 2px solid #6a3fc1; }
+  .match canvas { width: 40px; height: 40px; flex: none; image-rendering: pixelated; border: 1px solid #ccc; }
+  .match .bar { flex: 1; min-width: 40px; height: 8px; background: #eee; border-radius: 4px; overflow: hidden; }
+  .match .bar i { display: block; height: 100%; background: #8e6bd6; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <h1>Vectors and Distance</h1>
+  <p class="intro">A model never sees a picture the way you do. It turns each picture into a list of numbers, called a vector. With two numbers, that list is a point on a flat map, so pictures become points. Drag the points around and compare any two.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="A map of pictures as points. Two chosen points are joined by a line showing their distance, and arrows from the center show the angle between them."></canvas>
+      </div>
+      <p class="hint">Drag any point to move it. Tap a point to make it A, and tap another to make it B.</p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Comparing A and B</h2>
+        <div class="readout" style="position:static;border:0;padding:0">
+          <div class="row"><span>A</span><b id="ra"></b></div>
+          <div class="row"><span>B</span><b id="rb"></b></div>
+          <div class="row"><span>Distance</span><b id="rd"></b></div>
+          <div class="row"><span>Dot product</span><b id="rdot"></b></div>
+          <div class="row"><span>Angle</span><b id="rang"></b></div>
+          <div class="row"><span>Cosine similarity</span><b id="rcos"></b></div>
+        </div>
+      </div>
+      <div class="box">
+        <h2>Most like <span id="aname"></span></h2>
+        <div class="two">
+          <div><h3>By distance</h3><ol class="rank" id="byDist"></ol></div>
+          <div><h3>By angle</h3><ol class="rank" id="byCos"></ol></div>
+        </div>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="showDist" checked> Distance line</label>
+        <label class="opt"><input type="checkbox" id="showAng" checked> Arrows and angle</label>
+        <button class="bigyellow sm" id="resetPts" type="button" style="margin-top:6px">Put points back</button>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">From a picture to a list of numbers</h2>
+  <p class="intro">Here is a tiny 5 by 5 picture. Each square is one number: 0 for white, 1 for black. That makes 25 numbers, so this picture is a point in 25-dimensional space. Paint on it and see which stored picture is closest.</p>
+  <div class="pix">
+    <div>
+      <div class="grid5" id="grid" role="grid" aria-label="5 by 5 drawing grid"></div>
+      <div class="btnrow"><button class="bigyellow sm" id="clr" type="button">Clear</button><button class="bigyellow sm" id="shift" type="button">Shift right</button></div>
+    </div>
+    <div>
+      <div class="nums" id="nums"></div>
+      <p class="hint">Click or drag on the grid. Each click cycles white, gray (0.5), black.</p>
+    </div>
+    <div class="box">
+      <h2>Closest stored pictures</h2>
+      <div class="matches" id="matches"></div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>A picture becomes a point.</b> A model reads a picture and outputs a list of numbers. Two numbers make a point on a flat map. Real models use hundreds or thousands of numbers, which you can't draw, but the math works the same way.</li>
+      <li><b>Distance: how far apart.</b> The straight-line distance between two points is the square root of the sum of squared differences, number by number. Small distance means the model sees the two pictures as similar.</li>
+      <li><b>Angle: which way they point.</b> Draw an arrow from the center to each point. The dot product multiplies the numbers pair by pair and adds them up. Divide it by both arrow lengths and you get the cosine similarity: 1 means same direction, 0 means a right angle, −1 means opposite.</li>
+      <li><b>The two can disagree.</b> Two points can point the same way but sit far apart because one arrow is longer. Distance calls them different, and angle calls them the same. Many systems use angle for this reason, because the length often just reflects something like how bright or how big a picture is.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Make the cat point A. Drag the dog along the same direction as the cat, but much farther out. Watch the distance grow while the cosine similarity stays close to 1. In the pixel grid, draw a vertical bar, then press "Shift right". The picture looks almost the same to you, but its distance to the original bar becomes large.</p>
+    <h2>Keep in mind</h2>
+    <p>Raw pixels make poor numbers: moving a shape by one square changes many of them at once. That's why models learn their own numbers, chosen so that pictures of the same kind of thing end up close together. The map here is made up to show the idea; it is not the output of a real model.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/vectors-and-distance/&quot; width=&quot;100%&quot; height=&quot;1500&quot; style=&quot;border:0&quot; title=&quot;Vectors and Distance&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Deisenroth, M. P., Faisal, A. A., &amp; Ong, C. S. (2020). <i>Mathematics for Machine Learning</i>, Chapter 3: Analytic geometry. Cambridge University Press. https://mml-book.github.io</li>
+        <li>Jurafsky, D., &amp; Martin, J. H. (2024). <i>Speech and Language Processing</i> (3rd ed. draft), Chapter 6: Vector semantics and embeddings. https://web.stanford.edu/~jurafsky/slp3/</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  // ---------------- 2D map ----------------
+  const START = [
+    { n: 'cat', x: 2.2, y: 3.0, c: '#e07a2e' }, { n: 'kitten', x: 1.4, y: 1.8, c: '#e07a2e' }, { n: 'dog', x: 3.3, y: 2.0, c: '#b5651d' },
+    { n: 'wolf', x: 4.0, y: 1.0, c: '#7a6a5a' }, { n: 'car', x: -3.0, y: -2.2, c: '#2f6fd6' }, { n: 'truck', x: -4.0, y: -1.2, c: '#1f4e9c' },
+    { n: 'apple', x: -2.0, y: 3.4, c: '#d33' }, { n: 'banana', x: -3.4, y: 2.4, c: '#d6b400' },
+  ];
+  let P = [], A = 0, B = 2, drag = -1, moved = false, view = null;
+  const reset = () => { P = START.map(p => ({ ...p })); A = 0; B = 2; };
+  reset();
+  const cv = $('cv'), R = 5;
+  function toScreen(x, y) { const { s, cx, cy } = view; return [cx + x * s, cy - y * s]; }
+  function toWorld(px, py) { const { s, cx, cy } = view; return [(px - cx) / s, (cy - py) / s]; }
+  const len = p => Math.hypot(p.x, p.y), dot = (p, q) => p.x * q.x + p.y * q.y, dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  const cosS = (p, q) => dot(p, q) / ((len(p) * len(q)) || 1);
+  function arrow(c, x0, y0, x1, y1, col, wdt) {
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = wdt; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    const a = Math.atan2(y1 - y0, x1 - x0); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - 12 * Math.cos(a - .4), y1 - 12 * Math.sin(a - .4)); c.lineTo(x1 - 12 * Math.cos(a + .4), y1 - 12 * Math.sin(a + .4)); c.fill();
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv); view = { s: Math.min(w, h) / (2 * R + 1), cx: w / 2, cy: h / 2 };
+    c.clearRect(0, 0, w, h);
+    c.strokeStyle = '#ebe5f7'; c.lineWidth = 1;
+    for (let i = -R; i <= R; i++) { let [x0, y0] = toScreen(i, -R), [x1, y1] = toScreen(i, R); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); [x0, y0] = toScreen(-R, i); [x1, y1] = toScreen(R, i); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+    c.strokeStyle = '#b3a3dc'; c.lineWidth = 1.5; let [ax, ay] = toScreen(-R, 0), [bx, by] = toScreen(R, 0); c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); [ax, ay] = toScreen(0, -R); [bx, by] = toScreen(0, R); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+    c.fillStyle = '#8a7bb0'; c.font = '13px Arial'; c.textAlign = 'left'; const [ox, oy] = toScreen(0, 0); c.fillText('0', ox + 4, oy + 14);
+    c.fillText('number 1 →', w - 84, oy - 6); c.save(); c.translate(ox - 6, 16); c.textAlign = 'right'; c.fillText('number 2 ↑', 0, 0); c.restore();
+    const a = P[A], b = P[B], [sax, say] = toScreen(a.x, a.y), [sbx, sby] = toScreen(b.x, b.y);
+    if ($('showAng').checked) {
+      arrow(c, ox, oy, sax, say, '#6a3fc1', 3); arrow(c, ox, oy, sbx, sby, '#0f8a6a', 3);
+      const a1 = Math.atan2(-a.y, a.x), a2 = Math.atan2(-b.y, b.x); let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      c.strokeStyle = '#e0a400'; c.fillStyle = 'rgba(240,190,0,.18)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(ox, oy); c.arc(ox, oy, 38, a1, a1 + d, d < 0); c.closePath(); c.fill(); c.beginPath(); c.arc(ox, oy, 38, a1, a1 + d, d < 0); c.stroke();
+    }
+    if ($('showDist').checked) {
+      c.setLineDash([7, 6]); c.strokeStyle = '#d0342c'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(sax, say); c.lineTo(sbx, sby); c.stroke(); c.setLineDash([]);
+      c.fillStyle = '#d0342c'; c.font = 'bold 14px Arial'; c.textAlign = 'center'; c.fillText(dist(a, b).toFixed(2), (sax + sbx) / 2 + 12, (say + sby) / 2 - 8);
+    }
+    P.forEach((p, i) => {
+      const [x, y] = toScreen(p.x, p.y), sel = i === A ? 'A' : i === B ? 'B' : '';
+      c.fillStyle = p.c; c.beginPath(); c.arc(x, y, sel ? 11 : 8, 0, 7); c.fill();
+      if (sel) { c.strokeStyle = sel === 'A' ? '#6a3fc1' : '#0f8a6a'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 15, 0, 7); c.stroke(); }
+      c.fillStyle = '#222'; c.font = (sel ? 'bold ' : '') + '14px Arial'; c.textAlign = 'left'; c.fillText(p.n + (sel ? ' (' + sel + ')' : ''), x + 16, y + 5);
+    });
+  }
+  function ui() {
+    const a = P[A], b = P[B], f = v => (Math.round(v * 100) / 100).toFixed(2), fp = p => `${p.n} (${f(p.x)}, ${f(p.y)})`;
+    $('ra').textContent = fp(a); $('rb').textContent = fp(b); $('rd').textContent = f(dist(a, b)); $('rdot').textContent = f(dot(a, b));
+    const cs = Math.max(-1, Math.min(1, cosS(a, b))); $('rcos').textContent = f(cs); $('rang').textContent = Math.round(Math.acos(cs) * 180 / Math.PI) + '°';
+    $('aname').textContent = a.n;
+    const others = P.filter((_, i) => i !== A);
+    $('byDist').innerHTML = [...others].sort((p, q) => dist(a, p) - dist(a, q)).slice(0, 4).map(p => `<li><span class="lbl">${p.n}</span> ${f(dist(a, p))}</li>`).join('');
+    $('byCos').innerHTML = [...others].sort((p, q) => cosS(a, q) - cosS(a, p)).slice(0, 4).map(p => `<li><span class="lbl">${p.n}</span> ${f(cosS(a, p))}</li>`).join('');
+  }
+  function pick(e) {
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    let best = -1, bd = 22; P.forEach((p, i) => { const [x, y] = toScreen(p.x, p.y), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = i; } }); return best;
+  }
+  cv.addEventListener('pointerdown', e => { drag = pick(e); moved = false; if (drag >= 0) cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (drag < 0) return; moved = true; const r = cv.getBoundingClientRect(); let [x, y] = toWorld(e.clientX - r.left, e.clientY - r.top);
+    P[drag].x = Math.max(-R, Math.min(R, x)); P[drag].y = Math.max(-R, Math.min(R, y)); render();
+  });
+  cv.addEventListener('pointerup', () => {
+    if (drag >= 0 && !moved && drag !== A && drag !== B) { B = A; A = drag; } else if (drag >= 0 && !moved && drag === B) { B = A; A = drag; }
+    drag = -1; render();
+  });
+  ['showDist', 'showAng'].forEach(id => $(id).addEventListener('change', render));
+  $('resetPts').addEventListener('click', () => { reset(); render(); });
+  function render() { draw(); ui(); }
+  addEventListener('resize', render);
+
+  // ---------------- pixel grid ----------------
+  const M = s => s.split('|').map(r => [...r].map(ch => ch === '#' ? 1 : 0)).flat();
+  const STORED = [
+    ['vertical bar', M('..#..|..#..|..#..|..#..|..#..')],
+    ['horizontal bar', M('.....|.....|#####|.....|.....')],
+    ['plus', M('..#..|..#..|#####|..#..|..#..')],
+    ['X', M('#...#|.#.#.|..#..|.#.#.|#...#')],
+    ['square', M('#####|#...#|#...#|#...#|#####')],
+    ['diagonal', M('#....|.#...|..#..|...#.|....#')],
+  ];
+  let px = M('..#..|..#..|..#..|..#..|..#..'), painting = null;
+  const grid = $('grid'), cells = [];
+  for (let i = 0; i < 25; i++) {
+    const d = document.createElement('div'); d.dataset.i = i; grid.appendChild(d); cells.push(d);
+  }
+  const shade = v => `rgb(${Math.round(255 * (1 - v))},${Math.round(255 * (1 - v))},${Math.round(255 * (1 - v))})`;
+  function paintAt(e) { const t = document.elementFromPoint(e.clientX, e.clientY); if (!t || t.parentElement !== grid) return; const i = +t.dataset.i; if (px[i] !== painting) { px[i] = painting; pixUI(); } }
+  grid.addEventListener('pointerdown', e => { const t = e.target; if (t.parentElement !== grid) return; const i = +t.dataset.i; painting = px[i] === 0 ? 0.5 : px[i] === 0.5 ? 1 : 0; px[i] = painting; grid.setPointerCapture(e.pointerId); pixUI(); });
+  grid.addEventListener('pointermove', e => { if (painting !== null) paintAt(e); });
+  grid.addEventListener('pointerup', () => { painting = null; });
+  $('clr').addEventListener('click', () => { px = px.map(() => 0); pixUI(); });
+  $('shift').addEventListener('click', () => { const n = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) n.push(c === 0 ? 0 : px[r * 5 + c - 1]); px = n; pixUI(); });
+  function mini(cvs, v) { cvs.width = 5; cvs.height = 5; const g = cvs.getContext('2d'); v.forEach((x, i) => { g.fillStyle = shade(x); g.fillRect(i % 5, Math.floor(i / 5), 1, 1); }); }
+  function pixUI() {
+    cells.forEach((d, i) => d.style.background = shade(px[i]));
+    $('nums').innerHTML = '[ ' + px.map(v => v ? `<b>${v === 1 ? '1' : '0.5'}</b>` : '0').join(', ') + ' ]';
+    const ranked = STORED.map(([n, v]) => [n, v, Math.sqrt(v.reduce((s, x, i) => s + (x - px[i]) ** 2, 0))]).sort((a, b) => a[2] - b[2]);
+    const max = Math.sqrt(25);
+    $('matches').innerHTML = '';
+    ranked.forEach(([n, v, d], k) => {
+      const row = document.createElement('div'); row.className = 'match' + (k === 0 ? ' best' : ''); row.title = 'Load this picture';
+      const m = document.createElement('canvas'); mini(m, v); row.appendChild(m);
+      row.insertAdjacentHTML('beforeend', `<span style="min-width:88px">${n}</span><span class="bar"><i style="width:${(100 * (1 - d / max)).toFixed(0)}%"></i></span><b>${d.toFixed(2)}</b>`);
+      row.addEventListener('click', () => { px = [...v]; pixUI(); });
+      $('matches').appendChild(row);
+    });
+  }
+  render(); pixUI();
+})();
+</script>
+</body>
+</html>
