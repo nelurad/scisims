@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distribution Shift and Shortcuts · MLSims</title>
+<meta name="description" content="Train a classifier where a background shortcut happens to match the labels, then move it to a new place where the shortcut breaks. See accuracy collapse, and why causal features hold up.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .duo { grid-template-columns: 1fr; } }
+  .panel { background: #fbf9ff; border: 1px solid #b3a3dc; position: relative; aspect-ratio: 1 / 1; }
+  .panel canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .panel .cap { position: absolute; left: 8px; top: 6px; font-size: 14px; font-weight: bold; color: #333; background: rgba(255,255,255,.85); padding: 1px 5px; border-radius: 4px; }
+  .big { font-size: 26px; font-weight: bold; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">DISTRIBUTION SHIFT!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">DISTRIBUTION SHIFT!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">WHAT WORKED HERE MIGHT NOT WORK THERE!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">WHAT WORKED HERE MIGHT NOT WORK THERE!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...a model learns whatever predicts the label in its training data, even when that's a coincidence.</p>
+    <div class="eq" id="eq" style="font-size:clamp(32px, 5.8vw, 92px)" role="group" aria-label="Shift: the test world isn&#x27;t the training world. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Distribution Shift and Shortcuts</h1>
+  <p class="intro">A model learns to tell cows from camels. In the training photos, cows almost always stand on grass and camels on sand. The model can use the animal's shape (the real cause) or the background (a shortcut). Train it, then send it somewhere the shortcut no longer holds.</p>
+  <div class="sim">
+    <div>
+      <div class="duo" id="T">
+        <div class="panel"><canvas id="tr" role="img" aria-label="Training data: animal shape on one axis, background on the other, with the learned boundary"></canvas><span class="cap">Training place</span></div>
+        <div class="panel"><canvas id="te" role="img" aria-label="Test data from a new place where backgrounds no longer match the animals"></canvas><span class="cap">New place</span></div>
+      </div>
+      <p class="hint">Across: how cow-shaped versus camel-shaped the animal looks (the real cause). Up: how sandy the background is (the shortcut). Blue = cow, orange = camel. Shaded regions = what the model predicts.</p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Training data</h2>
+        <label class="slider">Shortcut match in training <b><span id="sbVal"></span></b><input type="range" id="sb" min="0.5" max="1" step="0.01" value="0.95"></label>
+        <label class="slider">How blurry the photos are <b><span id="blVal"></span></b><input type="range" id="bl" min="0.2" max="1.5" step="0.05" value="0.9"></label>
+      </div>
+      <div class="box">
+        <h2>New place</h2>
+        <label class="slider">Shortcut match in new place <b><span id="stVal"></span></b><input type="range" id="st" min="0" max="1" step="0.01" value="0.1"></label>
+      </div>
+      <div class="box">
+        <h2>The model may use</h2>
+        <label class="opt"><input type="radio" name="feat" value="both" checked> Shape and background</label>
+        <label class="opt"><input type="radio" name="feat" value="shape"> Shape only (the cause)</label>
+      </div>
+      <div class="box rd">
+        <h2>Accuracy</h2>
+        Training place: <span class="big" id="a1" style="color:#1f9d55"></span><br>
+        New place: <span class="big" id="a2" style="color:#d0342c"></span>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Models grab whatever predicts the label.</b> Shapes in blurry photos are hard to read; backgrounds are easy. If sand almost always means camel in training, a model leans hard on the sand, because that's what lowered its training loss.</li>
+      <li><b>Shift breaks the shortcut.</b> In the new place, cows wander onto beaches and camels visit farms. The data's distribution changed, the background no longer means what it did, and accuracy can drop below a coin flip.</li>
+      <li><b>Causal features travel.</b> The animal's shape causes the label everywhere. A model forced to use shape only is a little worse in training but holds steady after the shift.</li>
+      <li><b>Correlation came from how the data was collected.</b> Nothing about sand makes something a camel. The link existed only because of where the photos were taken. Thinking about what causes what is how you spot shortcuts before deploying.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Start with "Shape and background" and read both accuracies. Switch to "Shape only" and compare. Then slide "shortcut match in new place" back up to 0.95: the shortcut model does great again, which is why the problem hides until deployment. Finally, make the photos sharper and watch the model lean less on the background.</p>
+    <h2>Keep in mind</h2>
+    <p>Real examples: a pneumonia detector that learned which hospital's scanner made the X-ray; skin-cancer models that learned rulers appear in photos of worrying spots. Kinds of shift include covariate shift (inputs change), label shift (class balance changes), and concept shift (the meaning of a label changes).</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/distribution-shift/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Distribution Shift and Shortcuts&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Beery, S., Van Horn, G., &amp; Perona, P. (2018). Recognition in terra incognita. <i>Proceedings of ECCV</i>, 456–473.</li>
+        <li>Geirhos, R., Jacobsen, J.-H., Michaelis, C., Zemel, R., Brendel, W., Bethge, M., &amp; Wichmann, F. A. (2020). Shortcut learning in deep neural networks. <i>Nature Machine Intelligence, 2</i>, 665–673.</li>
+        <li>Zech, J. R., et al. (2018). Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs. <i>PLOS Medicine, 15</i>(11), e1002683.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  // label y in {0 cow, 1 camel}; shape s ~ N(±1, blur); background b ~ N(+-1 , .35) where sign matches label with prob match
+  const sig = x => 1 / (1 + Math.exp(-x));
+  let rngS = 7; const rnd = () => { rngS = (rngS * 16807) % 2147483647; return rngS / 2147483647; }, g2 = () => { const u = rnd() || 1e-9, v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  function data(match, blur, n, seed) { rngS = seed; return Array.from({ length: n }, () => { const y = rnd() < .5 ? 1 : 0, sgn = y ? 1 : -1, bs = rnd() < match ? sgn : -sgn; return { s: sgn + blur * g2(), b: bs + .35 * g2(), y }; }); }
+  function train(D, both) { let w1 = 0, w2 = 0, c = 0; for (let it = 0; it < 400; it++) { let g1 = 0, g2_ = 0, gc = 0; D.forEach(p => { const e = sig(w1 * p.s + (both ? w2 * p.b : 0) + c) - p.y; g1 += e * p.s; g2_ += e * p.b; gc += e; }); const n = D.length; w1 -= 1.5 * (g1 / n + .002 * w1); if (both) w2 -= 1.5 * (g2_ / n + .002 * w2); c -= 1.5 * gc / n; } return [w1, both ? w2 : 0, c]; }
+  const acc = (D, m) => D.filter(p => (m[0] * p.s + m[1] * p.b + m[2] > 0 ? 1 : 0) === p.y).length / D.length;
+  function panel(id, D, m) {
+    const { g: c, w, h } = fitCanvas($(id)); const R = 3.2, X = v => w / 2 + v * w / (2 * R), Y = v => h / 2 - v * h / (2 * R);
+    const img = c.createImageData(Math.ceil(w / 4), Math.ceil(h / 4));
+    for (let j = 0; j < img.height; j++) for (let i = 0; i < img.width; i++) { const s = (i * 4 - w / 2) * 2 * R / w, b = -(j * 4 - h / 2) * 2 * R / h, camel = m[0] * s + m[1] * b + m[2] > 0, k = 4 * (j * img.width + i); img.data[k] = camel ? 253 : 222; img.data[k + 1] = camel ? 226 : 234; img.data[k + 2] = camel ? 200 : 252; img.data[k + 3] = 255; }
+    const off = document.createElement('canvas'); off.width = img.width; off.height = img.height; off.getContext('2d').putImageData(img, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(off, 0, 0, w, h);
+    c.strokeStyle = '#bbb'; c.lineWidth = 1; c.beginPath(); c.moveTo(X(0), 0); c.lineTo(X(0), h); c.moveTo(0, Y(0)); c.lineTo(w, Y(0)); c.stroke();
+    D.forEach(p => { c.fillStyle = p.y ? '#e0560b' : '#1f4e8c'; c.globalAlpha = .75; c.beginPath(); c.arc(X(p.s), Y(p.b), 3.6, 0, 7); c.fill(); }); c.globalAlpha = 1;
+    c.strokeStyle = '#5b3fa8'; c.lineWidth = 3; c.beginPath(); if (Math.abs(m[1]) > 1e-6) { c.moveTo(X(-R), Y(-(m[0] * -R + m[2]) / m[1])); c.lineTo(X(R), Y(-(m[0] * R + m[2]) / m[1])); } else { c.moveTo(X(-m[2] / m[0]), 0); c.lineTo(X(-m[2] / m[0]), h); } c.stroke();
+    c.fillStyle = '#555'; c.font = '12px Arial'; c.textAlign = 'center'; c.fillText('cow-shaped ← shape → camel-shaped', w / 2, h - 6); c.save(); c.translate(12, h / 2); c.rotate(-Math.PI / 2); c.fillText('grass ← background → sand', 0, 0); c.restore();
+  }
+  function run() { const both = document.querySelector('input[name=feat]:checked').value === 'both', bl = +$('bl').value, A = data(+$('sb').value, bl, 300, 11), B = data(+$('st').value, bl, 300, 99), m = train(A, both);
+    panel('tr', A, m); panel('te', B, m); const a1 = acc(A, m), a2 = acc(B, m); $('a1').textContent = Math.round(a1 * 100) + '%'; $('a2').textContent = Math.round(a2 * 100) + '%'; $('a2').style.color = a2 < a1 - .1 ? '#d0342c' : '#1f9d55'; }
+  ['sb', 'bl', 'st'].forEach(id => slider(id, v => v.toFixed(2), () => run()));
+  document.querySelectorAll('input[name=feat]').forEach(r => r.addEventListener('change', run));
+  addEventListener('resize', run); run();
+})();
+</script>
+<script>const EQ = [{"sym": "P<sub>train</sub>(x,&thinsp;y)", "c": "#1f9d55", "name": "Training distribution", "what": "How inputs x and labels y show up together in the data the model learned from. Here: cows on grass, camels on sand."}, {"sym": "≠", "c": "#e5484d", "name": "is not equal to", "what": "The heart of the problem. Every guarantee about test accuracy assumes these two are the same. In real deployments they rarely are.", "real": "A model trained on photos from one country, one hospital, or one year is often deployed somewhere, or sometime, else."}, {"sym": "P<sub>test</sub>(x,&thinsp;y)", "c": "#d0342c", "name": "Deployment distribution", "what": "How inputs and labels show up where the model is actually used. Here: cows sometimes on beaches.", "pic": "<svg viewBox='0 0 300 90'><rect x='20' y='15' width='110' height='60' rx='8' fill='#c9e7c2'/><text x='75' y='50' text-anchor='middle' font-size='13'>cow on grass</text><rect x='170' y='15' width='110' height='60' rx='8' fill='#f5e0b5'/><text x='225' y='50' text-anchor='middle' font-size='13'>cow on sand?!</text><text x='150' y='50' text-anchor='middle' font-size='20'>→</text></svg>"}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
