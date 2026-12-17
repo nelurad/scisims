@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Random Seeds and Confidence Intervals · MLSims</title>
+<meta name="description" content="Train a model with different random seeds, see how much the score moves, and learn what a confidence interval and a p-value are telling you.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; aspect-ratio: 2 / 1; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .verdict { margin-top: 8px; font-size: 15px; background: #fff; border-radius: 8px; padding: 8px 10px; border: 1px solid #c9bde6; }
+  #chart { height: 150px; }
+  .stage.tall { aspect-ratio: 3 / 2; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <h1>Random Seeds and Confidence Intervals</h1>
+  <p class="intro">Training a model involves chance: the starting weights, the order of the examples, and more. A "random seed" fixes that chance, so different seeds give slightly different models with slightly different scores. Here each run trains a pretend model and reports its accuracy on a test set.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="Dots for each run's accuracy on a number line, with the average and a 95 percent confidence interval drawn as a bracket"></canvas>
+      </div>
+      <div class="chartbox">
+        <h2>All runs so far, as a histogram</h2>
+        <canvas id="chart" role="img" aria-label="Histogram of accuracies from all runs, with the smooth bell curve they come from"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Train the model</h2>
+        <div class="btnrow">
+          <button class="bigyellow sm" data-run="1" type="button">1 seed</button>
+          <button class="bigyellow sm" data-run="5" type="button">5 seeds</button>
+          <button class="bigyellow sm" data-run="20" type="button">20 seeds</button>
+        </div>
+        <div class="btnrow"><button class="bigyellow sm" id="clear" type="button">Start over</button></div>
+      </div>
+      <div class="box rd">
+        <h2>Results</h2>
+        Runs: <b id="n">0</b><br>
+        Average: <b id="mean">–</b><br>
+        Spread (standard deviation): <b id="sd">–</b><br>
+        95% confidence interval: <b id="ci">–</b>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="reveal"> The true average</label>
+        <div class="hint">In real life you never get to see this. Here it is 82.0%.</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">Do 95% of intervals really catch the truth?</h2>
+  <p class="intro">Do the whole experiment 100 times. Each line is one experiment's 95% confidence interval. Red ones missed the true average.</p>
+  <div class="sim">
+    <div>
+      <div class="stage tall"><canvas id="cv2" role="img" aria-label="One hundred confidence intervals stacked, with the ones that miss the true average in red"></canvas></div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Each experiment uses</h2>
+        <label class="slider">Seeds <b><span id="kVal"></span></b><input type="range" id="k" min="2" max="30" step="1" value="5"></label>
+        <div class="btnrow"><button class="bigyellow sm" id="rep" type="button">Repeat 100 times</button></div>
+      </div>
+      <div class="box rd"><h2>Caught the truth</h2><b id="cover" style="font-size:24px">–</b><div class="hint" id="covtxt"></div></div>
+    </div>
+  </div>
+
+  <h2 class="part">Is model B really better than model A?</h2>
+  <p class="intro">You change something and get a higher score. Is it a real improvement, or a lucky seed? Set how much better B truly is, then run both models.</p>
+  <div class="sim">
+    <div>
+      <div class="stage"><canvas id="cv3" role="img" aria-label="Accuracies of model A and model B from several seeds each, with their averages and intervals"></canvas></div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Set up the test</h2>
+        <label class="slider">B is truly better by <b><span id="diffVal"></span></b><input type="range" id="diff" min="0" max="3" step="0.1" value="1"></label>
+        <label class="slider">Seeds per model <b><span id="mVal"></span></b><input type="range" id="m" min="1" max="30" step="1" value="5"></label>
+        <div class="btnrow">
+          <button class="bigyellow sm" id="cmp" type="button">Run both</button>
+          <button class="bigyellow sm" id="cmp200" type="button">Run it 200 times</button>
+        </div>
+      </div>
+      <div class="box rd">
+        <h2>Result</h2>
+        <span id="cmpres">Press "Run both".</span>
+        <div class="verdict" id="verdict" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Each seed is a draw from a distribution.</b> If you could train with infinitely many seeds, the accuracies would make a bell-shaped curve around a true average. Every run you do is one random draw from that curve. The histogram fills in toward the curve as you add runs.</li>
+      <li><b>The average of a few runs is still a guess.</b> With 3 runs your average might be off by a point or more. With 30 runs it is much closer. The spread of single runs stays the same; what shrinks is the uncertainty about the average, roughly by √(number of runs).</li>
+      <li><b>A 95% confidence interval is a range built by a recipe:</b> average ± t × (spread ÷ √runs). The recipe catches the true average in about 95 of every 100 experiments. Any one interval either contains the truth or doesn't; the 95% describes how often the recipe works.</li>
+      <li><b>A p-value asks one narrow question:</b> if A and B were truly equal, how often would a gap at least this big show up just from seed luck? A small p-value (often below 0.05) says the gap would be surprising if they were equal. It is not the chance that B is better, and it says nothing about whether the gap is big enough to matter.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Press "1 seed" a few times and watch how far single runs land from 82%. In the 100-experiment panel, set seeds to 2 and then 30. The intervals get much shorter, but about 95 still catch the truth either way. In the last panel, set "truly better by" to 0 and press "Run it 200 times". About 1 in 20 runs still look "significant", purely from luck. Then set it to 1 with 3 seeds, and again with 20 seeds, and compare how often the real improvement gets detected.</p>
+    <h2>Keep in mind</h2>
+    <p>This page uses Welch's t-test, which assumes the scores roughly follow a bell curve. Real experiments also have other sources of noise, like which examples land in the test set. And if you try many changes and report only the one that "worked", some of those wins will be luck. Report how many seeds you ran and the spread, not just the best run.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/randomness-and-confidence/&quot; width=&quot;100%&quot; height=&quot;2000&quot; style=&quot;border:0&quot; title=&quot;Random Seeds and Confidence Intervals&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Illowsky, B., &amp; Dean, S. (2023). <i>Introductory Statistics 2e</i>, Chapters 8 and 10: Confidence intervals; Hypothesis testing with two samples. OpenStax. https://openstax.org/details/books/introductory-statistics-2e</li>
+        <li>Bouthillier, X., et al. (2021). Accounting for variance in machine learning benchmarks. <i>Proceedings of Machine Learning and Systems, 3</i>, 747–769.</li>
+        <li>Wasserstein, R. L., &amp; Lazar, N. A. (2016). The ASA statement on p-values: Context, process, and purpose. <i>The American Statistician, 70</i>(2), 129–133.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const MU = 82, SD = 1.5, LO = 76, HI = 88;
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const draw1 = mu => mu + SD * gauss();
+  // ---- t distribution ----
+  function lgamma(x) { const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x); x -= 1; let a = c[0]; const t = x + g + 0.5; for (let i = 1; i < 9; i++) a += c[i] / (x + i); return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); }
+  function betacf(a, b, x) { let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; let h = d;
+    for (let m = 1; m <= 200; m++) { const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-12) break; } return h; }
+  function ibeta(x, a, b) { if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+  const tcdf = (t, df) => { const x = df / (df + t * t), p = 0.5 * ibeta(x, df / 2, 0.5); return t > 0 ? 1 - p : p; };
+  function tstar(df) { let lo = 0, hi = 100; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; tcdf(m, df) < 0.975 ? lo = m : hi = m; } return (lo + hi) / 2; }
+  function summ(a) { const n = a.length, m = a.reduce((s, x) => s + x, 0) / n, v = n > 1 ? a.reduce((s, x) => s + (x - m) ** 2, 0) / (n - 1) : NaN, sd = Math.sqrt(v), half = n > 1 ? tstar(n - 1) * sd / Math.sqrt(n) : NaN; return { n, m, sd, v, lo: m - half, hi: m + half }; }
+  function welch(a, b) { const A = summ(a), B = summ(b), se2 = A.v / A.n + B.v / B.n, t = (B.m - A.m) / Math.sqrt(se2), df = se2 ** 2 / ((A.v / A.n) ** 2 / (A.n - 1) + (B.v / B.n) ** 2 / (B.n - 1)); return { t, df, p: 2 * (1 - tcdf(Math.abs(t), df)), A, B }; }
+  // shared drawing helpers
+  function axis(c, w, y, X) { c.strokeStyle = '#999'; c.lineWidth = 1; c.beginPath(); c.moveTo(X(LO), y); c.lineTo(X(HI), y); c.stroke(); c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'center'; for (let v = LO; v <= HI; v += 2) { c.beginPath(); c.moveTo(X(v), y); c.lineTo(X(v), y + 5); c.stroke(); c.fillText(v + '%', X(v), y + 18); } }
+  function bracket(c, x0, x1, y, col) { c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y - 8); c.lineTo(x0, y); c.lineTo(x1, y); c.lineTo(x1, y - 8); c.stroke(); }
+  // ---------- part 1 ----------
+  let runs = [];
+  function draw() {
+    const { g: c, w, h } = fitCanvas($('cv')); c.clearRect(0, 0, w, h); const X = v => 30 + (w - 60) * (v - LO) / (HI - LO), base = h - 48;
+    axis(c, w, base, X);
+    if ($('reveal').checked) { c.strokeStyle = '#1f9d55'; c.setLineDash([6, 5]); c.lineWidth = 2; c.beginPath(); c.moveTo(X(MU), 14); c.lineTo(X(MU), base); c.stroke(); c.setLineDash([]); c.fillStyle = '#1f9d55'; c.font = 'bold 13px Arial'; c.textAlign = 'center'; c.fillText('true average 82%', X(MU), 16); }
+    // stack dots that land close together
+    const cols = {}, r = Math.max(3, Math.min(7, 120 / Math.sqrt(runs.length + 1)));
+    runs.forEach((v, i) => { const k = Math.round(X(v) / (2 * r + 1)); cols[k] = (cols[k] || 0) + 1; const y = base - 10 - (cols[k] - 1) * (2 * r + 1) - r; c.fillStyle = i === runs.length - 1 ? '#e0a400' : '#5b3fa8'; c.beginPath(); c.arc(X(v), Math.max(r + 30, y), r, 0, 7); c.fill(); });
+    if (runs.length) { const s = summ(runs); c.strokeStyle = '#d0342c'; c.lineWidth = 3; c.beginPath(); c.moveTo(X(s.m), 54); c.lineTo(X(s.m), base); c.stroke(); c.fillStyle = '#d0342c'; c.font = 'bold 13px Arial'; c.textAlign = 'left'; c.fillText('your average ' + s.m.toFixed(1) + '%', X(s.m) + 6, 72);
+      if (runs.length > 1) { const x0 = X(Math.max(LO, s.lo)), x1 = X(Math.min(HI, s.hi)); bracket(c, x0, x1, 54, '#d0342c'); c.font = '12px Arial'; c.textAlign = 'center'; c.fillText('95% interval', (x0 + x1) / 2, 40); } }
+    else { c.fillStyle = '#777'; c.font = '15px Arial'; c.textAlign = 'center'; c.fillText('Press a button to train the model.', w / 2, h / 2 - 20); }
+  }
+  function chart() {
+    const { g: c, w, h } = fitCanvas($('chart')); c.clearRect(0, 0, w, h); const X = v => 30 + (w - 60) * (v - LO) / (HI - LO), b = h - 24, t = 8, bw = 0.5, nb = (HI - LO) / bw, H = new Array(nb).fill(0);
+    runs.forEach(v => { const i = Math.floor((v - LO) / bw); if (i >= 0 && i < nb) H[i]++; });
+    const pdf = x => Math.exp(-((x - MU) ** 2) / (2 * SD * SD)) / (SD * Math.sqrt(2 * Math.PI)), expMax = Math.max(1, runs.length) * bw * pdf(MU), top = Math.max(expMax, ...H, 1);
+    axis(c, w, b, X); c.fillStyle = 'rgba(91,63,168,.55)'; H.forEach((n, i) => { const y = b - (b - t) * n / top; c.fillRect(X(LO + i * bw) + 1, y, X(LO + bw) - X(LO) - 2, b - y); });
+    if (runs.length) { c.strokeStyle = '#1f9d55'; c.lineWidth = 2; c.beginPath(); for (let x = LO; x <= HI; x += .05) { const y = b - (b - t) * runs.length * bw * pdf(x) / top; x === LO ? c.moveTo(X(x), y) : c.lineTo(X(x), y); } c.stroke(); }
+  }
+  function ui() { const s = runs.length ? summ(runs) : null; $('n').textContent = runs.length; $('mean').textContent = s ? s.m.toFixed(2) + '%' : '–'; $('sd').textContent = s && s.n > 1 ? s.sd.toFixed(2) + ' points' : '–'; $('ci').textContent = s && s.n > 1 ? `${s.lo.toFixed(2)}% to ${s.hi.toFixed(2)}%` : 'needs 2 or more runs'; }
+  function r1() { draw(); chart(); ui(); }
+  document.querySelectorAll('[data-run]').forEach(b => b.addEventListener('click', () => { for (let i = 0; i < +b.dataset.run; i++) runs.push(draw1(MU)); r1(); }));
+  $('clear').addEventListener('click', () => { runs = []; r1(); }); $('reveal').addEventListener('change', draw);
+  // ---------- part 2 ----------
+  let reps = [];
+  function draw2() {
+    const { g: c, w, h } = fitCanvas($('cv2')); c.clearRect(0, 0, w, h); const X = v => 30 + (w - 60) * (v - LO) / (HI - LO), base = h - 30, top = 10, rowH = (base - top - 6) / 100;
+    axis(c, w, base, X); c.strokeStyle = '#1f9d55'; c.setLineDash([6, 5]); c.lineWidth = 2; c.beginPath(); c.moveTo(X(MU), top); c.lineTo(X(MU), base); c.stroke(); c.setLineDash([]);
+    if (!reps.length) { c.fillStyle = '#777'; c.font = '15px Arial'; c.textAlign = 'center'; c.fillText('Press "Repeat 100 times".', w / 2, h / 2); return; }
+    reps.forEach((s, i) => { const y = top + i * rowH + rowH / 2, hit = s.lo <= MU && MU <= s.hi; c.strokeStyle = hit ? 'rgba(91,63,168,.75)' : '#d0342c'; c.lineWidth = Math.max(1.2, rowH * .55); c.beginPath(); c.moveTo(X(Math.max(LO, s.lo)), y); c.lineTo(X(Math.min(HI, s.hi)), y); c.stroke(); c.fillStyle = hit ? '#5b3fa8' : '#d0342c'; c.beginPath(); c.arc(X(s.m), y, Math.max(1.5, rowH * .45), 0, 7); c.fill(); });
+  }
+  $('k').addEventListener('input', () => { $('kVal').textContent = $('k').value; }); $('kVal').textContent = $('k').value;
+  $('rep').addEventListener('click', () => { const k = +$('k').value; reps = Array.from({ length: 100 }, () => summ(Array.from({ length: k }, () => draw1(MU)))); const hit = reps.filter(s => s.lo <= MU && MU <= s.hi).length; $('cover').textContent = hit + ' of 100'; $('covtxt').textContent = `With ${k} seeds, a typical interval is ±${(reps.reduce((a, s) => a + (s.hi - s.m), 0) / 100).toFixed(2)} points wide.`; draw2(); });
+  // ---------- part 3 ----------
+  let A = [], B = [];
+  function draw3() {
+    const { g: c, w, h } = fitCanvas($('cv3')); c.clearRect(0, 0, w, h); const X = v => 70 + (w - 100) * (v - LO) / (HI - LO), base = h - 30;
+    c.save(); const Xo = X; axis(c, w, base, Xo); c.restore();
+    [[A, 'Model A', '#5b3fa8', h * 0.3], [B, 'Model B', '#d4661c', h * 0.62]].forEach(([arr, name, col, y]) => {
+      c.fillStyle = col; c.font = 'bold 14px Arial'; c.textAlign = 'left'; c.fillText(name, 6, y + 5);
+      arr.forEach(v => { c.globalAlpha = .7; c.beginPath(); c.arc(X(v), y + (Math.random() - .5) * 0, 6, 0, 7); c.fill(); c.globalAlpha = 1; });
+      if (arr.length > 1) { const s = summ(arr); c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.moveTo(X(Math.max(LO, s.lo)), y + 20); c.lineTo(X(Math.min(HI, s.hi)), y + 20); c.stroke(); c.beginPath(); c.moveTo(X(s.m), y - 16); c.lineTo(X(s.m), y + 26); c.stroke(); }
+    });
+    if (!A.length) { c.fillStyle = '#777'; c.font = '15px Arial'; c.textAlign = 'center'; c.fillText('Press "Run both".', w / 2, h / 2); }
+  }
+  const bind = (id, f) => { const el = $(id), u = () => $(id + 'Val').textContent = f(+el.value); el.addEventListener('input', u); u(); };
+  bind('diff', v => v.toFixed(1) + ' points'); bind('m', v => v);
+  const fmtp = p => p < 0.001 ? 'below 0.001' : p.toFixed(3);
+  $('cmp').addEventListener('click', () => {
+    const m = +$('m').value, d = +$('diff').value; A = Array.from({ length: m }, () => draw1(MU)); B = Array.from({ length: m }, () => draw1(MU + d)); draw3();
+    const v = $('verdict'); v.hidden = false;
+    if (m < 2) { $('cmpres').innerHTML = `A: <b>${A[0].toFixed(2)}%</b><br>B: <b>${B[0].toFixed(2)}%</b>`; v.textContent = 'With one seed each there is no way to measure the spread, so no test is possible. A single lucky seed is not evidence.'; return; }
+    const r = welch(A, B); $('cmpres').innerHTML = `A average: <b>${r.A.m.toFixed(2)}%</b><br>B average: <b>${r.B.m.toFixed(2)}%</b><br>Gap: <b>${(r.B.m - r.A.m).toFixed(2)}</b> points<br>p-value: <b>${fmtp(r.p)}</b>`;
+    v.textContent = r.p < 0.05 ? (d === 0 ? 'Looks significant, but B is not truly better here. This is a false alarm from seed luck.' : 'Significant: a gap this big would be surprising if A and B were equal.') : (d > 0 ? 'Not significant. B really is better, but this test was too small to show it.' : 'Not significant: a gap like this easily happens by seed luck alone.');
+  });
+  $('cmp200').addEventListener('click', () => {
+    const m = Math.max(2, +$('m').value), d = +$('diff').value; let sig = 0;
+    for (let i = 0; i < 200; i++) { const a = Array.from({ length: m }, () => draw1(MU)), b = Array.from({ length: m }, () => draw1(MU + d)); if (welch(a, b).p < 0.05) sig++; }
+    $('cmpres').innerHTML = `Out of 200 repeats with ${m} seeds per model, <b>${sig}</b> (${Math.round(sig / 2)}%) gave p below 0.05.`;
+    const v = $('verdict'); v.hidden = false; v.textContent = d === 0 ? 'Here A and B are truly equal, so every one of those is a false alarm. Expect about 5%.' : `B is truly better by ${d.toFixed(1)} points. This is how often a test this size would notice. More seeds make it notice more often.`;
+  });
+  addEventListener('resize', () => { r1(); draw2(); draw3(); });
+  r1(); draw2(); draw3();
+})();
+</script>
+</body>
+</html>
