@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Friction · PhysSims</title>
+<meta name="description" content="Push a block harder and harder. Feel static friction hold on, then suddenly let go, and see why starting to slide takes more force than staying in motion.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #dbe8ff; }
+  .stage { background: #f2f7ff; border-color: #9ab; }
+  .info, .embed-box { border-color: #9ab; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #9ab; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  #chart { width: 100%; height: 170px; display: block; }
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .state { font-weight: bold; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All PhysSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">FRICTION!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">FRICTION!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">STARTING TO SLIDE IS HARDER THAN SLIDING!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">STARTING TO SLIDE IS HARDER THAN SLIDING!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...friction pushes back as hard as you push, until the surfaces let go and it drops.</p>
+    <div class="eq" id="eq" role="group" aria-label="The friction equation. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Friction</h1>
+  <p class="intro">Push on a heavy box and at first nothing happens: friction pushes back exactly as hard as you push. Keep pushing harder and at some point it breaks free and lurches forward. Once it's moving, it takes less force to keep it going.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="T"><canvas id="cv" role="img" aria-label="A block on a floor with a push arrow and a friction arrow, and a magnified view of where the surfaces touch"></canvas></div>
+      <div class="controls">
+        <div class="btnrow" style="margin:0">
+          <button class="bigyellow" id="ramp" type="button">Push harder, slowly</button>
+          <button class="bigyellow sm" id="let" type="button">Let go</button>
+        </div>
+        <div class="right-ctrl"><button class="rbtn reset" id="reset" type="button" aria-label="Start over"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg></button></div>
+      </div>
+      <div class="chartbox"><h2>Push and friction over time</h2><canvas id="chart" role="img" aria-label="Line chart of the push force and the friction force over time"></canvas></div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Your push</h2>
+        <label class="slider">Push force <b><span id="FVal"></span></b><input type="range" id="F" min="0" max="200" step="1" value="0"></label>
+      </div>
+      <div class="box" role="radiogroup" aria-label="Surfaces">
+        <h2>Surfaces</h2>
+        <label class="opt"><input type="radio" name="surf" value="0" checked> Rubber on concrete</label>
+        <label class="opt"><input type="radio" name="surf" value="1"> Wood on wood</label>
+        <label class="opt"><input type="radio" name="surf" value="2"> Steel on ice</label>
+        <label class="opt"><input type="radio" name="surf" value="3"> Teflon on steel</label>
+      </div>
+      <div class="box">
+        <h2>Block</h2>
+        <label class="slider">Mass <b><span id="mVal"></span></b><input type="range" id="m" min="1" max="20" step="1" value="10"></label>
+        <label class="opt"><input type="checkbox" id="tall"> Stand it on its small end</label>
+      </div>
+      <div class="box rd">
+        <span class="state" id="st"></span><br>
+        Push: <b id="rF"></b><br>
+        Friction: <b id="rf"></b><br>
+        Most static can hold (μ<sub>s</sub>N): <b id="rS"></b><br>
+        Sliding friction (μ<sub>k</sub>N): <b id="rK"></b><br>
+        Speed: <b id="rv"></b>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Surfaces are rough up close.</b> Even polished surfaces are covered in tiny bumps. They only really touch at the tips of the bumps, and there the atoms stick together a little. The magnified circle shows this.</li>
+      <li><b>Static friction matches your push.</b> While the block is stuck, friction pushes back exactly as hard as you push, so nothing moves. It can only do that up to a limit: μ<sub>s</sub>N.</li>
+      <li><b>Past the limit, it breaks free.</b> The stuck contact points snap, the block lurches forward, and friction drops to the sliding value μ<sub>k</sub>N, which is smaller. The bumps don't have time to settle in and stick as well while they're moving.</li>
+      <li><b>Pressing harder means more friction.</b> N is the force pressing the surfaces together; on flat ground it's the block's weight, mass × 9.8. Twice the mass, twice the friction.</li>
+      <li><b>Contact area doesn't matter (much).</b> Standing the block on its end puts the same weight on a smaller patch, so each bump is squeezed harder. More pressure per bump, fewer bumps: it cancels out.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Press "Push harder, slowly" and watch the chart: the red friction line climbs with your push, then suddenly drops when the block breaks free. That drop is the gap between static and sliding friction.</p>
+    <p>Push a block until it slides, then lower your push. Where does it stop speeding up? (Answer: where your push equals μ<sub>k</sub>N.) Then switch to steel on ice: a tiny push is enough. Double the mass and find the new breaking point.</p>
+    <h2>Keep in mind</h2>
+    <p>μ = f ÷ N is a handy rule of thumb (Amontons' laws), not a law of nature. Values depend on dirt, wetness, and temperature, and real numbers vary from one table to the next. Tires, rubber, and very soft materials break the "area doesn't matter" rule somewhat, which is one reason race cars use wide tires.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/physics/friction/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Friction&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Ling, S. J., Sanny, J., &amp; Moebs, W. (2016). <i>University Physics, Volume 1</i>, Section 6.2: Friction. OpenStax. https://openstax.org/books/university-physics-volume-1/pages/6-2-friction</li>
+        <li>Persson, B. N. J. (2000). <i>Sliding Friction: Physical Principles and Applications</i> (2nd ed.). Springer.</li>
+        <li>Engineering ToolBox. Friction and friction coefficients for some common materials. https://www.engineeringtoolbox.com/friction-coefficients-d_778.html</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const SURF = [
+    { name: 'Rubber on concrete', s: 1.0, k: 0.8, top: '#3b3b3b', bot: '#a8a29e', rough: 1 },
+    { name: 'Wood on wood', s: 0.5, k: 0.3, top: '#b7793f', bot: '#d9a066', rough: .6 },
+    { name: 'Steel on ice', s: 0.1, k: 0.03, top: '#8d99ae', bot: '#cfeaf7', rough: .2 },
+    { name: 'Teflon on steel', s: 0.04, k: 0.04, top: '#f1f1f1', bot: '#8d99ae', rough: .1 },
+  ];
+  const g0 = 9.8, cv = $('cv'), chart = $('chart'), W = 600, H = 400, FLOOR = 290;
+  let S = SURF[0], m = 10, F = 0, x = 0, v = 0, moving = false, ramp = false, tall = false, t = 0, hist = [], slipT = -9, shiftX = 0;
+  const N = () => m * g0;
+  function fric() {
+    if (moving) return S.k * N();
+    return Math.min(F, S.s * N());
+  }
+  function step(dt) {
+    t += dt;
+    if (ramp) { F = Math.min(200, F + 12 * dt); $('F').value = Math.round(F); $('FVal').textContent = Math.round(F) + ' N'; if (F >= 200) ramp = false; }
+    if (!moving) {
+      if (F > S.s * N() + 1e-9) { moving = true; slipT = t; if (ramp) { ramp = false; $('ramp').textContent = 'Push harder, slowly'; } }
+    }
+    if (moving) {
+      const a = (F - S.k * N()) / m;
+      v += a * dt;
+      if (v <= 0) { v = 0; moving = false; }
+      x += v * dt; shiftX += v * dt;
+    }
+    hist.push([t, F, fric(), moving]);
+    while (hist.length && hist[0][0] < t - 12) hist.shift();
+  }
+  function arrow(c, x1, y1, x2, y2, col, w) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return;
+    const ux = (x2 - x1) / L, uy = (y2 - y1) / L, hd = Math.min(16, L * .6);
+    c.strokeStyle = c.fillStyle = col; c.lineWidth = w; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - ux * hd * .8, y2 - uy * hd * .8); c.stroke();
+    c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - ux * hd - uy * hd * .55, y2 - uy * hd + ux * hd * .55); c.lineTo(x2 - ux * hd + uy * hd * .55, y2 - uy * hd - ux * hd * .55); c.closePath(); c.fill();
+  }
+  function bumps(c, x0, x1, y, amp, dir, off, seed) {
+    c.beginPath(); c.moveTo(x0, y);
+    for (let X = x0; X <= x1; X += 3) {
+      const u = X + off, n = Math.sin(u * .21 + seed) * .5 + Math.sin(u * .53 + seed * 2) * .3 + Math.sin(u * 1.13 + seed * 3) * .2;
+      c.lineTo(X, y + dir * amp * (.55 + .45 * n));
+    }
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
+    c.clearRect(0, 0, w, h); c.save(); c.translate(ox, oy); c.scale(s, s);
+    const px = 40; // pixels per metre
+    const bw = tall ? 60 : 130, bh = tall ? 130 : 60, bx = 200 - bw / 2, by = FLOOR - bh;
+    // floor
+    c.fillStyle = S.bot; c.fillRect(-ox / s, FLOOR, W + 2 * ox / s, H - FLOOR + oy / s);
+    c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2;
+    const off = (x * px) % 60;
+    for (let X = -60 - off; X < W + 60; X += 60) { c.beginPath(); c.moveTo(X, FLOOR + 6); c.lineTo(X + 18, FLOOR + 24); c.stroke(); }
+    c.fillStyle = '#333'; c.font = '13px Arial'; c.textAlign = 'left'; c.fillText('distance slid: ' + x.toFixed(1) + ' m', 12, FLOOR + 50);
+    // block
+    const shake = moving ? (Math.random() - .5) * Math.min(2, v * .6) : 0;
+    c.fillStyle = S.top; c.strokeStyle = '#222'; c.lineWidth = 2;
+    c.fillRect(bx, by + shake, bw, bh); c.strokeRect(bx, by + shake, bw, bh);
+    c.fillStyle = S.top === '#f1f1f1' || S.top === '#8d99ae' ? '#222' : '#fff'; c.font = 'bold 18px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(m + ' kg', bx + bw / 2, by + bh / 2 + shake);
+    // arrows
+    const k = 0.9; // px per newton
+    if (F > .5) { arrow(c, bx - 12 - F * k, by + bh / 2, bx - 6, by + bh / 2, '#2563eb', 7); c.fillStyle = '#2563eb'; c.font = 'bold 15px Arial'; c.textAlign = 'center'; c.fillText('push ' + Math.round(F) + ' N', bx - 12 - F * k / 2, by + bh / 2 - 18); }
+    const f = fric();
+    if (f > .5) { arrow(c, bx + bw / 2, FLOOR - 6, bx + bw / 2 - f * k, FLOOR - 6, '#dc2626', 7); c.fillStyle = '#dc2626'; c.font = 'bold 15px Arial'; c.textAlign = 'center'; c.fillText('friction ' + Math.round(f) + ' N', bx + bw / 2 - f * k / 2, FLOOR + 72); }
+    // weight & normal (small)
+    c.fillStyle = '#444'; c.font = '13px Arial'; c.textAlign = 'center'; c.fillText('pressing down: N = ' + Math.round(N()) + ' N', bx + bw / 2, by - 10);
+    // status
+    c.font = 'bold 22px Arial'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    if (moving) { c.fillStyle = '#dc2626'; c.fillText(t - slipT < 1 ? 'SNAP! It broke free.' : 'Sliding', 14, 32); }
+    else { c.fillStyle = '#166534'; c.fillText(F > .5 ? 'Stuck: friction matches your push' : 'At rest', 14, 32); }
+    // microscope inset
+    const cx = 492, cy = 112, R = 92;
+    c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fillStyle = '#fff'; c.fill(); c.clip();
+    const press = Math.min(1, N() / 200), amp = 4 + 11 * S.rough, gap = 12 - 12 * press;
+    const yTop = cy - gap / 2, yBot = cy + gap / 2;
+    c.fillStyle = S.bot; bumps(c, cx - R, cx + R, yBot, amp, -1, 0, 1.3); c.lineTo(cx + R, cy + R); c.lineTo(cx - R, cy + R); c.closePath(); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 1.5; bumps(c, cx - R, cx + R, yBot, amp, -1, 0, 1.3); c.stroke();
+    const sh = (shiftX * 60) % 400;
+    c.fillStyle = S.top; bumps(c, cx - R, cx + R, yTop, amp, 1, sh, 4.1); c.lineTo(cx + R, cy - R); c.lineTo(cx - R, cy - R); c.closePath(); c.fill(); c.strokeStyle = '#333'; bumps(c, cx - R, cx + R, yTop, amp, 1, sh, 4.1); c.stroke();
+    if (!moving && F > .5) { c.strokeStyle = 'rgba(234,179,8,.9)'; c.lineWidth = 3; for (let i = 0; i < 5; i++) { const X = cx - 60 + i * 30; c.beginPath(); c.arc(X, cy, 4 + 3 * Math.min(1, F / (S.s * N() + 1e-9)), 0, 7); c.stroke(); } }
+    c.restore();
+    c.strokeStyle = '#333'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke();
+    c.beginPath(); c.moveTo(200 + (tall ? 20 : 40), FLOOR - 4); c.lineTo(cx - R * .7, cy + R * .7); c.lineWidth = 1.5; c.setLineDash([4, 4]); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#333'; c.font = '13px Arial'; c.textAlign = 'center'; c.fillText('zoomed way in: where they touch', cx, cy + R + 18);
+    c.restore();
+  }
+  function drawChart() {
+    const { g: c, w, h } = fitCanvas(chart); c.clearRect(0, 0, w, h);
+    const l = 46, r = w - 12, top = 12, b = h - 24, t0 = Math.max(0, t - 12), t1 = Math.max(12, t);
+    const ymax = Math.max(20, Math.ceil(Math.max(S.s * N(), F) * 1.15 / 10) * 10);
+    const X = v => l + (r - l) * (v - t0) / (t1 - t0), Y = v => b - (b - top) * v / ymax;
+    c.strokeStyle = '#999'; c.lineWidth = 1; c.beginPath(); c.moveTo(l, top); c.lineTo(l, b); c.lineTo(r, b); c.stroke();
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'right'; c.textBaseline = 'middle';
+    c.fillText(ymax + ' N', l - 4, Y(ymax)); c.fillText('0', l - 4, b);
+    c.setLineDash([5, 4]); c.lineWidth = 1.5;
+    [[S.s * N(), 'μsN', '#7f1d1d'], [S.k * N(), 'μkN', '#f87171']].forEach(([v, lab, col]) => { c.strokeStyle = col; c.beginPath(); c.moveTo(l, Y(v)); c.lineTo(r, Y(v)); c.stroke(); c.fillStyle = col; c.textAlign = 'left'; c.fillText(lab, l + 4, Y(v) - 8); });
+    c.setLineDash([]);
+    [[1, '#2563eb'], [2, '#dc2626']].forEach(([i, col]) => { c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); hist.forEach((p, j) => j ? c.lineTo(X(p[0]), Y(p[i])) : c.moveTo(X(p[0]), Y(p[i]))); c.stroke(); });
+    c.font = 'bold 13px Arial'; c.textAlign = 'right'; c.fillStyle = '#2563eb'; c.fillText('— push', r, top + 6); c.fillStyle = '#dc2626'; c.fillText('— friction', r, top + 22);
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'center'; c.fillText('time (last 12 s)', (l + r) / 2, h - 6);
+  }
+  function ui() {
+    $('st').textContent = moving ? 'Sliding' : 'Stuck'; $('st').style.color = moving ? '#dc2626' : '#166534';
+    $('rF').textContent = Math.round(F) + ' N'; $('rf').textContent = Math.round(fric()) + ' N';
+    $('rS').textContent = (S.s * N()).toFixed(0) + ' N'; $('rK').textContent = (S.k * N()).toFixed(0) + ' N';
+    $('rv').textContent = v.toFixed(2) + ' m/s';
+  }
+  function reset() { F = 0; x = 0; v = 0; moving = false; ramp = false; t = 0; hist = []; shiftX = 0; $('F').value = 0; $('FVal').textContent = '0 N'; $('ramp').textContent = 'Push harder, slowly'; }
+  slider('F', v => v + ' N', val => { F = val; ramp = false; $('ramp').textContent = 'Push harder, slowly'; });
+  slider('m', v => v + ' kg', val => { m = val; });
+  document.querySelectorAll('input[name=surf]').forEach(r => r.addEventListener('change', () => { S = SURF[+r.value]; }));
+  $('tall').addEventListener('change', e => { tall = e.target.checked; });
+  $('ramp').addEventListener('click', () => { if (ramp) { ramp = false; $('ramp').textContent = 'Push harder, slowly'; } else { if (moving || F > S.s * N()) reset(); ramp = true; $('ramp').textContent = 'Hold this push'; } });
+  $('let').addEventListener('click', () => { F = 0; ramp = false; $('F').value = 0; $('FVal').textContent = '0 N'; $('ramp').textContent = 'Push harder, slowly'; });
+  $('reset').addEventListener('click', reset);
+  window.__demo = () => { reset(); ramp = true; for (let i = 0; i < 60 * 10; i++) step(1 / 60); F = 90; $('F').value = 90; $('FVal').textContent = '90 N'; for (let i = 0; i < 60; i++) step(1 / 60); };
+  let last = performance.now();
+  function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt); draw(); drawChart(); ui(); requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>const EQ = [{"sym": "f", "c": "#e5484d", "name": "Friction force, f", "u": "measured in newtons (N)", "what": "The sideways force where two surfaces touch. It always points against the sliding (or the push that's trying to cause sliding).", "real": "Brakes, shoes gripping the floor, and a match lighting all run on friction.", "pic": "<svg viewBox='0 0 300 80'><rect x='110' y='18' width='80' height='40' fill='#b7793f' stroke='#222' stroke-width='2'/><line x1='0' y1='58' x2='300' y2='58' stroke='#555' stroke-width='3'/><path d='M40 38 L100 38' stroke='#2563eb' stroke-width='6'/><path d='M108 38 L96 30 L96 46Z' fill='#2563eb'/><path d='M150 54 L95 54' stroke='#e5484d' stroke-width='6'/><path d='M88 54 L100 46 L100 62Z' fill='#e5484d'/><text x='40' y='28' font-size='14' fill='#2563eb'>push</text><text x='112' y='76' font-size='14' fill='#e5484d'>friction</text></svg>"}, {"sym": "≤", "c": "#f59e0b", "name": "at most", "what": "While the block is stuck, friction is only as big as it needs to be: exactly equal to your push. The equation gives the most it can ever be before the block slips."}, {"sym": "μ", "c": "#22a06b", "name": "Coefficient of friction, μ", "u": "no units, usually between 0 and about 1", "what": "How grippy the two surfaces are together. There are two: μ<sub>s</sub> (static) for getting started, and the smaller μ<sub>k</sub> (kinetic) for while it's sliding.", "real": "Rubber on dry concrete: about 1. Steel on ice: about 0.03 once moving. That's why you slip on ice.", "pic": "<svg viewBox='0 0 300 70'><path d='M10 40 l8 -10 l8 12 l8 -14 l8 13 l8 -11 l8 12 l8 -13 l8 10 l8 -12 l8 13' fill='none' stroke='#22a06b' stroke-width='3'/><text x='30' y='64' font-size='14' fill='#555'>rough: big μ</text><path d='M170 40 q15 -3 30 0 t30 0 t30 0 t30 0' fill='none' stroke='#22a06b' stroke-width='3'/><text x='180' y='64' font-size='14' fill='#555'>smooth: small μ</text></svg>"}, {"sym": "N", "c": "#3b82f6", "name": "Normal force, N", "u": "measured in newtons (N)", "what": "How hard the surfaces are pressed together. On flat ground it's the object's weight: mass × 9.8. Press twice as hard and you get twice the friction.", "real": "A full moving box is much harder to push than an empty one. Same floor, same box, more N."}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
