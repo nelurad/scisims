@@ -182,7 +182,7 @@
       <div class="box">
         <h2>Pusher</h2>
         <label class="slider">Height <b><span id="htVal"></span></b><input type="range" id="ht" min="1" max="2.2" step="0.05" value="1.7"></label>
-        <label class="slider">Effort <b><span id="effVal"></span></b><input type="range" id="eff" min="10" max="100" step="5" value="100"></label>
+        <label class="slider">Effort <b><span id="effVal"></span></b><input type="range" id="eff" min="10" max="100" step="5" value="50"></label>
         <p class="note">Pushes with <b id="pF"></b>. Bigger people are stronger, and can run faster to keep up.</p>
       </div>
       <div class="box">
@@ -382,12 +382,13 @@
     limb(c, L1, .085 * Hpx, pants); c.fillStyle = shoe; c.beginPath(); c.ellipse(L1[2][0] + .03 * Hpx, L1[2][1] - .012 * Hpx, .05 * Hpx, .025 * Hpx, 0, 0, 7); c.fill();
     // head
     // effort: redder face and more sweat the harder they push (cools down after letting go)
-    const E = pushingNow ? eff : cheer > 0 ? eff * Math.max(0, 1 - cheer / 2.5) : eff * .5, red = Math.pow(Math.max(0, (E - .15) / .85), 1.2);
+    const heavy = 1 / (1 + (force() / mass()) / 1.2), load = eff * heavy; // a light ball can't be pushed hard
+    const E = pushingNow ? load : cheer > 0 ? load * Math.max(0, 1 - cheer / 2.5) : load * .5, red = Math.pow(Math.max(0, (E - .15) / .85), 1.2);
     const mix = (a, b, k) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.substr(1 + i, 2), 16) * (1 - k) + parseInt(b.substr(1 + i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
     const face = mix(skin, '#e8433a', red * .8);
     c.fillStyle = face; c.beginPath(); c.arc(headX, headY, headR, 0, 7); c.fill();
     c.fillStyle = '#5b3a1e'; c.beginPath(); c.arc(headX - headR * .15, headY - headR * .2, headR * 1.02, Math.PI * 1.02, Math.PI * 1.95); c.fill();
-    const strain = pushingNow && eff >= .55;
+    const strain = pushingNow && E >= .5;
     c.fillStyle = '#111'; c.strokeStyle = '#111'; c.lineWidth = Math.max(1.5, headR * .12); c.lineCap = 'round';
     const ex = headX + headR * .45, ey = headY - headR * .05;
     if (strain) { c.beginPath(); c.moveTo(ex - headR * .2, ey - headR * .12); c.lineTo(ex + headR * .12, ey); c.lineTo(ex - headR * .2, ey + headR * .1); c.stroke(); }
@@ -457,7 +458,7 @@
     if (showF) {
       const F = pushing ? force() : (!running && t === 0 ? force() : 0), a = running ? acc() : (t === 0 ? force() / mass() : 0);
       if (F > 0) arrow(c, cxp - 14 - Math.min(240, 40 + F * 1.1), contactY + .1 * Hpx, cxp - 6, '#16a34a', 'Force (F) = ' + F + ' N', 8, true);
-      if (Math.abs(a) > .005) { const L = Math.min(300, 40 + 60 * Math.sqrt(Math.abs(a))) * Math.sign(a); arrow(c, ballX - L / 2, by - R - 44, ballX + L / 2, '#e5484d', 'Acceleration (a) = ' + (Math.abs(a) < .1 ? a.toFixed(3) : a.toFixed(2)) + ' m/s²', 7); }
+      if (Math.abs(a) > .005) { const L = Math.min(300, 40 + 60 * Math.sqrt(Math.abs(a))) * Math.sign(a); const ay = Math.min(by - R - 44, GY - .98 * Hpx); arrow(c, ballX - L / 2, ay, ballX + L / 2, '#e5484d', 'Acceleration (a) = ' + (Math.abs(a) < .1 ? a.toFixed(3) : a.toFixed(2)) + ' m/s²', 7); }
     }
     c.restore();
     c.fillStyle = '#0f172a'; c.font = 'bold 20px Arial'; c.textAlign = 'right'; c.textBaseline = 'alphabetic';
