@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pressure · PhysSims</title>
+<meta name="description" content="Drag a balloon down into the ocean and watch it get squeezed, then climb a mountain and see why chip bags puff up and your ears pop.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #dbe8ff; }
+  .stage { background: #f2f7ff; border-color: #9ab; }
+  .info, .embed-box { border-color: #9ab; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #9ab; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .air { position: relative; aspect-ratio: 5 / 2; background: #f2f7ff; border: 1px solid #9ab; }
+  .air canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stage canvas { cursor: ns-resize; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All PhysSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">PRESSURE!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">PRESSURE!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">THE DEEPER YOU GO, THE MORE IS PUSHING ON YOU!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">THE DEEPER YOU GO, THE MORE IS PUSHING ON YOU!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...pressure is the weight of all the water and air stacked above you, squeezing from every side.</p>
+    <div class="eq" id="eq" style="font-size:clamp(52px, 7.6vw, 110px)" role="group" aria-label="Pressure with depth. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Pressure</h1>
+  <p class="intro">You're always being squeezed: by the air above you, and underwater by the water above you too. That squeeze is pressure. The deeper you go, the more is stacked on top of you, and the harder it pushes.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="T"><canvas id="cv" role="img" aria-label="An ocean cross-section with a balloon you can drag deeper. Arrows show water pressing on it from every side."></canvas></div>
+      <p class="hint">Drag up and down in the water to move the balloon.</p>
+    </div>
+    <div class="side">
+      <div class="box" role="radiogroup" aria-label="Liquid">
+        <h2>Liquid</h2>
+        <label class="opt"><input type="radio" name="liq" value="1000"> Fresh water</label>
+        <label class="opt"><input type="radio" name="liq" value="1025" checked> Sea water</label>
+        <label class="opt"><input type="radio" name="liq" value="13534"> Mercury</label>
+      </div>
+      <div class="box rd">
+        Depth: <b id="rd"></b><br>
+        From the air above: <b id="ra"></b><br>
+        From the water above: <b id="rw"></b><br>
+        Total pressure: <b id="rp"></b><br>
+        Balloon size: <b id="rb"></b>
+      </div>
+      <div class="box">
+        <label class="slider">Depth <b><span id="depVal"></span></b><input type="range" id="dep" min="0" max="40" step="0.5" value="10"></label>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">Going up: chip bags and popping ears</h2>
+  <p class="hint" style="margin:0 0 8px">Air has weight too. Climb, and there's less air stacked above you, so the outside pressure drops. Anything sealed at the bottom now has more pressure inside than out.</p>
+  <div class="sim">
+    <div>
+      <div class="air"><canvas id="ac" role="img" aria-label="A height scale, a sealed chip bag that puffs up as you climb, and a cross-section of an ear whose eardrum bulges outward"></canvas></div>
+      <div class="btnrow"><button class="bigyellow" id="swallow" type="button">Swallow (open your ear tube)</button></div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <label class="slider">Height above sea level <b><span id="altVal"></span></b><input type="range" id="alt" min="0" max="9000" step="50" value="0"></label>
+        <div class="seg" id="places"></div>
+      </div>
+      <div class="box rd">
+        Outside air: <b id="po"></b><br>
+        Air trapped in your middle ear: <b id="pi"></b><br>
+        Push on your eardrum: <b id="pd"></b>
+        <div class="msg" id="earmsg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Pressure is weight spread over an area.</b> Picture a column of water sitting on top of a small square of you. The deeper you are, the taller and heavier that column. Every 10 metres of sea water adds about one more atmosphere, the same as all the air above you.</li>
+      <li><b>It pushes from every side, not just from above.</b> Fluids squeeze in all directions equally at a given depth. That's why the balloon shrinks evenly instead of being flattened, and why the arrows are the same length all around.</li>
+      <li><b>Squeezed gas gets smaller.</b> Double the pressure and a gas takes up half the space (Boyle's law). At 10 m the balloon is half its surface size; at 30 m it's a quarter. Divers have to breathe out while rising so the air in their lungs doesn't over-expand.</li>
+      <li><b>Air thins out as you climb.</b> Pressure drops by about half every 5.5 km. A bag of chips sealed at sea level has sea-level air inside, so it puffs up in the mountains or on a plane.</li>
+      <li><b>Your ears pop to even things out.</b> Air trapped behind your eardrum pushes it outward when the outside pressure drops. Swallowing or yawning opens the tube from your throat to your middle ear (the Eustachian tube) for a moment, the pressures even out, and you hear the pop.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Find the depth where the water adds as much pressure as the whole atmosphere (total = 2 atm). Then switch to mercury: how deep do you need to go now? (About 76 cm. That's how the first barometers measured air pressure.)</p>
+    <p>Climb to plane cabin height without swallowing and watch the eardrum. Swallow, then come back down to sea level. Now it bulges the other way, which is why landing often hurts more.</p>
+    <h2>Keep in mind</h2>
+    <p>The air formula here is a simple approximation (pressure halves every 5.5 km) and real weather shifts it a bit. Planes fly near 11 km but keep the cabin at a pressure like 1.8 to 2.4 km up. A straw works the same way: you lower the pressure in your mouth, and the air pressing on the drink pushes it up the straw.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/physics/pressure/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Pressure&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Ling, S. J., Sanny, J., &amp; Moebs, W. (2016). <i>University Physics, Volume 1</i>, Section 14.2: Pressure, and Section 14.3: Pascal's principle and hydraulics. OpenStax. https://openstax.org/books/university-physics-volume-1/pages/14-2-pressure</li>
+        <li>NOAA Ocean Service. How does pressure change with ocean depth? https://oceanservice.noaa.gov/facts/pressure.html</li>
+        <li>U.S. Standard Atmosphere, 1976. NOAA, NASA, and U.S. Air Force. Washington, DC: U.S. Government Printing Office.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const P0 = 101.325, G = 9.8, cv = $('cv'), W = 600, H = 400, SURF = 60, PXM = (H - SURF - 14) / 40;
+  let rho = 1025, depth = 10;
+  const Pw = () => rho * G * depth / 1000, Pt = () => P0 + Pw();
+  const atm = p => (p / P0).toFixed(2) + ' atm';
+  function arrowIn(c, x, y, ang, L, col) {
+    const ux = Math.cos(ang), uy = Math.sin(ang), x1 = x + ux * (L + 6), y1 = y + uy * (L + 6);
+    c.strokeStyle = c.fillStyle = col; c.lineWidth = 3; c.beginPath(); c.moveTo(x1 + ux * 0, y1); c.lineTo(x + ux * 10, y + uy * 10); c.stroke();
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + ux * 11 - uy * 6, y + uy * 11 + ux * 6); c.lineTo(x + ux * 11 + uy * 6, y + uy * 11 - ux * 6); c.fill();
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv), s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
+    c.clearRect(0, 0, w, h); c.save(); c.translate(ox, oy); c.scale(s, s);
+    const merc = rho > 5000;
+    const gr = c.createLinearGradient(0, SURF, 0, H);
+    if (merc) { gr.addColorStop(0, '#d1d5db'); gr.addColorStop(1, '#6b7280'); } else { gr.addColorStop(0, '#7dd3fc'); gr.addColorStop(1, '#0c4a6e'); }
+    c.fillStyle = '#e0f2fe'; c.fillRect(-ox / s, -oy / s, W + 2 * ox / s, SURF + oy / s);
+    c.fillStyle = gr; c.fillRect(-ox / s, SURF, W + 2 * ox / s, H - SURF + oy / s);
+    // depth scale
+    c.font = '12px Arial'; c.textAlign = 'left'; c.textBaseline = 'middle';
+    for (let d = 0; d <= 40; d += 5) { const y = SURF + d * PXM; c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y); c.lineTo(d % 10 ? 8 : 16, y); c.stroke(); if (d % 10 === 0) { c.fillStyle = d > 15 ? '#fff' : '#0c4a6e'; c.fillText(d + ' m', 20, y); } }
+    // markers
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.font = '12px Arial'; c.textAlign = 'left';
+    if (!merc) { c.fillText('— 3 m: deep end of a pool', 64, SURF + 3 * PXM); c.fillText('— 18 m: beginner scuba limit', 64, SURF + 18 * PXM); c.fillText('— 40 m: recreational scuba limit', 64, SURF + 40 * PXM - 6); }
+    // balloon
+    const bx = 330, by = SURF + depth * PXM, r = 34 * Math.cbrt(P0 / Pt());
+    const L = Math.min(70, 8 + Pt() / P0 * 9);
+    // the column above
+    c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(bx - 34, SURF, 68, Math.max(0, by - r - SURF));
+    if (by - r - SURF > 150 + 2 * L) { c.save(); c.translate(bx - 50, (SURF + by - r) / 2); c.fillStyle = '#fff'; c.font = '12px Arial'; c.textAlign = 'center'; c.rotate(-Math.PI / 2); c.fillText(merc ? 'all this mercury presses down' : 'all this water presses down', 0, 0); c.restore(); }
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; arrowIn(c, bx + Math.cos(a) * r, by + Math.sin(a) * r, a, Math.min(L, 70), '#fde047'); }
+    const bg = c.createRadialGradient(bx - r * .35, by - r * .35, r * .1, bx, by, r);
+    bg.addColorStop(0, '#fecaca'); bg.addColorStop(1, '#dc2626');
+    c.fillStyle = bg; c.beginPath(); c.arc(bx, by, r, 0, 7); c.fill();
+    c.strokeStyle = '#7f1d1d'; c.lineWidth = 1.5; c.stroke();
+    c.beginPath(); c.moveTo(bx, by + r); c.lineTo(bx - 3, by + r + 6); c.lineTo(bx + 3, by + r + 6); c.fillStyle = '#7f1d1d'; c.fill();
+    // surface-size ghost
+    c.setLineDash([4, 4]); c.strokeStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(bx, by, 34, 0, 7); c.stroke(); c.setLineDash([]);
+    // surface
+    c.strokeStyle = '#0369a1'; c.lineWidth = 2; c.beginPath(); for (let x = 0; x <= W; x += 6) { const y = SURF + Math.sin(x * .05 + t * 2) * 2; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+    c.fillStyle = '#0c4a6e'; c.font = 'bold 14px Arial'; c.textAlign = 'left'; c.fillText('Air presses on the surface: 1 atm', 12, 24);
+    // mini graph
+    const gx = 440, gy = 100, gw = 140, gh = 120, pmax = P0 + rho * G * 40 / 1000;
+    c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(gx - 30, gy - 24, gw + 42, gh + 48);
+    c.strokeStyle = '#334155'; c.lineWidth = 1; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx, gy + gh); c.lineTo(gx + gw, gy + gh); c.stroke();
+    c.strokeStyle = '#2563eb'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(gx + gw * P0 / pmax, gy); c.lineTo(gx + gw, gy + gh); c.stroke();
+    c.fillStyle = '#dc2626'; c.beginPath(); c.arc(gx + gw * Pt() / pmax, gy + gh * depth / 40, 5, 0, 7); c.fill();
+    c.fillStyle = '#111'; c.font = '11px Arial'; c.textAlign = 'center'; c.fillText('pressure →', gx + gw / 2, gy + gh + 16);
+    c.fillText('depth ↓', gx - 2, gy - 12); c.textAlign = 'left'; c.fillText('straight line!', gx + 6, gy + gh - 10);
+    c.restore();
+    $('rd').textContent = depth.toFixed(1) + ' m'; $('ra').textContent = P0.toFixed(0) + ' kPa';
+    $('rw').textContent = Pw().toFixed(0) + ' kPa'; $('rp').textContent = Pt().toFixed(0) + ' kPa = ' + atm(Pt());
+    $('rb').textContent = Math.round(100 * P0 / Pt()) + '% of its surface volume';
+  }
+  let t = 0;
+  const depEl = slider('dep', v => v + ' m', v => { depth = v; });
+  document.querySelectorAll('input[name=liq]').forEach(r => r.addEventListener('change', () => { rho = +r.value; }));
+  let dragging = false;
+  const setFromPointer = e => { const r = cv.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H), y = (e.clientY - r.top - (r.height - H * s) / 2) / s; depth = Math.max(0, Math.min(40, Math.round((y - SURF) / PXM * 2) / 2)); depEl.value = depth; $('depVal').textContent = depth + ' m'; };
+  cv.addEventListener('pointerdown', e => { dragging = true; cv.setPointerCapture(e.pointerId); setFromPointer(e); });
+  cv.addEventListener('pointermove', e => { if (dragging) setFromPointer(e); });
+  cv.addEventListener('pointerup', () => { dragging = false; });
+  cv.style.touchAction = 'none';
+
+  // ---- air panel ----
+  const ac = $('ac'), AW = 750, AH = 300;
+  let alt = 0, pin = P0, popT = -9;
+  const Pair = a => P0 * Math.pow(0.5, a / 5500);
+  const PLACES = [['Sea level', 0], ['Denver', 1600], ['Plane cabin', 2400], ['Mt. Everest', 8850]];
+  $('places').innerHTML = PLACES.map(([n, a]) => `<button type="button" data-a="${a}">${n}</button>`).join('');
+  const altEl = slider('alt', v => v.toLocaleString() + ' m', v => { alt = v; });
+  $('places').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { alt = +b.dataset.a; altEl.value = alt; $('altVal').textContent = alt.toLocaleString() + ' m'; }));
+  $('swallow').addEventListener('click', () => { if (Math.abs(pin - Pair(alt)) > .5) popT = t; pin = Pair(alt); });
+  function drawAir() {
+    const { g: c, w, h } = fitCanvas(ac), s = Math.min(w / AW, h / AH), ox = (w - AW * s) / 2, oy = (h - AH * s) / 2;
+    c.clearRect(0, 0, w, h); c.save(); c.translate(ox, oy); c.scale(s, s);
+    const po = Pair(alt), diff = pin - po;
+    // height scale
+    const hx = 40, top = 30, bot = 270, Y = a => bot - (bot - top) * a / 9000;
+    const sky = c.createLinearGradient(0, top, 0, bot); sky.addColorStop(0, '#1e3a8a'); sky.addColorStop(1, '#bae6fd');
+    c.fillStyle = sky; c.fillRect(hx, top, 150, bot - top);
+    c.fillStyle = '#78716c'; c.beginPath(); c.moveTo(hx, bot); c.lineTo(hx + 40, Y(1600)); c.lineTo(hx + 70, Y(4000)); c.lineTo(hx + 105, Y(8850)); c.lineTo(hx + 135, Y(5200)); c.lineTo(hx + 150, bot); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(hx + 92, Y(7200)); c.lineTo(hx + 105, Y(8850)); c.lineTo(hx + 116, Y(7400)); c.fill();
+    c.fillStyle = '#111'; c.font = '12px Arial'; c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (let a = 0; a <= 9000; a += 3000) c.fillText(a / 1000 + ' km', hx - 4, Y(a));
+    // marker
+    const my = Y(alt); c.fillStyle = '#facc15'; c.strokeStyle = '#111'; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(hx + 75, my, 7, 0, 7); c.fill(); c.stroke();
+    c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = 'bold 12px Arial'; c.fillText('you', hx + 86, my);
+    // air dots density
+    c.fillStyle = 'rgba(255,255,255,.75)';
+    for (let i = 0; i < 160; i++) { const a = ((i * 977) % 9000), x = hx + 4 + ((i * 53) % 142); if (((i * 7919) % 1000) / 1000 < Math.pow(.5, a / 5500)) { c.beginPath(); c.arc(x, Y(a), 1.6, 0, 7); c.fill(); } }
+    c.fillStyle = '#111'; c.font = '12px Arial'; c.textAlign = 'center'; c.fillText('dots = air', hx + 75, bot + 16);
+    // chip bag
+    const cx = 330, cy = 150, ratio = Math.min(1.9, pin === pin ? P0 / po : 1), puff = Math.min(1, (ratio - 1) / .9);
+    const bw = 110 + 16 * puff, bh = 150;
+    c.fillStyle = '#f97316'; c.strokeStyle = '#7c2d12'; c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(cx - bw / 2, cy - bh / 2);
+    c.quadraticCurveTo(cx, cy - bh / 2 - 8 - 12 * puff, cx + bw / 2, cy - bh / 2);
+    c.quadraticCurveTo(cx + bw / 2 + 4 + 34 * puff, cy, cx + bw / 2, cy + bh / 2);
+    c.quadraticCurveTo(cx, cy + bh / 2 + 8 + 12 * puff, cx - bw / 2, cy + bh / 2);
+    c.quadraticCurveTo(cx - bw / 2 - 4 - 34 * puff, cy, cx - bw / 2, cy - bh / 2);
+    c.fill(); c.stroke();
+    c.fillStyle = '#facc15'; c.fillRect(cx - bw / 2 - 2, cy - bh / 2 - 4, bw + 4, 10); c.fillRect(cx - bw / 2 - 2, cy + bh / 2 - 6, bw + 4, 10);
+    c.fillStyle = '#fff'; c.font = 'bold 22px Arial'; c.textAlign = 'center'; c.fillText('CHIPS', cx, cy - 8);
+    c.font = '12px Arial'; c.fillText('sealed at sea level', cx, cy + 16);
+    c.fillStyle = '#111'; c.font = '13px Arial'; c.fillText(puff < .05 ? 'relaxed' : puff < .5 ? 'puffing up' : 'tight as a drum!', cx, cy + bh / 2 + 34);
+    // ear
+    const ex = 560, ey = 150;
+    c.fillStyle = '#fde2cf'; c.strokeStyle = '#9a3412'; c.lineWidth = 2;
+    c.beginPath(); c.roundRect(ex - 120, ey - 26, 120, 52, 10); c.fill(); c.stroke(); // ear canal
+    c.beginPath(); c.ellipse(ex + 60, ey, 60, 62, 0, 0, 7); c.fillStyle = '#fef3c7'; c.fill(); c.stroke(); // middle ear
+    c.beginPath(); c.moveTo(ex + 90, ey + 52); c.quadraticCurveTo(ex + 120, ey + 110, ex + 150, ey + 130); c.lineWidth = 12; c.strokeStyle = popT > t - .6 ? '#22c55e' : '#d6a891'; c.stroke(); // eustachian tube
+    const bulge = Math.max(-28, Math.min(28, diff * 2.2)); // + means pushed outward (toward canal, left)
+    c.strokeStyle = '#b91c1c'; c.lineWidth = 5; c.beginPath(); c.moveTo(ex, ey - 40); c.quadraticCurveTo(ex - bulge * 2, ey, ex, ey + 40); c.stroke();
+    c.fillStyle = '#111'; c.font = '12px Arial'; c.textAlign = 'center';
+    c.fillText('ear canal', ex - 66, ey - 36); c.fillText('(outside air)', ex - 66, ey + 42);
+    c.fillText('middle ear', ex + 64, ey - 8); c.fillText('(trapped air)', ex + 64, ey + 8);
+    c.fillText('eardrum', ex, ey - 50); c.textAlign = 'right'; c.fillText('tube to throat', ex + 100, ey + 112); c.textAlign = 'center';
+    if (popT > t - 1) { c.fillStyle = '#16a34a'; c.font = 'bold 26px Arial'; c.fillText('POP!', ex - 60, ey - 70); }
+    c.restore();
+    $('po').textContent = po.toFixed(1) + ' kPa'; $('pi').textContent = pin.toFixed(1) + ' kPa';
+    $('pd').textContent = Math.abs(diff) < .3 ? 'even' : (Math.abs(diff).toFixed(1) + ' kPa ' + (diff > 0 ? 'outward' : 'inward'));
+    $('earmsg').textContent = Math.abs(diff) < 1 ? 'Ears feel normal.' : Math.abs(diff) < 4 ? 'Ears feel full. Try swallowing.' : 'Ouch! The eardrum is stretched ' + (diff > 0 ? 'outward. Swallow!' : 'inward. Swallow!');
+  }
+  window.__demo = () => {};
+  let last = performance.now();
+  function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; draw(); drawAir(); requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>const EQ = [{"sym": "P", "c": "#e5484d", "name": "Pressure, P", "u": "pascals (Pa); 1 atmosphere ≈ 101,000 Pa", "what": "Force spread over an area: how hard something presses on each square metre. A fluid presses with the same pressure in every direction at a given depth.", "real": "Snowshoes spread your weight over a big area, so the pressure on the snow is small and you don't sink.", "pic": "<svg viewBox='0 0 300 90'><circle cx='150' cy='45' r='22' fill='#dc2626'/><g fill='#eab308'><path d='M150 5 l-7 12 h14z'/><path d='M150 85 l-7 -12 h14z'/><path d='M110 45 l12 -7 v14z'/><path d='M190 45 l-12 -7 v14z'/></g><text x='215' y='50' font-size='13' fill='#555'>same from</text><text x='215' y='66' font-size='13' fill='#555'>every side</text></svg>"}, {"sym": "=", "c": "#f59e0b", "name": "equals", "what": "The pressure at any depth is what was already pressing on the surface, plus the weight of the fluid stacked above you."}, {"sym": "P<sub>0</sub>", "c": "#8b5cf6", "name": "Pressure at the surface, P₀", "u": "about 101 kPa at sea level", "what": "The air above the water is already pushing down on it. That's 1 atmosphere: the weight of a 100-km-tall column of air.", "real": "On every square centimetre of you, the air pushes with the weight of about 1 kg. You don't feel it because your body pushes back equally."}, {"sym": "+&thinsp;ρ", "c": "#22a06b", "name": "Density of the fluid, ρ (rho)", "u": "kg per cubic metre", "what": "How heavy the fluid is for its size. Heavier fluid stacked above you means more pressure for the same depth.", "real": "Mercury is 13.5 times denser than water, so 76 cm of mercury presses as hard as 10 m of water."}, {"sym": "g", "c": "#e5484d", "name": "Gravity, g", "u": "9.8 m/s²", "what": "Pressure comes from the weight of the fluid, and weight comes from gravity. With no gravity, the water wouldn't press down."}, {"sym": "h", "c": "#3b82f6", "name": "Depth, h", "u": "metres", "what": "How far below the surface you are. Pressure grows in a straight line with depth: every 10 m of sea water adds about 1 atmosphere.", "real": "At the bottom of the Mariana Trench, 11 km down, the pressure is over 1,000 atmospheres.", "pic": "<svg viewBox='0 0 300 90'><rect x='0' y='10' width='300' height='80' fill='#bae6fd'/><g fill='#0c4a6e'><circle cx='60' cy='25' r='14'/><circle cx='150' cy='50' r='10'/><circle cx='240' cy='78' r='7'/></g><text x='60' y='8' font-size='11' text-anchor='middle' fill='#555'>0 m</text><text x='150' y='34' font-size='11' text-anchor='middle' fill='#0c4a6e'>10 m</text><text x='240' y='64' font-size='11' text-anchor='middle' fill='#0c4a6e'>30 m</text></svg>"}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
