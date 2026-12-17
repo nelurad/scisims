@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrices as Transformations · MLSims</title>
+<meta name="description" content="A 2×2 matrix stretches, turns, and flips the whole plane. Drag the two basis arrows and watch the grid, a picture, the determinant, the inverse, and the transpose respond.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .stage { aspect-ratio: 1 / 1; }
+  .stage canvas { cursor: grab; }
+  .mat { font: 22px "Courier New", monospace; display: inline-grid; grid-template-columns: auto auto; gap: 2px 18px; padding: 4px 12px; border-left: 2px solid #333; border-right: 2px solid #333; border-radius: 6px; margin: 4px 0; }
+  .mat .c1 { color: #d0342c; } .mat .c2 { color: #1f9d55; }
+  .big { font-size: 24px; font-weight: bold; color: #5b3fa8; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">MATRICES!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">MATRICES!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">THE COLUMNS SAY WHERE THE ARROWS LAND!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">THE COLUMNS SAY WHERE THE ARROWS LAND!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...a matrix moves all of space at once, keeping grid lines straight and evenly spaced.</p>
+    <div class="eq" id="eq" style="font-size:clamp(32px, 5.6vw, 88px)" role="group" aria-label="Matrix times vector. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Matrices as Transformations</h1>
+  <p class="intro">A matrix is a machine that moves every point in space. Its columns tell you where the two basic arrows, î (one step right) and ĵ (one step up), land. Everything else follows along. Drag the arrow tips.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="T"><canvas id="cv" role="img" aria-label="A grid transformed by a 2 by 2 matrix, with the two basis vectors draggable"></canvas></div>
+      <p class="hint">Drag the red tip (where î lands) and the green tip (where ĵ lands). The faint grid is the original space.</p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>The matrix A</h2>
+        <div class="mat"><span class="c1" id="a"></span><span class="c2" id="b"></span><span class="c1" id="c"></span><span class="c2" id="d"></span></div>
+        <div class="hint">Red column = where î goes. Green column = where ĵ goes.</div>
+      </div>
+      <div class="box">
+        <h2>Presets</h2>
+        <div class="seg" id="pre">
+          <button type="button" data-m="1,0,0,1">Identity</button><button type="button" data-m="2,0,0,0.5">Stretch</button><button type="button" data-m="0.707,0.707,-0.707,0.707">Rotate 45°</button><button type="button" data-m="1,0,1,1">Shear</button><button type="button" data-m="-1,0,0,1">Flip</button><button type="button" data-m="1,0.5,2,1">Squash flat</button>
+        </div>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="inv"> Undo it (inverse A⁻¹)</label>
+        <label class="opt"><input type="checkbox" id="tr"> Transpose instead (Aᵀ)</label>
+      </div>
+      <div class="box rd">
+        <h2>Determinant</h2>
+        det A = <span class="big" id="det"></span>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Columns are destinations.</b> Multiplying A by a vector (x, y) gives x times the first column plus y times the second. So once you know where î and ĵ land, you know where everything lands. Grid lines stay straight, parallel, and evenly spaced: that's what "linear" means.</li>
+      <li><b>The determinant is the area scale.</b> The yellow square starts with area 1. After the transformation its area is |det A|. A negative determinant means space got flipped over, like a mirror image (watch the blue letter F).</li>
+      <li><b>The inverse undoes it.</b> A⁻¹ puts every point back. It only exists if det A isn't 0. Try "Squash flat": the whole plane collapses onto a line, information is lost, and there's no way back.</li>
+      <li><b>The transpose swaps rows and columns.</b> Aᵀ has the same determinant as A but usually moves space differently. In ML it shows up constantly, for example in backpropagation and in the formula for a dot product, aᵀb.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Drag the green tip onto the red arrow's line and watch the determinant hit 0 and the grid collapse. Pick "Rotate 45°" and check that the determinant is 1 (rotations don't change area). Pick "Shear" and turn on the transpose to see a different shear.</p>
+    <h2>Keep in mind</h2>
+    <p>Every layer of a neural network starts with a matrix multiplication: W times the input. It's this same idea in hundreds or thousands of dimensions, followed by a bend (the activation function), so the network can do more than straight-line moves.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/matrices/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Matrices as Transformations&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Strang, G. (2016). <i>Introduction to Linear Algebra</i> (5th ed.), Chapters 2 and 5. Wellesley-Cambridge Press.</li>
+        <li>Deisenroth, M. P., Faisal, A. A., &amp; Ong, C. S. (2020). <i>Mathematics for Machine Learning</i>, Chapter 2. Cambridge University Press.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  let A = [1, 0.5, 0.3, 1.2], drag = -1, view; // a c / b d  stored as [a, b, c, d] with columns (a,b) (c,d)
+  const det = M => M[0] * M[3] - M[2] * M[1];
+  const eff = () => { let M = A.slice(); if ($('tr').checked) M = [M[0], M[2], M[1], M[3]]; if ($('inv').checked) { const D = det(M); if (Math.abs(D) < 1e-6) return null; M = [M[3] / D, -M[1] / D, -M[2] / D, M[0] / D]; } return M; };
+  function draw() {
+    const { g: c, w, h } = fitCanvas($('cv')); c.clearRect(0, 0, w, h); const S = Math.min(w, h) / 7, ox = w / 2, oy = h / 2, P = (x, y) => [ox + x * S, oy - y * S]; view = { S, ox, oy };
+    c.strokeStyle = '#ece6f6'; c.lineWidth = 1; for (let i = -6; i <= 6; i++) { c.beginPath(); c.moveTo(...P(i, -6)); c.lineTo(...P(i, 6)); c.moveTo(...P(-6, i)); c.lineTo(...P(6, i)); c.stroke(); }
+    const M = eff();
+    if (!M) { c.fillStyle = '#d0342c'; c.font = 'bold 16px Arial'; c.textAlign = 'center'; c.fillText('No inverse: this matrix squashed space flat.', w / 2, 30); }
+    const T = (x, y) => M ? P(M[0] * x + M[2] * y, M[1] * x + M[3] * y) : P(x, y);
+    if (M) { c.strokeStyle = 'rgba(91,63,168,.45)'; c.lineWidth = 1.2; for (let i = -8; i <= 8; i++) { c.beginPath(); c.moveTo(...T(i, -8)); c.lineTo(...T(i, 8)); c.stroke(); c.beginPath(); c.moveTo(...T(-8, i)); c.lineTo(...T(8, i)); c.stroke(); }
+      c.fillStyle = 'rgba(246,236,60,.55)'; c.strokeStyle = '#b8a800'; c.lineWidth = 2; c.beginPath(); c.moveTo(...T(0, 0)); c.lineTo(...T(1, 0)); c.lineTo(...T(1, 1)); c.lineTo(...T(0, 1)); c.closePath(); c.fill(); c.stroke();
+      // picture: a little "F" so flips are visible
+      c.strokeStyle = '#1f4e8c'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(...T(-2.2, 0.6)); c.lineTo(...T(-2.2, 2.2)); c.lineTo(...T(-1.2, 2.2)); c.moveTo(...T(-2.2, 1.4)); c.lineTo(...T(-1.5, 1.4)); c.stroke(); }
+    const arrow = (x, y, col, lab) => { const [x0, y0] = P(0, 0), [x1, y1] = P(x, y), a = Math.atan2(y1 - y0, x1 - x0); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - 14 * Math.cos(a - .4), y1 - 14 * Math.sin(a - .4)); c.lineTo(x1 - 14 * Math.cos(a + .4), y1 - 14 * Math.sin(a + .4)); c.fill(); c.font = 'bold 16px Arial'; c.fillText(lab, x1 + 8, y1 - 8); };
+    if (M) { arrow(M[0], M[1], '#d0342c', $('inv').checked || $('tr').checked ? '' : 'î'); arrow(M[2], M[3], '#1f9d55', $('inv').checked || $('tr').checked ? '' : 'ĵ'); }
+    if (!$('inv').checked && !$('tr').checked) [[A[0], A[1], '#d0342c'], [A[2], A[3], '#1f9d55']].forEach(([x, y, col]) => { const [px, py] = P(x, y); c.fillStyle = '#fff'; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(px, py, 10, 0, 7); c.fill(); c.stroke(); });
+    const f = v => (Math.abs(v) < .005 ? 0 : v).toFixed(2); $('a').textContent = f(A[0]); $('c').textContent = f(A[1]); $('b').textContent = f(A[2]); $('d').textContent = f(A[3]);
+    const D = det(A); $('det').textContent = f(D);
+    $('msg').textContent = Math.abs(D) < .05 ? 'Zero: space is squashed onto a line. No inverse exists.' : D < 0 ? `Negative: space is flipped, and areas are scaled by ${Math.abs(D).toFixed(2)}.` : `Areas are scaled by ${D.toFixed(2)}.`;
+  }
+  const cv = $('cv'), pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - view.ox) / view.S, -(e.clientY - r.top - view.oy) / view.S]; };
+  cv.addEventListener('pointerdown', e => { if ($('inv').checked || $('tr').checked) return; const [x, y] = pos(e); const d1 = Math.hypot(x - A[0], y - A[1]), d2 = Math.hypot(x - A[2], y - A[3]); drag = Math.min(d1, d2) < .5 ? (d1 < d2 ? 0 : 1) : -1; if (drag >= 0) cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (drag < 0) return; let [x, y] = pos(e); x = Math.round(x * 4) / 4; y = Math.round(y * 4) / 4; A[2 * drag] = Math.max(-4, Math.min(4, x)); A[2 * drag + 1] = Math.max(-4, Math.min(4, y)); draw(); });
+  cv.addEventListener('pointerup', () => { drag = -1; });
+  document.querySelectorAll('#pre button').forEach(bt => bt.addEventListener('click', () => { const m = bt.dataset.m.split(',').map(Number); A = [m[0], m[1], m[2], m[3]]; draw(); }));
+  ['inv', 'tr'].forEach(id => $(id).addEventListener('change', draw)); addEventListener('resize', draw); draw();
+})();
+</script>
+<script>const EQ = [{"sym": "A", "c": "#5b3fa8", "name": "The matrix, A", "what": "A grid of numbers. For a 2×2 matrix: the first column is where î = (1, 0) lands, the second is where ĵ = (0, 1) lands.", "real": "In a neural network layer, A is the weight matrix W, with millions of entries learned during training."}, {"sym": "x", "c": "#3b82f6", "name": "The input vector, x = (x₁, x₂)", "what": "Any point or arrow in space. x₁ says how many î steps, x₂ how many ĵ steps."}, {"sym": "=", "c": "#f59e0b", "name": "equals", "what": "Multiplying gives the new location."}, {"sym": "x₁", "c": "#3b82f6", "name": "First coordinate, x₁", "what": "How much of the first column to use."}, {"sym": "(col&thinsp;1)", "c": "#d0342c", "name": "First column", "what": "Where î landed: the red arrow.", "pic": "<svg viewBox='0 0 300 100'><line x1='40' y1='80' x2='140' y2='40' stroke='#d0342c' stroke-width='4'/><line x1='140' y1='40' x2='190' y2='-0' stroke='#1f9d55' stroke-width='4' transform='translate(0,25)'/><circle cx='190' cy='25' r='6' fill='#3b82f6'/><text x='200' y='30' font-size='13' fill='#555'>x₁·red + x₂·green</text></svg>"}, {"sym": "+&thinsp;x₂", "c": "#3b82f6", "name": "Plus the second coordinate, x₂", "what": "How much of the second column to add on."}, {"sym": "(col&thinsp;2)", "c": "#1f9d55", "name": "Second column", "what": "Where ĵ landed: the green arrow. Adding scaled columns like this is called a linear combination."}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
