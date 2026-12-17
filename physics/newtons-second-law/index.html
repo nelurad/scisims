@@ -83,7 +83,7 @@
   .seg { display: flex; gap: 6px; flex-wrap: wrap; }
   .seg button { font: 14px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 5px 9px; cursor: pointer; }
   .seg button.on { background: #f6ec3c; font-weight: bold; }
-  @media (max-width: 560px) { #stage { aspect-ratio: 1 / 1; } #stage .readout { font-size: 12px; padding: 3px 7px; } #stage .readout b { font-size: 14px; } }
+  @media (max-width: 560px) { #stage { aspect-ratio: 3 / 4; } #stage .readout { font-size: 12px; padding: 3px 7px; } #stage .readout b { font-size: 14px; } }
   .runchip { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; }
   .runchip i { width: 14px; height: 4px; display: inline-block; }
   /* ---------- law header: glowing title, slogan, interactive equation ---------- */
@@ -255,7 +255,7 @@
     { name: 'Stone boulder', mass: r => 2600 * 4 / 3 * Math.PI * r ** 3, c1: '#d6d3d1', c2: '#a8a29e', c3: '#57534e', kind: 'stone' },
   ];
   const cv = $('cv'), chart = $('chart');
-  let W = 900; const H = 600, GY = 520, PPM = 170, PUSH_T = 3, RUN_T = 6, MU = 0.05, G = 9.8;
+  let W = 900, PPM = 170, SX = 330, CAM = 0; const H = 600, GY = 520, PUSH_T = 3, RUN_T = 6, MU = 0.05, G = 9.8;
   let ht = 1.7, eff = 1, mat = 2, rad = 0.6, fric = false, speed = 1, playing = true, showF = true;
   let hipOff = -100, x = 0, v = 0, t = 0, running = false, pushing = false, px = 0, pv = 0, walk = 0, cheer = 0, leftHands = '';
   let runs = [], cur = null;
@@ -424,11 +424,13 @@
     return hipX;
   }
   function draw() {
-    const { g: c, w, h } = fitCanvas(cv); W = w < 560 ? 640 : 900; const phone = W < 900, s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
+    const { g: c, w, h } = fitCanvas(cv); W = w < 560 ? 640 : 900; const phone = W < 900, s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = phone ? h - H * s : (h - H * s) / 2;
     c.clearRect(0, 0, w, h); c.save(); c.translate(ox, oy); c.scale(s, s);
-    const R = rad * PPM, Hpx = ht * PPM, startX = 330;
+    // zoom out when the ball or person gets big, so the whole scene stays in view
+    PPM = Math.min(170, (W - 70) / (.8 * ht + 2 * rad), (GY - 140) / (2 * rad), (GY - 110) / ht); SX = 40 + .8 * ht * PPM;
+    const R = rad * PPM, Hpx = ht * PPM, startX = SX;
     const ballX = startX + R + x * PPM, pushPose = pushing || (!running && t === 0), personX = startX + px * PPM + hipOff;
-    const cam = Math.max(0, Math.min(ballX - W * .55, pushPose ? 1e9 : personX - 160));
+    const cam = CAM = Math.max(0, Math.min(ballX - Math.max(W * .55, SX + R), pushPose ? 1e9 : personX - 160));
     // sky
     const sky = c.createLinearGradient(0, 0, 0, GY); sky.addColorStop(0, '#bfe3ff'); sky.addColorStop(1, '#f0f9ff');
     c.fillStyle = sky; c.fillRect(-ox / s, -oy / s, W + 2 * ox / s, GY + oy / s);
@@ -505,10 +507,10 @@
   // drag the ball to resize it (its left side stays put, so drag right to grow)
   let sizing = false;
   const toWorld = e => { const b = cv.getBoundingClientRect(), s = Math.min(b.width / W, b.height / H); return [(e.clientX - b.left - (b.width - W * s) / 2) / s, (e.clientY - b.top - (b.height - H * s) / 2) / s]; };
-  const camNow = () => Math.max(0, 330 + rad * PPM * 2 + x * PPM - rad * PPM - W * .55);
-  cv.addEventListener('pointerdown', e => { if (running) return; const [px0, py0] = toWorld(e), cx = 330 + rad * PPM - camNow(), cy = GY - rad * PPM; if (Math.hypot(px0 - cx, py0 - cy) < rad * PPM + 30) { sizing = true; cv.setPointerCapture(e.pointerId); } });
-  cv.addEventListener('pointermove', e => { const [px0, py0] = toWorld(e), cx = 330 + rad * PPM - camNow(), cy = GY - rad * PPM;
-    if (sizing) setRad((px0 + camNow() - 330) / 2 / PPM);
+  const camNow = () => CAM;
+  cv.addEventListener('pointerdown', e => { if (running) return; const [px0, py0] = toWorld(e), cx = SX + rad * PPM - camNow(), cy = GY - rad * PPM; if (Math.hypot(px0 - cx, py0 - cy) < rad * PPM + 30) { sizing = true; cv.setPointerCapture(e.pointerId); } });
+  cv.addEventListener('pointermove', e => { const [px0, py0] = toWorld(e), cx = SX + rad * PPM - camNow(), cy = GY - rad * PPM;
+    if (sizing) setRad((px0 + camNow() - SX) / 2 / PPM);
     else cv.style.cursor = !running && Math.hypot(px0 - cx, py0 - cy) < rad * PPM + 30 ? 'ew-resize' : 'default'; });
   cv.addEventListener('pointerup', () => { sizing = false; });
   cv.style.touchAction = 'pan-y';
