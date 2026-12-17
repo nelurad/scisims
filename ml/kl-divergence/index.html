@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KL Divergence and Cross-Entropy · MLSims</title>
+<meta name="description" content="Fit a single bell curve to a two-humped distribution and see that KL divergence isn't symmetric: one direction covers both humps, the other picks one.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .stage { aspect-ratio: 16 / 9; }
+  .big { font-size: 22px; font-weight: bold; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">KL DIVERGENCE!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">KL DIVERGENCE!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">THE EXTRA BITS YOU PAY FOR BELIEVING THE WRONG THING!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">THE EXTRA BITS YOU PAY FOR BELIEVING THE WRONG THING!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...KL measures how far your model is from the truth, and which way you measure it matters.</p>
+    <div class="eq" id="eq" style="font-size:clamp(30px, 5.4vw, 86px)" role="group" aria-label="Kullback–Leibler divergence. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>KL Divergence and Cross-Entropy</h1>
+  <p class="intro">KL divergence measures how many extra bits you waste by using the wrong distribution Q when the truth is P. It's zero only when they match. It also isn't symmetric: KL(P‖Q) and KL(Q‖P) punish different mistakes. Slide the green bell curve Q over the two-humped truth P.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="T"><canvas id="cv" role="img" aria-label="A two-humped true distribution P and a single bell curve Q"></canvas></div>
+      <p class="hint">Purple: the truth P. Green: your model Q. Shading shows where each KL direction charges its penalty.</p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Your model Q</h2>
+        <label class="slider">Center <b><span id="muVal"></span></b><input type="range" id="mu" min="-5" max="5" step="0.05" value="0"></label>
+        <label class="slider">Width <b><span id="sdVal"></span></b><input type="range" id="sd" min="0.3" max="4" step="0.05" value="1"></label>
+        <div class="btnrow"><button class="bigyellow sm" id="fwd" type="button">Minimize KL(P‖Q)</button><button class="bigyellow sm" id="rev" type="button">Minimize KL(Q‖P)</button></div>
+      </div>
+      <div class="box">
+        <h2>The truth P</h2>
+        <label class="slider">Distance between humps <b><span id="gapVal"></span></b><input type="range" id="gap" min="0" max="7" step="0.1" value="5"></label>
+      </div>
+      <div class="box rd">
+        <h2>Scores (in bits)</h2>
+        KL(P‖Q): <span class="big" id="k1" style="color:#e0560b"></span><br>
+        KL(Q‖P): <span class="big" id="k2" style="color:#3b82f6"></span><br>
+        Cross-entropy H(P, Q) = H(P) + KL(P‖Q): <b id="ce"></b>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>KL is the wasted bits.</b> If you build a code for Q but the data really comes from P, each message costs on average H(P, Q) bits instead of the ideal H(P). The difference is KL(P‖Q). It's never negative, and it's zero only when Q = P.</li>
+      <li><b>KL(P‖Q) hates missing anything.</b> It averages over P, so wherever P has data but Q is tiny, the penalty explodes. Minimizing it makes Q spread out to cover both humps ("mass-covering"), even if that puts weight in the empty middle.</li>
+      <li><b>KL(Q‖P) hates making things up.</b> It averages over Q, so wherever Q puts weight but P has none, the penalty explodes. Minimizing it makes Q hide inside one hump ("mode-seeking") and ignore the other.</li>
+      <li><b>Training with cross-entropy minimizes KL(P‖Q).</b> H(P) is fixed by the data, so lowering cross-entropy H(P, Q) is the same as lowering KL(P‖Q). That's why classifiers and language models trained this way try to cover every possibility in the data.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Press each "Minimize" button and compare the shapes. Then slide the humps together until they merge: now both directions agree. Put Q right on one hump with a small width and read the two scores: KL(Q‖P) is small, KL(P‖Q) is huge.</p>
+    <h2>Keep in mind</h2>
+    <p>Variational inference (used in VAEs) minimizes KL(Q‖P), so its approximations tend to be too narrow and overconfident. Knowledge distillation trains a small model to match a big one by minimizing KL between their output distributions. RLHF keeps a fine-tuned language model close to the original with a KL penalty.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/kl-divergence/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;KL Divergence and Cross-Entropy&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Kullback, S., &amp; Leibler, R. A. (1951). On information and sufficiency. <i>Annals of Mathematical Statistics, 22</i>(1), 79–86.</li>
+        <li>Bishop, C. M. (2006). <i>Pattern Recognition and Machine Learning</i>, Section 10.1.2. Springer.</li>
+        <li>Murphy, K. P. (2022). <i>Probabilistic Machine Learning: An Introduction</i>, Section 6.2. MIT Press.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const G = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI)), XS = Array.from({ length: 801 }, (_, i) => -10 + 20 * i / 800), dx = 20 / 800;
+  let mu = 0, sd = 1;
+  const Pd = x => { const g = +$('gap').value; return .5 * G(x, -g / 2, .8) + .5 * G(x, g / 2, .8); };
+  function kl(p, q) { let s = 0; XS.forEach(x => { const a = p(x), b = q(x); if (a > 1e-12) s += a * Math.log2(a / Math.max(b, 1e-300)) * dx; }); return s; }
+  const Hp = () => { let s = 0; XS.forEach(x => { const a = Pd(x); if (a > 1e-12) s -= a * Math.log2(a) * dx; }); return s; };
+  function draw() {
+    const Q = x => G(x, mu, sd), { g: c, w, h } = fitCanvas($('cv')); c.clearRect(0, 0, w, h); const X = x => 20 + (w - 40) * (x + 7) / 14, top = Math.max(.6, G(0, 0, sd) * 1.05), Y = y => h - 30 - (h - 50) * Math.min(y, top) / top;
+    c.strokeStyle = '#999'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, h - 30); c.lineTo(w, h - 30); c.stroke();
+    // penalty shading
+    XS.forEach(x => { if (x < -7 || x > 7) return; const p = Pd(x), q = Q(x); const f1 = p * Math.log2(p / Math.max(q, 1e-300)), f2 = q * Math.log2(q / Math.max(p, 1e-300)); if (f1 > .02) { c.fillStyle = `rgba(224,86,11,${Math.min(.5, f1 * .25)})`; c.fillRect(X(x), h - 30 - 14, X(x + dx) - X(x) + 1, 7); } if (f2 > .02) { c.fillStyle = `rgba(59,130,246,${Math.min(.5, f2 * .25)})`; c.fillRect(X(x), h - 30 - 7, X(x + dx) - X(x) + 1, 7); } });
+    const plot = (fn, col, fill) => { c.beginPath(); c.moveTo(X(-7), Y(0)); for (let x = -7; x <= 7; x += .02) c.lineTo(X(x), Y(fn(x))); c.lineTo(X(7), Y(0)); c.fillStyle = fill; c.fill(); c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); for (let x = -7; x <= 7; x += .02) x === -7 ? c.moveTo(X(x), Y(fn(x))) : c.lineTo(X(x), Y(fn(x))); c.stroke(); };
+    plot(Pd, '#5b3fa8', 'rgba(91,63,168,.15)'); plot(Q, '#1f9d55', 'rgba(31,157,85,.12)');
+    c.font = 'bold 13px Arial'; c.textAlign = 'left'; c.fillStyle = '#5b3fa8'; c.fillText('— P (truth)', 10, 18); c.fillStyle = '#1f9d55'; c.fillText('— Q (model)', 110, 18); c.fillStyle = '#e0560b'; c.fillText('▬ KL(P‖Q) penalty', 220, 18); c.fillStyle = '#3b82f6'; c.fillText('▬ KL(Q‖P) penalty', 370, 18);
+    const k1 = kl(Pd, Q), k2 = kl(Q, Pd), hp = Hp(); const f = v => v > 99 ? '> 99' : v.toFixed(3);
+    $('k1').textContent = f(k1); $('k2').textContent = f(k2); $('ce').textContent = f(hp + k1);
+    $('msg').textContent = k1 < .02 && k2 < .02 ? 'Q matches P almost exactly.' : k2 < k1 / 3 ? 'Q sits inside P but misses part of it: KL(Q‖P) is happy, KL(P‖Q) is not.' : k1 < k2 / 3 ? 'Q covers all of P but wastes weight where P is empty: KL(P‖Q) is happy, KL(Q‖P) is not.' : 'Both directions see a mismatch.';
+  }
+  const muS = slider('mu', v => v.toFixed(2), v => { mu = v; draw(); }), sdS = slider('sd', v => v.toFixed(2), v => { sd = v; draw(); }); slider('gap', v => v.toFixed(1), () => draw());
+  function anim(m, s) { const m0 = mu, s0 = sd; let k = 0; const iv = setInterval(() => { k++; const e = k / 25; mu = m0 + (m - m0) * e; sd = s0 + (s - s0) * e; muS.value = mu; sdS.value = sd; $('muVal').textContent = mu.toFixed(2); $('sdVal').textContent = sd.toFixed(2); draw(); if (k >= 25) clearInterval(iv); }, 30); }
+  $('fwd').addEventListener('click', () => { let m = 0, v = 0; XS.forEach(x => { m += Pd(x) * x * dx; }); XS.forEach(x => { v += Pd(x) * (x - m) ** 2 * dx; }); anim(m, Math.min(4, Math.sqrt(v))); });
+  $('rev').addEventListener('click', () => { let best = [0, 1], bv = Infinity; for (let m = -5; m <= 5; m += .1) for (let s = .3; s <= 4; s += .05) { const v = kl(x => G(x, m, s), Pd); if (v < bv) { bv = v; best = [m, s]; } } anim(...best); });
+  addEventListener('resize', draw); draw();
+})();
+</script>
+<script>const EQ = [{"sym": "KL(P‖Q)", "c": "#e0560b", "name": "KL divergence from Q to P", "what": "How much worse Q is than P at describing data that really comes from P, in bits. Always ≥ 0. Not a true distance: KL(P‖Q) ≠ KL(Q‖P)."}, {"sym": "=", "c": "#f59e0b", "name": "equals", "what": "An average, taken over the true distribution P."}, {"sym": "Σ&thinsp;P(x)", "c": "#5b3fa8", "name": "Average over the truth, Σ P(x)", "what": "Weights each outcome by how often it really happens. Outcomes that never happen under P don't count at all, which is why this direction ignores weight Q puts in empty places."}, {"sym": "log", "c": "#8b8b8b", "name": "log₂", "what": "Measures the gap in bits."}, {"sym": "P(x)/Q(x)", "c": "#1f9d55", "name": "The ratio P(x) ÷ Q(x)", "what": "How much more likely the truth thinks x is than your model does. If Q(x) is near 0 where P(x) isn't, this ratio is huge: the penalty for missing something real.", "real": "In training, P is the data's labels and Q is the model's predictions. Minimizing cross-entropy = H(P) + KL(P‖Q) pushes KL down.", "pic": "<svg viewBox='0 0 300 90'><path d='M20 80 C50 80 60 20 80 20 S110 80 150 80 S190 20 210 20 S250 80 280 80' fill='rgba(91,63,168,.15)' stroke='#5b3fa8' stroke-width='2.5'/><path d='M20 80 C80 80 100 35 150 35 S220 80 280 80' fill='none' stroke='#1f9d55' stroke-width='2.5'/><text x='150' y='14' text-anchor='middle' font-size='12' fill='#555'>covers both humps</text></svg>"}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
