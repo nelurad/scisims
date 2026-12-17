@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rank and Linear Independence · MLSims</title>
+<meta name="description" content="Three arrows in 3D can reach all of space, only a flat sheet, or only a line. Drag a third arrow into the sheet of the other two and watch the rank drop.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .stage { aspect-ratio: 1 / 1; }
+  .stage canvas { cursor: grab; }
+  .big { font-size: 30px; font-weight: bold; color: #5b3fa8; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">RANK!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">RANK!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">COUNT THE DIRECTIONS THAT ARE REALLY NEW!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">COUNT THE DIRECTIONS THAT ARE REALLY NEW!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...an arrow you can build from the others adds nothing; rank counts the ones that do.</p>
+    <div class="eq" id="eq" style="font-size:clamp(32px, 5.6vw, 88px)" role="group" aria-label="Linear independence. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Rank and Linear Independence</h1>
+  <p class="intro">Mix three arrows together with any amounts you like. Which points can you reach? If each arrow adds a genuinely new direction, all of 3D space. If one arrow is just a mix of the others, it adds nothing new, and you're stuck on a flat sheet. The number of genuinely new directions is the rank.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="T"><canvas id="cv" role="img" aria-label="Three vectors in 3D and the span they reach: a line, a plane, or all of space"></canvas></div>
+      <p class="hint">Drag empty space to spin the view. Use the sliders to move the blue arrow.</p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Blue arrow c</h2>
+        <label class="slider">Amount of a <b><span id="saVal"></span></b><input type="range" id="sa" min="-1.5" max="1.5" step="0.05" value="0.5"></label>
+        <label class="slider">Amount of b <b><span id="sbVal"></span></b><input type="range" id="sb" min="-1.5" max="1.5" step="0.05" value="0.7"></label>
+        <label class="slider">New direction (off the sheet) <b><span id="soVal"></span></b><input type="range" id="so" min="-1.5" max="1.5" step="0.05" value="0.9"></label>
+      </div>
+      <div class="box">
+        <h2>Green arrow b</h2>
+        <label class="opt"><input type="checkbox" id="par"> Make b point along a (dependent)</label>
+      </div>
+      <div class="box rd">
+        <h2>Rank</h2>
+        <div class="big" id="rk"></div>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>The span is everywhere you can reach.</b> Taking x·a + y·b + z·c for every choice of x, y, z gives the span. Two arrows that point in different directions span a flat sheet (a plane) through the origin.</li>
+      <li><b>Independent means "adds something new".</b> Arrows are linearly independent if none of them can be built from the others. Slide "new direction" to 0: now c is just 0.5a + 0.7b, it lies in the sheet, and it adds nothing.</li>
+      <li><b>Rank counts the independent directions.</b> Put the arrows in a matrix as columns. Its rank is how many independent columns it has, which equals the dimension of the span: 3 for all of space, 2 for a plane, 1 for a line.</li>
+      <li><b>Low rank means lost information.</b> A matrix with rank less than its size squashes space flat (determinant 0) and can't be undone. In data, it means some features are redundant: one is a combination of others.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Slide "new direction" to 0 and watch the span collapse from the whole box to a sheet. Then tick "make b point along a" too: now even the sheet collapses to a line. Spin the view to convince yourself that c really sits in the sheet.</p>
+    <h2>Keep in mind</h2>
+    <p>Rank is everywhere in ML. If two features in a dataset are perfectly correlated (say, height in inches and height in centimeters), the data matrix loses rank and linear regression can't decide how to split credit between them. LoRA, a popular way to fine-tune big language models, deliberately makes weight updates low-rank to save memory.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/rank-and-independence/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Rank and Linear Independence&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Strang, G. (2016). <i>Introduction to Linear Algebra</i> (5th ed.), Chapter 3: Vector spaces and subspaces. Wellesley-Cambridge Press.</li>
+        <li>Hu, E. J., et al. (2022). LoRA: Low-rank adaptation of large language models. <i>Proceedings of ICLR</i>.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  let yaw = .7, pitch = .35, dragging = false, lx = 0, ly = 0;
+  const a = [1.6, 0, 0.3];
+  const b0 = [0.4, 0, 1.5];
+  const n = [-0.18, 1, 0]; // roughly off the a-b sheet
+  function vecs() { const b = $('par').checked ? a.map(v => v * .7) : b0, sa = +$('sa').value, sb = +$('sb').value, so = +$('so').value; return [a, b, a.map((v, i) => sa * v + sb * b[i] + so * n[i])]; }
+  function rank(M) { const A = M.map(r => r.slice()); let rk = 0; const cols = 3; for (let c = 0, r = 0; c < cols && r < 3; c++) { let p = r; for (let i = r; i < 3; i++) if (Math.abs(A[i][c]) > Math.abs(A[p][c])) p = i; if (Math.abs(A[p][c]) < 1e-3) continue; [A[r], A[p]] = [A[p], A[r]]; for (let i = r + 1; i < 3; i++) { const f = A[i][c] / A[r][c]; for (let k = c; k < cols; k++) A[i][k] -= f * A[r][k]; } r++; rk++; } return rk; }
+  const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], len = u => Math.hypot(...u);
+  function draw() {
+    const { g: c, w, h } = fitCanvas($('cv')); c.clearRect(0, 0, w, h); const S = Math.min(w, h) / 5.6, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const P = ([x, y, z]) => { const X = cy * x - sy * z, Z = sy * x + cy * z, Y = cp * y - sp * Z; return [w / 2 + X * S, h / 2 - Y * S]; };
+    const [va, vb, vc] = vecs(), M = [[va[0], vb[0], vc[0]], [va[1], vb[1], vc[1]], [va[2], vb[2], vc[2]]], rk = rank(M);
+    // axes
+    c.strokeStyle = '#ddd'; c.lineWidth = 1; [[2.5, 0, 0], [0, 2.5, 0], [0, 0, 2.5]].forEach(e => { c.beginPath(); c.moveTo(...P(e.map(v => -v))); c.lineTo(...P(e)); c.stroke(); });
+    // span visualization
+    if (rk === 3) { const R = 1.5, V = [-R, R], E = []; V.forEach(x => V.forEach(y => { E.push([[x, y, -R], [x, y, R]], [[x, -R, y], [x, R, y]], [[-R, x, y], [R, x, y]]); }));
+      [[0, 1], [0, 2], [1, 2]].forEach(([i, j]) => V.forEach(k => { const q = [[-R, -R], [R, -R], [R, R], [-R, R]].map(([u, v]) => { const pt = [0, 0, 0]; pt[i] = u; pt[j] = v; pt[3 - i - j] = k; return P(pt); }); c.fillStyle = 'rgba(91,63,168,.07)'; c.beginPath(); q.forEach((pp, n) => n ? c.lineTo(...pp) : c.moveTo(...pp)); c.closePath(); c.fill(); }));
+      c.strokeStyle = 'rgba(91,63,168,.5)'; c.lineWidth = 1.5; E.forEach(([u, v]) => { c.beginPath(); c.moveTo(...P(u)); c.lineTo(...P(v)); c.stroke(); });
+      c.fillStyle = '#5b3fa8'; c.font = 'bold 14px Arial'; c.textAlign = 'left'; c.fillText('the span fills all of space', 12, 22); }
+    else if (rk === 2) { const basis = [va, len(cross(va, vb)) > 1e-3 ? vb : vc]; const u = basis[0].map(v => v / len(basis[0])); let v2 = basis[1].map((q, i) => q - u.reduce((s, uu, k) => s + uu * basis[1][k], 0) * u[i]); v2 = v2.map(q => q / len(v2)); const R = 2.4;
+      c.fillStyle = '#5b3fa8'; c.font = 'bold 14px Arial'; c.textAlign = 'left'; c.fillText('the span is a flat sheet', 12, 22); c.fillStyle = 'rgba(91,63,168,.2)'; c.strokeStyle = 'rgba(91,63,168,.5)'; c.lineWidth = 1; c.beginPath(); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([p, q], i) => { const pt = P(u.map((x, k) => R * (p * x + q * v2[k]))); i ? c.lineTo(...pt) : c.moveTo(...pt); }); c.closePath(); c.fill(); c.stroke();
+      for (let t = -2; t <= 2; t++) { c.beginPath(); c.moveTo(...P(u.map((x, k) => R * (t / 2 * x - v2[k])))); c.lineTo(...P(u.map((x, k) => R * (t / 2 * x + v2[k])))); c.stroke(); c.beginPath(); c.moveTo(...P(u.map((x, k) => R * (-x + t / 2 * v2[k])))); c.lineTo(...P(u.map((x, k) => R * (x + t / 2 * v2[k])))); c.stroke(); } }
+    else if (rk === 1) { c.fillStyle = '#5b3fa8'; c.font = 'bold 14px Arial'; c.textAlign = 'left'; c.fillText('the span is a single line', 12, 22); const u = va.map(v => v / len(va)); c.strokeStyle = 'rgba(91,63,168,.6)'; c.lineWidth = 6; c.beginPath(); c.moveTo(...P(u.map(v => -3 * v))); c.lineTo(...P(u.map(v => 3 * v))); c.stroke(); }
+    const arrow = (v, col, lab) => { const [x0, y0] = P([0, 0, 0]), [x1, y1] = P(v), an = Math.atan2(y1 - y0, x1 - x0); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - 14 * Math.cos(an - .4), y1 - 14 * Math.sin(an - .4)); c.lineTo(x1 - 14 * Math.cos(an + .4), y1 - 14 * Math.sin(an + .4)); c.fill(); c.font = 'bold 18px Arial'; c.fillText(lab, x1 + 8, y1 - 6); };
+    arrow(va, '#d0342c', 'a'); arrow(vb, '#1f9d55', 'b'); arrow(vc, '#1f4e8c', 'c');
+    $('rk').textContent = rk; $('msg').textContent = rk === 3 ? 'Three independent arrows. Together they reach all of 3D space.' : rk === 2 ? 'One arrow is a mix of the others. The span is only a flat sheet.' : 'Every arrow lies on one line. The span is just that line.';
+  }
+  ['sa', 'sb', 'so'].forEach(id => slider(id, v => v.toFixed(2), () => draw())); $('par').addEventListener('change', draw);
+  const cv = $('cv'); cv.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!dragging) return; yaw += (e.clientX - lx) * .01; pitch = Math.max(-1.3, Math.min(1.3, pitch + (e.clientY - ly) * .01)); lx = e.clientX; ly = e.clientY; draw(); });
+  cv.addEventListener('pointerup', () => { dragging = false; }); addEventListener('resize', draw); draw();
+})();
+</script>
+<script>const EQ = [{"sym": "x&thinsp;a", "c": "#d0342c", "name": "Some amount of a", "what": "x is any number: stretch, shrink, or flip arrow a."}, {"sym": "+&thinsp;y&thinsp;b", "c": "#1f9d55", "name": "Plus some amount of b", "what": "Add a scaled copy of arrow b."}, {"sym": "+&thinsp;z&thinsp;c", "c": "#1f4e8c", "name": "Plus some amount of c", "what": "Add a scaled copy of arrow c. A sum like this is called a linear combination."}, {"sym": "=&thinsp;0", "c": "#f59e0b", "name": "lands back at zero", "what": "Can some mix of the arrows cancel out exactly?"}, {"sym": "only&thinsp;if&thinsp;x=y=z=0", "c": "#5b3fa8", "name": "…only with all amounts zero", "what": "If the only way to cancel out is to use none of each arrow, the arrows are independent. If c = 0.5a + 0.7b, then 0.5a + 0.7b − c = 0 is a cancellation that doesn't use zeros, so they're dependent.", "real": "Rank of a data matrix = number of independent features. Height in inches and in centimeters together still give rank 1.", "pic": "<svg viewBox='0 0 300 90'><line x1='40' y1='75' x2='130' y2='75' stroke='#d0342c' stroke-width='4'/><line x1='130' y1='75' x2='170' y2='30' stroke='#1f9d55' stroke-width='4'/><line x1='170' y1='30' x2='40' y2='75' stroke='#1f4e8c' stroke-width='4' stroke-dasharray='6 4'/><text x='200' y='60' font-size='13' fill='#555'>a + b − c = 0</text></svg>"}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
