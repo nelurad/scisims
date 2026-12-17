@@ -381,21 +381,38 @@
     c.fillStyle = pants; c.beginPath(); c.arc(hipX, hipY, .05 * Hpx, 0, 7); c.fill();
     limb(c, L1, .085 * Hpx, pants); c.fillStyle = shoe; c.beginPath(); c.ellipse(L1[2][0] + .03 * Hpx, L1[2][1] - .012 * Hpx, .05 * Hpx, .025 * Hpx, 0, 0, 7); c.fill();
     // head
-    c.fillStyle = skin; c.beginPath(); c.arc(headX, headY, headR, 0, 7); c.fill();
+    // effort: redder face and more sweat the harder they push (cools down after letting go)
+    const E = pushingNow ? eff : cheer > 0 ? eff * Math.max(0, 1 - cheer / 2.5) : eff * .5, red = Math.pow(Math.max(0, (E - .15) / .85), 1.2);
+    const mix = (a, b, k) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.substr(1 + i, 2), 16) * (1 - k) + parseInt(b.substr(1 + i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
+    const face = mix(skin, '#e8433a', red * .8);
+    c.fillStyle = face; c.beginPath(); c.arc(headX, headY, headR, 0, 7); c.fill();
     c.fillStyle = '#5b3a1e'; c.beginPath(); c.arc(headX - headR * .15, headY - headR * .2, headR * 1.02, Math.PI * 1.02, Math.PI * 1.95); c.fill();
-    const strain = pushingNow && acc() < 1.5, happy = !pushingNow || acc() >= 1.5;
+    const strain = pushingNow && eff >= .55;
     c.fillStyle = '#111'; c.strokeStyle = '#111'; c.lineWidth = Math.max(1.5, headR * .12); c.lineCap = 'round';
     const ex = headX + headR * .45, ey = headY - headR * .05;
     if (strain) { c.beginPath(); c.moveTo(ex - headR * .2, ey - headR * .12); c.lineTo(ex + headR * .12, ey); c.lineTo(ex - headR * .2, ey + headR * .1); c.stroke(); }
     else { c.beginPath(); c.arc(ex, ey, headR * .11, 0, 7); c.fill(); }
-    c.fillStyle = 'rgba(244,114,182,.55)'; c.beginPath(); c.arc(headX + headR * .25, headY + headR * .35, headR * .18, 0, 7); c.fill();
+    c.fillStyle = `rgba(220,38,38,${.25 + .5 * red})`; c.beginPath(); c.arc(headX + headR * .25, headY + headR * .35, headR * (.18 + .08 * red), 0, 7); c.fill();
     c.beginPath();
     if (strain) { c.moveTo(headX + headR * .35, headY + headR * .5); c.lineTo(headX + headR * .8, headY + headR * .45); }
     else c.arc(headX + headR * .55, headY + headR * .3, headR * .25, .2, Math.PI * .8);
     c.stroke();
-    if (strain) { // sweat drops
-      const k = (t * 3) % 1; c.fillStyle = '#60a5fa';
-      c.beginPath(); c.arc(headX - headR * .6, headY - headR * .7 + k * headR * .8, headR * .13, 0, 7); c.fill();
+    // sweat drops flying off: more of them, faster, with more effort
+    const T = performance.now() / 1000, nd = Math.round(Math.max(0, E - .2) * 14);
+    for (let i = 0; i < nd; i++) {
+      const p = (T * (.9 + E * .8) + i * .618) % 1, ang = Math.PI * (1.08 + ((i * .37) % 1) * .62) - lean * .4;
+      const d = headR * (1 + 2.4 * p), dx = headX + Math.cos(ang) * d, dy = headY + Math.sin(ang) * d + p * p * headR * 2.2, r = headR * (.12 + .07 * ((i * .53) % 1)) * (.8 + .6 * E);
+      c.globalAlpha = 1 - p; c.fillStyle = '#4fa8f5';
+      c.beginPath(); c.arc(dx, dy, r, 0, Math.PI); c.lineTo(dx, dy - r * 2.2); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(dx - r * .3, dy - r * .1, r * .3, 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+    // a drip on the forehead and heat squiggles when really going for it
+    if (E > .4) { c.fillStyle = '#4fa8f5'; c.beginPath(); c.arc(headX + headR * .1, headY - headR * .45 + ((T * .7) % 1) * headR * .5, headR * .09, 0, 7); c.fill(); }
+    if (E > .75) {
+      c.strokeStyle = `rgba(239,68,68,${(E - .75) * 3})`; c.lineWidth = Math.max(1.5, headR * .08);
+      for (let j = -1; j <= 1; j++) { const x0 = headX + j * headR * .55, y0 = headY - headR * 1.35 - ((T * 1.5 + j * .3) % 1) * headR * .4;
+        c.beginPath(); for (let q = 0; q <= 8; q++) { const yy = y0 - q * headR * .09, xx = x0 + Math.sin(q * .9 + T * 6) * headR * .08; q ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); }
     }
     // front arm
     const A1 = armPts(.05 * Hpx);
