@@ -115,7 +115,16 @@
   .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
   .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+  /* phonefit */ .lawhead { overflow-x: clip; } @media (max-width: 420px) { .eq { max-width: 100%; } .eqcard { width: min(340px, calc(100vw - 24px)); } }
 </style>
+<script>/* phonetext: on small screens, enlarge canvas text that would otherwise be drawn tiny */
+(() => { if (window.__ptext) return; window.__ptext = 1;
+  const P = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(P, 'font');
+  Object.defineProperty(P, 'font', { configurable: true, get() { return d.get.call(this); }, set(v) {
+    if (innerWidth < 700 && typeof v === 'string') { const m = this.getTransform(), sc = Math.hypot(m.a, m.b) / (devicePixelRatio || 1);
+      if (sc > 0 && sc < .8) { const k = Math.min(1.45, .8 / sc); v = v.replace(/(\d+(?:\.\d+)?)px/, (_, n) => (+n * k).toFixed(1) + 'px'); } }
+    d.set.call(this, v); } });
+})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -258,9 +267,9 @@
     const f = forces(), S = sp();
     c.fillStyle = LIQS[liq][2]; c.fillRect(TL, f.lv, TR - TL, TB - f.lv);
     c.strokeStyle = 'rgba(30,64,175,.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(TL, f.lv); c.lineTo(TR, f.lv); c.stroke();
-    c.setLineDash([5, 5]); c.strokeStyle = '#64748b'; c.lineWidth = 1; c.beginPath(); c.moveTo(TR - 60, L0); c.lineTo(TR + 6, L0); c.stroke(); c.setLineDash([]);
-    c.fillStyle = '#475569'; c.font = '12px Arial'; c.textAlign = 'left'; c.fillText('start level', TR + 8, L0 + 4);
-    if (L0 - f.lv > 2) c.fillText('+' + ((L0 - f.lv) / 10).toFixed(1) + ' cm', TR + 8, f.lv + 4);
+    c.setLineDash([5, 5]); c.strokeStyle = '#64748b'; c.lineWidth = 1; c.beginPath(); c.moveTo(TR - 50, L0); c.lineTo(TR + 6, L0); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#475569'; c.font = '12px Arial'; c.textAlign = 'left'; c.fillText('start', TR + 8, L0 + 4);
+    if (L0 - f.lv > 2) c.fillText('+' + ((L0 - f.lv) / 10).toFixed(1) + ' cm', TR + 8, f.lv - 4);
     // block
     const x0 = bx - S / 2;
     c.fillStyle = blockColor(); c.strokeStyle = '#1f2937'; c.lineWidth = 2; c.fillRect(x0, by, S, S); c.strokeRect(x0, by, S, S);

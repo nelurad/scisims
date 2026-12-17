@@ -83,6 +83,7 @@
   .seg { display: flex; gap: 6px; flex-wrap: wrap; }
   .seg button { font: 14px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 5px 9px; cursor: pointer; }
   .seg button.on { background: #f6ec3c; font-weight: bold; }
+  @media (max-width: 560px) { #stage { aspect-ratio: 1 / 1; } #stage .readout { font-size: 12px; padding: 3px 7px; } #stage .readout b { font-size: 14px; } }
   .runchip { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; }
   .runchip i { width: 14px; height: 4px; display: inline-block; }
   /* ---------- law header: glowing title, slogan, interactive equation ---------- */
@@ -109,7 +110,16 @@
   @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
   .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  /* phonefit */ .lawhead { overflow-x: clip; } @media (max-width: 420px) { .eq { max-width: 100%; } .eqcard { width: min(340px, calc(100vw - 24px)); } }
 </style>
+<script>/* phonetext: on small screens, enlarge canvas text that would otherwise be drawn tiny */
+(() => { if (window.__ptext) return; window.__ptext = 1;
+  const P = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(P, 'font');
+  Object.defineProperty(P, 'font', { configurable: true, get() { return d.get.call(this); }, set(v) {
+    if (innerWidth < 700 && typeof v === 'string') { const m = this.getTransform(), sc = Math.hypot(m.a, m.b) / (devicePixelRatio || 1);
+      if (sc > 0 && sc < .8) { const k = Math.min(1.45, .8 / sc); v = v.replace(/(\d+(?:\.\d+)?)px/, (_, n) => (+n * k).toFixed(1) + 'px'); } }
+    d.set.call(this, v); } });
+})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -243,7 +253,7 @@
     { name: 'Stone boulder', mass: r => 2600 * 4 / 3 * Math.PI * r ** 3, c1: '#d6d3d1', c2: '#a8a29e', c3: '#57534e', kind: 'stone' },
   ];
   const cv = $('cv'), chart = $('chart');
-  const W = 900, H = 600, GY = 520, PPM = 170, PUSH_T = 3, RUN_T = 6, MU = 0.05, G = 9.8;
+  let W = 900; const H = 600, GY = 520, PPM = 170, PUSH_T = 3, RUN_T = 6, MU = 0.05, G = 9.8;
   let ht = 1.7, eff = 1, mat = 2, rad = 0.6, fric = false, speed = 1, playing = true, showF = true;
   let hipOff = -100, x = 0, v = 0, t = 0, running = false, pushing = false, px = 0, pv = 0, walk = 0, cheer = 0, leftHands = '';
   let runs = [], cur = null;
@@ -325,7 +335,7 @@
     // label
     c.fillStyle = M.kind === 'stone' ? '#1c1917' : '#1e3a8a'; c.textAlign = 'center'; c.textBaseline = 'middle';
     const fs = Math.max(13, Math.min(24, R * .2)); c.font = `bold ${fs}px Arial`;
-    const tx = R > 50 ? bx : bx, ty = R > 50 ? by : by - R - 18;
+    const tx = bx, ty = R > 50 ? by + R * .42 : by - R - 18;
     c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.8)'; c.strokeText('m = ' + fmtM(mass()) + ' kg', tx, ty); c.fillText('m = ' + fmtM(mass()) + ' kg', tx, ty);
   }
   function drawPerson(c, contactX, contactY, Hpx, state) {
@@ -394,7 +404,7 @@
     return hipX;
   }
   function draw() {
-    const { g: c, w, h } = fitCanvas(cv), s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
+    const { g: c, w, h } = fitCanvas(cv); W = w < 560 ? 640 : 900; const phone = W < 900, s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
     c.clearRect(0, 0, w, h); c.save(); c.translate(ox, oy); c.scale(s, s);
     const R = rad * PPM, Hpx = ht * PPM, startX = 330;
     const ballX = startX + R + x * PPM, pushPose = pushing || (!running && t === 0), personX = startX + px * PPM + hipOff;
@@ -439,7 +449,7 @@
     else if (leftHands === 'fast' && t < RUN_T) msg = 'Too fast to keep up! The ball left their hands.';
     else if (leftHands === 'time' && running) msg = 'Push over. With no force, the ball stops speeding up.';
     else if (!running) msg = 'Run done. Change something and press Push! again.';
-    if (msg) { c.fillStyle = 'rgba(255,255,255,.85)'; const tw = c.measureText(msg).width; c.fillRect(W - 20 - tw - 12, 14, tw + 24, 34); c.fillStyle = '#0f172a'; c.fillText(msg, W - 20, 38); }
+    if (msg) { const mx = phone ? W / 2 : W - 20, my = phone ? H - 18 : 38; c.textAlign = phone ? 'center' : 'right'; const tw = Math.min(c.measureText(msg).width, W - 30); c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(phone ? mx - tw / 2 - 12 : mx - tw - 12, my - 24, tw + 24, 34); c.fillStyle = '#0f172a'; c.fillText(msg, mx, my, W - 30); }
     c.restore();
   }
   function drawChart() {

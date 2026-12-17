@@ -103,7 +103,16 @@
   .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
   .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+  /* phonefit */ .lawhead { overflow-x: clip; } @media (max-width: 420px) { .eq { max-width: 100%; } .eqcard { width: min(340px, calc(100vw - 24px)); } }
 </style>
+<script>/* phonetext: on small screens, enlarge canvas text that would otherwise be drawn tiny */
+(() => { if (window.__ptext) return; window.__ptext = 1;
+  const P = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(P, 'font');
+  Object.defineProperty(P, 'font', { configurable: true, get() { return d.get.call(this); }, set(v) {
+    if (innerWidth < 700 && typeof v === 'string') { const m = this.getTransform(), sc = Math.hypot(m.a, m.b) / (devicePixelRatio || 1);
+      if (sc > 0 && sc < .8) { const k = Math.min(1.45, .8 / sc); v = v.replace(/(\d+(?:\.\d+)?)px/, (_, n) => (+n * k).toFixed(1) + 'px'); } }
+    d.set.call(this, v); } });
+})();</script>
 </head>
 <body>
 <div class="wrap">

@@ -114,7 +114,16 @@
   .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
   .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+  /* phonefit */ .lawhead { overflow-x: clip; } @media (max-width: 420px) { .eq { max-width: 100%; } .eqcard { width: min(340px, calc(100vw - 24px)); } }
 </style>
+<script>/* phonetext: on small screens, enlarge canvas text that would otherwise be drawn tiny */
+(() => { if (window.__ptext) return; window.__ptext = 1;
+  const P = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(P, 'font');
+  Object.defineProperty(P, 'font', { configurable: true, get() { return d.get.call(this); }, set(v) {
+    if (innerWidth < 700 && typeof v === 'string') { const m = this.getTransform(), sc = Math.hypot(m.a, m.b) / (devicePixelRatio || 1);
+      if (sc > 0 && sc < .8) { const k = Math.min(1.45, .8 / sc); v = v.replace(/(\d+(?:\.\d+)?)px/, (_, n) => (+n * k).toFixed(1) + 'px'); } }
+    d.set.call(this, v); } });
+})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -227,7 +236,7 @@
   function chart() { const { g: c, w, h } = fitCanvas($('chart')); c.clearRect(0, 0, w, h); const l = 46, b = h - 22, t = 10, N = 30, X = n => l + (w - l - 110) * n / N, Y = v => b - (b - t) * Math.min(32, Math.log10(Math.max(1, v))) / 32;
     c.strokeStyle = '#999'; c.lineWidth = 1; c.beginPath(); c.moveTo(l, t); c.lineTo(l, b); c.lineTo(w - 110, b); c.stroke(); c.fillStyle = '#333'; c.font = '11px Arial'; c.textAlign = 'right'; [0, 10, 20, 30].forEach(e => c.fillText('10^' + e, l - 4, Y(10 ** e) + 4)); c.textAlign = 'center'; [0, 10, 20, 30].forEach(n => c.fillText(n, X(n), b + 14));
     [[n => n * n, '#1f9d55', 'n²'], [n => 2 ** n, '#3b82f6', '2ⁿ'], [n => fact(n), '#d0342c', 'n!']].forEach(([fn, col, lab], i) => { c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); for (let n = 1; n <= N; n++) n === 1 ? c.moveTo(X(n), Y(fn(n))) : c.lineTo(X(n), Y(fn(n))); c.stroke(); c.fillStyle = col; c.font = 'bold 14px Arial'; c.textAlign = 'left'; c.fillText('— ' + lab, w - 100, t + 16 + 20 * i); });
-    c.fillStyle = '#666'; c.font = '11px Arial'; c.textAlign = 'left'; c.fillText('top line ≈ number of atoms in your body (10²⁷)', l + 6, Y(1e27) - 4); c.strokeStyle = '#ccc'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(l, Y(1e27)); c.lineTo(w - 110, Y(1e27)); c.stroke(); c.setLineDash([]); }
+    c.fillStyle = '#666'; c.font = '11px Arial'; c.textAlign = 'left'; c.fillText(w < 500 ? '≈ atoms in your body (10²⁷)' : 'top line ≈ number of atoms in your body (10²⁷)', l + 6, Y(1e27) - 4); c.strokeStyle = '#ccc'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(l, Y(1e27)); c.lineTo(w - 110, Y(1e27)); c.stroke(); c.setLineDash([]); }
   ['n', 'k'].forEach(id => slider(id, v => v, () => draw())); document.querySelectorAll('input[name=m]').forEach(r => r.addEventListener('change', draw));
   addEventListener('resize', () => { draw(); chart(); }); draw(); chart();
 })();

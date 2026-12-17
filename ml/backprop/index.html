@@ -113,7 +113,17 @@
   .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
   .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+  @media (max-width: 560px) { #T { aspect-ratio: 1 / 1; } }
+  /* phonefit */ .lawhead { overflow-x: clip; } @media (max-width: 420px) { .eq { max-width: 100%; } .eqcard { width: min(340px, calc(100vw - 24px)); } }
 </style>
+<script>/* phonetext: on small screens, enlarge canvas text that would otherwise be drawn tiny */
+(() => { if (window.__ptext) return; window.__ptext = 1;
+  const P = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(P, 'font');
+  Object.defineProperty(P, 'font', { configurable: true, get() { return d.get.call(this); }, set(v) {
+    if (innerWidth < 700 && typeof v === 'string') { const m = this.getTransform(), sc = Math.hypot(m.a, m.b) / (devicePixelRatio || 1);
+      if (sc > 0 && sc < .8) { const k = Math.min(1.45, .8 / sc); v = v.replace(/(\d+(?:\.\d+)?)px/, (_, n) => (+n * k).toFixed(1) + 'px'); } }
+    d.set.call(this, v); } });
+})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -227,19 +237,19 @@
     ['bwd', ['w', 'x'], v => `Backward: multiplication swaps: ∂L/∂w = ${fmt(v.dm)} × x = ${fmt(v.dw)}, and ∂L/∂x = ${fmt(v.dm)} × w = ${fmt(v.dx)}. Done!`] ];
   function draw() {
     const v = compute(), { g: c, w, h } = fitCanvas($('cv')); c.clearRect(0, 0, w, h);
-    const N = { x: [.07, .25, 'x', v.x, v.dx], w: [.07, .62, 'w', v.w, v.dw], b: [.33, .85, 'b', v.b, v.db], m: [.3, .42, '×', v.m, v.dm], z: [.52, .52, '+', v.z, v.dz], a: [.73, .52, ACT[act].n, v.a, v.da], L: [.92, .52, 'loss', v.L, v.dL] };
+    const N = { x: [.1, .25, 'x', v.x, v.dx], w: [.1, .62, 'w', v.w, v.dw], b: [.33, .85, 'b', v.b, v.db], m: [.3, .42, '×', v.m, v.dm], z: [.52, .52, '+', v.z, v.dz], a: [.73, .52, ACT[act].n, v.a, v.da], L: [.92, .52, 'loss', v.L, v.dL] };
     const E = [['x', 'm'], ['w', 'm'], ['m', 'z'], ['b', 'z'], ['z', 'a'], ['a', 'L']];
     const fwdDone = new Set(['x', 'w', 'b']), bwdDone = new Set(); for (let i = 0; i < step; i++) { const [k, ns] = STEPS[i]; ns.forEach(n => (k === 'fwd' ? fwdDone : bwdDone).add(n)); }
     if (step > 7) { bwdDone.add('w'); bwdDone.add('x'); }
-    const R = Math.min(w, h) * .075, P = n => [N[n][0] * w, N[n][1] * h];
+    const R = Math.min(w * .07, h * .1), P = n => [N[n][0] * w, N[n][1] * h];
     E.forEach(([a, b]) => { const [x0, y0] = P(a), [x1, y1] = P(b), an = Math.atan2(y1 - y0, x1 - x0), sx = x0 + R * Math.cos(an), sy = y0 + R * Math.sin(an), ex = x1 - R * Math.cos(an), ey = y1 - R * Math.sin(an);
       c.strokeStyle = fwdDone.has(b) ? '#1f4e8c' : '#ccc'; c.lineWidth = 3; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.stroke(); c.fillStyle = c.strokeStyle; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex - 11 * Math.cos(an - .4), ey - 11 * Math.sin(an - .4)); c.lineTo(ex - 11 * Math.cos(an + .4), ey - 11 * Math.sin(an + .4)); c.fill();
       if (bwdDone.has(a)) { c.strokeStyle = '#e0560b'; c.lineWidth = 3; c.setLineDash([7, 5]); c.beginPath(); c.moveTo(ex + 6 * Math.sin(an), ey - 6 * Math.cos(an)); c.lineTo(sx + 6 * Math.sin(an), sy - 6 * Math.cos(an)); c.stroke(); c.setLineDash([]); } });
     Object.entries(N).forEach(([k, [px, py, lab, val, grad]]) => { const [x, y] = P(k); c.fillStyle = fwdDone.has(k) ? '#fff' : '#f2eff8'; c.strokeStyle = '#5b3fa8'; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.stroke();
-      c.fillStyle = '#333'; c.font = `bold ${Math.round(R * .38)}px Arial`; c.textAlign = 'center'; c.fillText(lab, x, y + R * .14);
-      if (fwdDone.has(k)) { c.fillStyle = '#1f4e8c'; c.font = `bold ${Math.round(R * .3)}px Arial`; c.fillText(fmt(val), x, y - R - 8); }
-      if (bwdDone.has(k)) { const bad = !isFinite(grad); c.fillStyle = bad ? '#d0342c' : grad === 0 ? '#999' : '#e0560b'; c.font = `bold ${Math.round(R * .3)}px Arial`; c.fillText('∂L = ' + fmt(grad), x, y + R + 18); } });
-    c.font = 'bold 13px Arial'; c.textAlign = 'left'; c.fillStyle = '#1f4e8c'; c.fillText('blue: values (forward)', 10, 18); c.fillStyle = '#e0560b'; c.fillText('orange: gradients ∂L/∂(node) (backward)', 10, 36);
+      c.fillStyle = '#333'; c.font = `bold ${Math.max(11, Math.round(R * .38))}px Arial`; c.textAlign = 'center'; c.fillText(lab, x, y + R * .14);
+      if (fwdDone.has(k)) { c.fillStyle = '#1f4e8c'; c.font = `bold ${Math.max(11, Math.round(R * .3))}px Arial`; c.fillText(fmt(val), x, y - R - 8); }
+      if (bwdDone.has(k)) { const bad = !isFinite(grad); c.fillStyle = bad ? '#d0342c' : grad === 0 ? '#999' : '#e0560b'; c.font = `bold ${Math.max(11, Math.round(R * .3))}px Arial`; c.fillText('∂L = ' + fmt(grad), x, y + R + 18); } });
+    c.font = 'bold 13px Arial'; c.textAlign = 'left'; c.fillStyle = '#1f4e8c'; c.fillText('blue: values (forward)', 10, 18); c.fillStyle = '#e0560b'; c.fillText(w < 500 ? 'orange: gradients (backward)' : 'orange: gradients ∂L/∂(node) (backward)', 10, 36);
     $('explain').textContent = step === 0 ? 'Press Next to start the forward pass. The inputs x, w, and b are already known.' : STEPS[step - 1][2](v);
     $('prev').disabled = step === 0; $('next').disabled = step === STEPS.length;
   }

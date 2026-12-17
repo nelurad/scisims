@@ -105,7 +105,16 @@
   @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
   .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  /* phonefit */ .lawhead { overflow-x: clip; } @media (max-width: 420px) { .eq { max-width: 100%; } .eqcard { width: min(340px, calc(100vw - 24px)); } }
 </style>
+<script>/* phonetext: on small screens, enlarge canvas text that would otherwise be drawn tiny */
+(() => { if (window.__ptext) return; window.__ptext = 1;
+  const P = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(P, 'font');
+  Object.defineProperty(P, 'font', { configurable: true, get() { return d.get.call(this); }, set(v) {
+    if (innerWidth < 700 && typeof v === 'string') { const m = this.getTransform(), sc = Math.hypot(m.a, m.b) / (devicePixelRatio || 1);
+      if (sc > 0 && sc < .8) { const k = Math.min(1.45, .8 / sc); v = v.replace(/(\d+(?:\.\d+)?)px/, (_, n) => (+n * k).toFixed(1) + 'px'); } }
+    d.set.call(this, v); } });
+})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -272,7 +281,7 @@
       const f = forces(), k = 2.2, ay = gy - bh - 26;
       if (f.app) arrow(c, bx - bw / 2 - f.app * k, gy - bh * 0.55, bx - bw / 2 - 4, '#1565c0', f.app + ' N');
       if (Math.abs(f.fr) > 0.5) arrow(c, bx, gy + 4 - 0.15 * s, bx + f.fr * k, '#c62828', Math.abs(f.fr).toFixed(0) + ' N');
-      if (!f.app && Math.abs(f.fr) < 0.5) { c.fillStyle = '#2e7d32'; c.font = 'bold 14px Arial'; c.fillText('No forces pushing it sideways', bx, ay); }
+      if (!f.app && Math.abs(f.fr) < 0.5) { c.fillStyle = '#2e7d32'; c.font = 'bold 14px Arial'; const nfw = c.measureText('No forces pushing it sideways').width / 2 + 6; c.fillText('No forces pushing it sideways', Math.max(nfw, Math.min(c.canvas.clientWidth - nfw, bx)), ay); }
     }
   }
   function drawChart() {

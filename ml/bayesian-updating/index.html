@@ -113,7 +113,16 @@
   .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
   .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+  /* phonefit */ .lawhead { overflow-x: clip; } @media (max-width: 420px) { .eq { max-width: 100%; } .eqcard { width: min(340px, calc(100vw - 24px)); } }
 </style>
+<script>/* phonetext: on small screens, enlarge canvas text that would otherwise be drawn tiny */
+(() => { if (window.__ptext) return; window.__ptext = 1;
+  const P = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(P, 'font');
+  Object.defineProperty(P, 'font', { configurable: true, get() { return d.get.call(this); }, set(v) {
+    if (innerWidth < 700 && typeof v === 'string') { const m = this.getTransform(), sc = Math.hypot(m.a, m.b) / (devicePixelRatio || 1);
+      if (sc > 0 && sc < .8) { const k = Math.min(1.45, .8 / sc); v = v.replace(/(\d+(?:\.\d+)?)px/, (_, n) => (+n * k).toFixed(1) + 'px'); } }
+    d.set.call(this, v); } });
+})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -224,7 +233,7 @@
     if (H + T) curve(Q, '#5b3fa8', 3.5, null, 'rgba(91,63,168,.15)');
     curve(P, '#f59e0b', 2.5); if (H + T) curve(Lk, '#1f9d55', 2.5, [7, 6]);
     if ($('reveal').checked) { c.strokeStyle = '#d0342c'; c.lineWidth = 2; c.beginPath(); c.moveTo(X(truth), t); c.lineTo(X(truth), b); c.stroke(); c.fillStyle = '#d0342c'; c.font = 'bold 13px Arial'; c.textAlign = 'left'; c.fillText('truth ' + truth.toFixed(2), X(truth) + 5, b - 8); }
-    c.font = 'bold 13px Arial'; c.textAlign = 'left'; [['— prior', '#f59e0b'], ['- - likelihood', '#1f9d55'], ['— posterior', '#5b3fa8']].forEach(([s, col], i) => { c.fillStyle = col; c.fillText(s, l + 6 + i * 120, t - 6); });
+    c.font = 'bold 13px Arial'; c.textAlign = 'left'; [['— prior', '#f59e0b'], ['- - likelihood', '#1f9d55'], ['— posterior', '#5b3fa8']].forEach(([s, col], i) => { c.fillStyle = col; c.fillText(s, l + 6 + i * Math.min(120, (r - l - 6) / 3), t - 6); });
     const A = a0 + H, B = b0 + T; $('mean').textContent = (A / (A + B)).toFixed(3); $('ci').textContent = quant(A, B, .025).toFixed(2) + ' to ' + quant(A, B, .975).toFixed(2); $('h').textContent = H; $('t').textContent = T;
     $('flips').textContent = seq.length > 120 ? '…' + seq.slice(-120) : seq;
   }
