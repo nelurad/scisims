@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCA and Dimensionality · MLSims</title>
+<meta name="description" content="Rotate a 3D cloud of points, find the directions it really spreads out in with PCA, and measure its effective dimensionality.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; aspect-ratio: 4 / 3; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; cursor: grab; }
+  .stage canvas:active { cursor: grabbing; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  .flat { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 600px) { .flat { grid-template-columns: 1fr; } }
+  .flat .chartbox { margin-top: 0; }
+  .flat canvas { width: 100%; height: 190px; display: block; }
+  #chart { height: 170px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .big { font-size: 26px; font-weight: bold; color: #5b3fa8; }
+  .pc1 { color: #d0342c; } .pc2 { color: #1f9d55; } .pc3 { color: #2f6fd6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <h1>PCA and Dimensionality</h1>
+  <p class="intro">A cloud of points can live in three dimensions but really spread out in only one or two. Principal component analysis (PCA) finds the directions a cloud spreads out in most, from biggest to smallest. Drag the cloud to turn it and look at it from any side.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="A rotating 3D cloud of points with three arrows showing the principal directions, sized by how much the cloud spreads along each"></canvas>
+      </div>
+      <p class="hint">Drag to turn the cloud. The arrows are the principal directions: <b class="pc1">first</b>, <b class="pc2">second</b>, <b class="pc3">third</b>.</p>
+      <div class="flat">
+        <div class="chartbox"><h2>Flattened onto the top 2 directions</h2><canvas id="p2" role="img" aria-label="The cloud projected onto its first two principal directions"></canvas></div>
+        <div class="chartbox"><h2>Flattened onto the top 1 direction</h2><canvas id="p1" role="img" aria-label="The cloud projected onto its first principal direction"></canvas></div>
+      </div>
+      <div class="chartbox">
+        <h2>How much of the spread each direction holds</h2>
+        <canvas id="chart" role="img" aria-label="Bar chart of the share of variance along each principal direction, with the running total"></canvas>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Effective dimensionality</h2>
+        <div class="big" id="pr"></div>
+        <div style="font-size:14px;color:#355" id="prtxt"></div>
+      </div>
+      <div class="box">
+        <h2>Shape of the cloud</h2>
+        <label class="slider">Spread along direction 1 <b><span id="s1Val"></span></b><input type="range" id="s1" min="0.05" max="3" step="0.05" value="2.2"></label>
+        <label class="slider">Spread along direction 2 <b><span id="s2Val"></span></b><input type="range" id="s2" min="0.05" max="3" step="0.05" value="1"></label>
+        <label class="slider">Spread along direction 3 <b><span id="s3Val"></span></b><input type="range" id="s3" min="0.05" max="3" step="0.05" value="0.2"></label>
+        <div class="btnrow">
+          <button class="bigyellow sm" data-preset="1.6,1.6,1.6" type="button">Ball</button>
+          <button class="bigyellow sm" data-preset="2.2,2.2,0.1" type="button">Pancake</button>
+          <button class="bigyellow sm" data-preset="2.6,0.25,0.25" type="button">Cigar</button>
+        </div>
+        <div class="btnrow">
+          <button class="bigyellow sm" id="tilt" type="button">Tilt it a new way</button>
+          <button class="bigyellow sm" id="resample" type="button">New points</button>
+        </div>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="showPC" checked> Principal directions</label>
+        <label class="opt"><input type="checkbox" id="showAx" checked> Original axes</label>
+        <label class="opt"><input type="checkbox" id="spin"> Spin slowly</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>The first direction holds the most spread.</b> PCA looks for the single line through the cloud's center along which the points are most spread out. That's the first principal direction. The second is the most spread-out direction at a right angle to the first, and so on.</li>
+      <li><b>Each direction has a variance.</b> The bar chart shows what share of the total spread lies along each direction. If the first two bars hold nearly everything, the cloud is basically flat, and flattening it onto those two directions loses very little.</li>
+      <li><b>Tilting doesn't fool PCA.</b> "Tilt it a new way" turns the cloud so its spread no longer lines up with the original axes. The original numbers all look mixed together, but PCA still finds the same shape and the same bars.</li>
+      <li><b>Effective dimensionality counts the directions that matter.</b> One common measure is the participation ratio: add up the variances, square that total, and divide by the sum of the squared variances. If all the spread is in one direction it equals 1. If it is shared equally among three, it equals 3. In between, it gives a fraction, like 1.6 for a cigar that is a little thick.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Press "Pancake" and turn the cloud until you are looking at its edge. It nearly disappears into a line, and the third bar is almost zero. Then press "Cigar" and compare the two flattened views: the top-1 view keeps nearly all the information. Finally, set all three spreads equal. Now no direction is special, and the dimensionality is close to 3.</p>
+    <h2>Keep in mind</h2>
+    <p>Real model representations have hundreds or thousands of numbers per picture, but the points often spread out in far fewer directions. PCA only finds flat directions. If a cloud is curved, like a bent banana, PCA will need more directions to describe it than the shape really has.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/pca/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;PCA and Dimensionality&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Deisenroth, M. P., Faisal, A. A., &amp; Ong, C. S. (2020). <i>Mathematics for Machine Learning</i>, Chapter 10: Dimensionality reduction with principal component analysis. Cambridge University Press. https://mml-book.github.io</li>
+        <li>Gao, P., Trautmann, E., Yu, B., Santhanam, G., Ryu, S., Shenoy, K., &amp; Ganguli, S. (2017). A theory of multineuronal dimensionality, dynamics and measurement. <i>bioRxiv</i>, 214262.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const N = 220, PCC = ['#d0342c', '#1f9d55', '#2f6fd6'];
+  let seed = 5; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const gauss = () => { const u = rng() || 1e-9, v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  let Z = [], Rot = null, X = [], yaw = 0.6, pitch = -0.35, pca = null;
+  const mul = (A, B) => A.map((r, i) => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+  function rotFrom(a, b, c) {
+    const Rx = [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]];
+    const Ry = [[Math.cos(b), 0, Math.sin(b)], [0, 1, 0], [-Math.sin(b), 0, Math.cos(b)]];
+    const Rz = [[Math.cos(c), -Math.sin(c), 0], [Math.sin(c), Math.cos(c), 0], [0, 0, 1]];
+    return mul(mul(Rz, Ry), Rx);
+  }
+  function newPoints() { seed = 1 + Math.floor(Math.random() * 1e6); Z = Array.from({ length: N }, () => [gauss(), gauss(), gauss()]); }
+  function newTilt() { Rot = rotFrom(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28); }
+  function build() {
+    const s = [+$('s1').value, +$('s2').value, +$('s3').value];
+    X = Z.map(z => { const v = [z[0] * s[0], z[1] * s[1], z[2] * s[2]]; return [0, 1, 2].map(i => Rot[i][0] * v[0] + Rot[i][1] * v[1] + Rot[i][2] * v[2]); });
+    pca = runPCA(X);
+  }
+  // symmetric 3x3 eigen-decomposition by Jacobi rotations
+  function jacobi(A) {
+    A = A.map(r => r.slice()); let V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    for (let sweep = 0; sweep < 50; sweep++) {
+      let off = Math.abs(A[0][1]) + Math.abs(A[0][2]) + Math.abs(A[1][2]); if (off < 1e-12) break;
+      for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+        if (Math.abs(A[p][q]) < 1e-15) continue;
+        const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let k = 0; k < 3; k++) { const akp = A[k][p], akq = A[k][q]; A[k][p] = c * akp - s * akq; A[k][q] = s * akp + c * akq; }
+        for (let k = 0; k < 3; k++) { const apk = A[p][k], aqk = A[q][k]; A[p][k] = c * apk - s * aqk; A[q][k] = s * apk + c * aqk; }
+        for (let k = 0; k < 3; k++) { const vkp = V[k][p], vkq = V[k][q]; V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq; }
+      }
+    }
+    return [0, 1, 2].map(i => ({ val: Math.max(0, A[i][i]), vec: [V[0][i], V[1][i], V[2][i]] })).sort((a, b) => b.val - a.val);
+  }
+  function runPCA(P) {
+    const m = [0, 1, 2].map(i => P.reduce((a, p) => a + p[i], 0) / P.length);
+    const C = [0, 1, 2].map(i => [0, 1, 2].map(j => P.reduce((a, p) => a + (p[i] - m[i]) * (p[j] - m[j]), 0) / P.length));
+    return { m, e: jacobi(C) };
+  }
+  function project(v, w, h) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const x1 = cy * v[0] + sy * v[2], z1 = -sy * v[0] + cy * v[2];
+    const y2 = cp * v[1] - sp * z1, z2 = sp * v[1] + cp * z1;
+    const f = 14 / (14 + z2), s = Math.min(w, h) / 10;
+    return [w / 2 + x1 * s * f, h / 2 - y2 * s * f, z2];
+  }
+  function line3(c, a, b, w, h, col, wd, dash) {
+    const p = project(a, w, h), q = project(b, w, h); c.strokeStyle = col; c.lineWidth = wd; c.setLineDash(dash || []); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); return q;
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas($('cv')); c.clearRect(0, 0, w, h);
+    if ($('showAx').checked) [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach((u, i) => {
+      const q = line3(c, u.map(x => -x * 4), u.map(x => x * 4), w, h, '#cbbfe6', 1.5, [5, 5]); c.fillStyle = '#9a8cc4'; c.font = '13px Arial'; c.fillText('number ' + (i + 1), q[0] + 4, q[1]);
+    });
+    const pts = X.map(p => project(p, w, h)).sort((a, b) => b[2] - a[2]);
+    pts.forEach(([x, y, z]) => { const t = Math.max(0, Math.min(1, (z + 5) / 10)); c.fillStyle = `rgba(${Math.round(91 + 100 * t)},${Math.round(63 + 120 * t)},${Math.round(168 + 50 * t)},${(0.95 - 0.5 * t).toFixed(2)})`; c.beginPath(); c.arc(x, y, 3.6 - 1.4 * t, 0, 7); c.fill(); });
+    if ($('showPC').checked) pca.e.forEach((e, k) => {
+      const L = 2 * Math.sqrt(e.val) + 0.05, a = pca.m, b = a.map((x, i) => x + e.vec[i] * L), b2 = a.map((x, i) => x - e.vec[i] * L);
+      line3(c, b2, a, w, h, PCC[k], 4); const q = line3(c, a, b, w, h, PCC[k], 4), p = project(a, w, h);
+      const ang = Math.atan2(q[1] - p[1], q[0] - p[0]); c.fillStyle = PCC[k]; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] - 12 * Math.cos(ang - .4), q[1] - 12 * Math.sin(ang - .4)); c.lineTo(q[0] - 12 * Math.cos(ang + .4), q[1] - 12 * Math.sin(ang + .4)); c.fill();
+    });
+  }
+  function scores() { return X.map(p => pca.e.map(e => (p[0] - pca.m[0]) * e.vec[0] + (p[1] - pca.m[1]) * e.vec[1] + (p[2] - pca.m[2]) * e.vec[2])); }
+  function drawFlat() {
+    const S = scores(), lim = 7;
+    { const { g: c, w, h } = fitCanvas($('p2')); c.clearRect(0, 0, w, h); const s = Math.min(w, h) / (2 * lim) * 1.15;
+      c.strokeStyle = PCC[0]; c.lineWidth = 1.5; c.beginPath(); c.moveTo(8, h / 2); c.lineTo(w - 8, h / 2); c.stroke(); c.strokeStyle = PCC[1]; c.beginPath(); c.moveTo(w / 2, 8); c.lineTo(w / 2, h - 8); c.stroke();
+      c.fillStyle = 'rgba(91,63,168,.7)'; S.forEach(v => { c.beginPath(); c.arc(w / 2 + v[0] * s, h / 2 - v[1] * s, 2.6, 0, 7); c.fill(); }); }
+    { const { g: c, w, h } = fitCanvas($('p1')); c.clearRect(0, 0, w, h); const s = (w - 20) / (2 * lim);
+      c.strokeStyle = PCC[0]; c.lineWidth = 1.5; c.beginPath(); c.moveTo(8, h / 2); c.lineTo(w - 8, h / 2); c.stroke();
+      c.fillStyle = 'rgba(91,63,168,.55)'; let sd = 3; S.forEach(v => { sd = (sd * 16807) % 2147483647; c.beginPath(); c.arc(w / 2 + v[0] * s, h / 2 + ((sd % 1000) / 1000 - .5) * 22, 2.6, 0, 7); c.fill(); });
+      const tot = pca.e.reduce((a, e) => a + e.val, 0) || 1; c.fillStyle = '#333'; c.font = '13px Arial'; c.textAlign = 'center'; c.fillText(`keeps ${Math.round(100 * pca.e[0].val / tot)}% of the spread`, w / 2, h - 12);
+      c.fillText('(points jittered up and down so you can see them)', w / 2, 18); }
+    { const { g: c, w, h } = fitCanvas($('p2')); const tot = pca.e.reduce((a, e) => a + e.val, 0) || 1; c.fillStyle = '#333'; c.font = '13px Arial'; c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(w / 2 - 90, 4, 180, 20); c.fillStyle = '#333'; c.fillText(`keeps ${Math.round(100 * (pca.e[0].val + pca.e[1].val) / tot)}% of the spread`, w / 2, 18); }
+  }
+  function drawChart() {
+    const { g: c, w, h } = fitCanvas($('chart')); c.clearRect(0, 0, w, h);
+    const tot = pca.e.reduce((a, e) => a + e.val, 0) || 1, fr = pca.e.map(e => e.val / tot), l = 46, b = h - 26, t = 12, bw = (w - l - 20) / 3;
+    c.strokeStyle = '#999'; c.lineWidth = 1; c.beginPath(); c.moveTo(l, t); c.lineTo(l, b); c.lineTo(w - 10, b); c.stroke();
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'right'; ['0%', '50%', '100%'].forEach((s, i) => c.fillText(s, l - 4, b - (b - t) * i / 2 + 4));
+    let cum = 0; const pts = [];
+    fr.forEach((f, k) => { const x = l + 10 + k * bw, y = b - (b - t) * f; c.fillStyle = PCC[k]; c.fillRect(x, y, bw - 20, b - y); c.fillStyle = '#222'; c.textAlign = 'center'; c.font = 'bold 13px Arial'; c.fillText(Math.round(100 * f) + '%', x + (bw - 20) / 2, y - 4); c.font = '12px Arial'; c.fillText(['first', 'second', 'third'][k] + ' direction', x + (bw - 20) / 2, h - 8); cum += f; pts.push([x + (bw - 20) / 2, b - (b - t) * cum]); });
+    c.strokeStyle = '#5b3fa8'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#5b3fa8'; pts.forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); }); c.textAlign = 'left'; c.font = '12px Arial'; c.fillText('running total', pts[1][0] + 10, pts[1][1] + 16);
+  }
+  function ui() {
+    const v = pca.e.map(e => e.val), pr = (v[0] + v[1] + v[2]) ** 2 / (v[0] ** 2 + v[1] ** 2 + v[2] ** 2 || 1);
+    $('pr').textContent = pr.toFixed(2) + ' of 3';
+    $('prtxt').textContent = pr < 1.3 ? 'Almost all the spread is along one direction: this cloud is basically a line.' : pr < 2.2 ? 'The spread is mostly along two directions: this cloud is basically flat.' : 'The spread is shared by all three directions.';
+  }
+  function render() { draw(); drawFlat(); drawChart(); ui(); }
+  // dragging to rotate
+  const cv = $('cv'); let dragging = null;
+  cv.addEventListener('pointerdown', e => { dragging = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!dragging) return; yaw = dragging[2] + (e.clientX - dragging[0]) * 0.01; pitch = Math.max(-1.5, Math.min(1.5, dragging[3] + (e.clientY - dragging[1]) * 0.01)); draw(); });
+  cv.addEventListener('pointerup', () => { dragging = null; });
+  ['s1', 's2', 's3'].forEach(id => { const el = $(id), upd = () => $(id + 'Val').textContent = (+el.value).toFixed(2); el.addEventListener('input', () => { upd(); build(); render(); }); upd(); });
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => { b.dataset.preset.split(',').forEach((v, i) => { $('s' + (i + 1)).value = v; $('s' + (i + 1) + 'Val').textContent = (+v).toFixed(2); }); build(); render(); }));
+  $('tilt').addEventListener('click', () => { newTilt(); build(); render(); });
+  $('resample').addEventListener('click', () => { newPoints(); build(); render(); });
+  ['showPC', 'showAx'].forEach(id => $(id).addEventListener('change', draw));
+  addEventListener('resize', render);
+  newPoints(); Rot = rotFrom(0.5, 0.7, 0.3); build(); render();
+  let last = performance.now();
+  (function spin(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if ($('spin').checked && !dragging) { yaw += dt * 0.5; draw(); } requestAnimationFrame(spin); })(last);
+})();
+</script>
+</body>
+</html>
