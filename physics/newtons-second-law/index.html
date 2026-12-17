@@ -188,7 +188,9 @@
       <div class="box">
         <h2>Ball</h2>
         <div class="seg" id="mats" role="radiogroup" aria-label="Ball type"></div>
-        <label class="slider" style="margin-top:10px">Size (radius) <b><span id="radVal"></span></b><input type="range" id="rad" min="0.15" max="1" step="0.05" value="0.6"></label>
+        <label class="slider" style="margin-top:10px">Size (radius) <b><span id="radVal"></span></b><input type="range" id="rad" min="0.15" max="1.4" step="0.05" value="0.6"></label>
+        <div class="btnrow" style="margin:2px 0 4px;display:flex;gap:8px"><button class="bigyellow sm" id="smaller" type="button" aria-label="Smaller ball">− Smaller</button><button class="bigyellow sm" id="bigger" type="button" aria-label="Bigger ball">+ Bigger</button></div>
+        <p class="note">Or drag the ball's edge to resize it.</p>
         <p class="note">Mass: <b id="pM"></b></p>
         <label class="opt"><input type="checkbox" id="fric"> Rolling on grass (friction)</label>
       </div>
@@ -498,6 +500,18 @@
   $('mats').innerHTML = MATS.map((m, i) => `<button type="button" data-i="${i}" class="${i === mat ? 'on' : ''}">${m.name}</button>`).join('');
   $('mats').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { mat = +b.dataset.i; $('mats').querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b)); idle(); }));
   $('fric').addEventListener('change', e => { fric = e.target.checked; });
+  const radEl = $('rad'), setRad = r => { rad = Math.round(Math.max(.15, Math.min(1.4, r)) * 20) / 20; radEl.value = rad; $('radVal').textContent = (rad * 100).toFixed(0) + ' cm'; idle(); };
+  $('smaller').addEventListener('click', () => setRad(rad - .1)); $('bigger').addEventListener('click', () => setRad(rad + .1));
+  // drag the ball to resize it (its left side stays put, so drag right to grow)
+  let sizing = false;
+  const toWorld = e => { const b = cv.getBoundingClientRect(), s = Math.min(b.width / W, b.height / H); return [(e.clientX - b.left - (b.width - W * s) / 2) / s, (e.clientY - b.top - (b.height - H * s) / 2) / s]; };
+  const camNow = () => Math.max(0, 330 + rad * PPM * 2 + x * PPM - rad * PPM - W * .55);
+  cv.addEventListener('pointerdown', e => { if (running) return; const [px0, py0] = toWorld(e), cx = 330 + rad * PPM - camNow(), cy = GY - rad * PPM; if (Math.hypot(px0 - cx, py0 - cy) < rad * PPM + 30) { sizing = true; cv.setPointerCapture(e.pointerId); } });
+  cv.addEventListener('pointermove', e => { const [px0, py0] = toWorld(e), cx = 330 + rad * PPM - camNow(), cy = GY - rad * PPM;
+    if (sizing) setRad((px0 + camNow() - 330) / 2 / PPM);
+    else cv.style.cursor = !running && Math.hypot(px0 - cx, py0 - cy) < rad * PPM + 30 ? 'ew-resize' : 'default'; });
+  cv.addEventListener('pointerup', () => { sizing = false; });
+  cv.style.touchAction = 'pan-y';
   $('showF').addEventListener('change', e => { showF = e.target.checked; });
   window.__demo = (n = 120) => { go(); for (let i = 0; i < n; i++) step(1 / 120); };
   syncPlay(); renderRuns();
