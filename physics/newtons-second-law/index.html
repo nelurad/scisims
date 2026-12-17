@@ -383,7 +383,7 @@
     // head
     // effort: redder face and more sweat the harder they push (cools down after letting go)
     const heavy = 1 / (1 + (force() / mass()) / 1.2), load = eff * heavy; // a light ball can't be pushed hard
-    const E = pushingNow ? load : cheer > 0 ? load * Math.max(0, 1 - cheer / 2.5) : load * .5, red = Math.pow(Math.max(0, (E - .15) / .85), 1.2);
+    const E = pushingNow ? load : cheer > 0 ? load * Math.max(0, 1 - cheer / 2.5) : load * .5, effNow = pushingNow ? eff : cheer > 0 ? eff * Math.max(0, 1 - cheer / 2.5) : eff * .5, red = Math.min(1, Math.pow(Math.max(0, (E - .15) / .85), 1.2) + .3 * effNow); // effort alone adds a gentle flush
     const mix = (a, b, k) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.substr(1 + i, 2), 16) * (1 - k) + parseInt(b.substr(1 + i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
     const face = mix(skin, '#e8433a', red * .8);
     c.fillStyle = face; c.beginPath(); c.arc(headX, headY, headR, 0, 7); c.fill();
