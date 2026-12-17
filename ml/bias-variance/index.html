@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Bias–Variance Trade-off · MLSims</title>
+<meta name="description" content="Fit curves of different flexibility to many noisy samples of the same data, and see how too-simple models miss and too-flexible models wobble.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .stage { aspect-ratio: 16 / 10; }
+  #chart { height: 180px; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">BIAS VS VARIANCE!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">BIAS VS VARIANCE!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">TOO SIMPLE MISSES, TOO FLEXIBLE WOBBLES!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">TOO SIMPLE MISSES, TOO FLEXIBLE WOBBLES!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...the best model is flexible enough to catch the pattern, but not so flexible it catches the noise.</p>
+    <div class="eq" id="eq" style="font-size:clamp(32px, 5.6vw, 88px)" role="group" aria-label="The bias–variance decomposition. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>The Bias–Variance Trade-off</h1>
+  <p class="intro">Imagine collecting a fresh small dataset many times and fitting a model to each one. A too-simple model keeps making the same mistake (bias). A too-flexible model chases the noise, so it lands somewhere different every time (variance). Change the model's flexibility and see both.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="T"><canvas id="cv" role="img" aria-label="The true curve in green, one sample's data points, and thin purple fits from many different samples"></canvas></div>
+      <p class="hint">Green: the true pattern. Thin purple lines: fits from 30 different samples. Thick purple: their average. Dots: the latest sample.</p>
+      <div class="chartbox"><h2>Error on new data versus model flexibility</h2><canvas id="chart" role="img" aria-label="Bias squared falls, variance rises, and their total is lowest in the middle as polynomial degree increases"></canvas></div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Model</h2>
+        <label class="slider">Flexibility (polynomial degree) <b><span id="dVal"></span></b><input type="range" id="d" min="0" max="12" step="1" value="1"></label>
+      </div>
+      <div class="box">
+        <h2>Data</h2>
+        <label class="slider">Points per sample <b><span id="nVal"></span></b><input type="range" id="n" min="8" max="80" step="1" value="15"></label>
+        <label class="slider">Noise <b><span id="sVal"></span></b><input type="range" id="s" min="0.05" max="0.6" step="0.05" value="0.3"></label>
+        <div class="btnrow"><button class="bigyellow sm" id="again" type="button">Draw new samples</button></div>
+      </div>
+      <div class="box rd">
+        <h2>At this flexibility</h2>
+        Bias²: <b id="b2"></b><br>Variance: <b id="va"></b><br>Noise: <b id="no"></b><br>Total error: <b id="tot"></b>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Bias is being wrong on average.</b> A straight line can't bend to follow a wave, no matter how much data you give it. The thick average line stays away from the green curve. That systematic gap is bias, and it's called underfitting.</li>
+      <li><b>Variance is being unstable.</b> A degree-12 curve can wiggle through almost every point, including the noise. Each new sample gives a wildly different fit, so the thin lines fan out. That's variance, and it's called overfitting.</li>
+      <li><b>The total error adds them up.</b> Expected error on new data = bias² + variance + noise. The noise part can't be removed by any model. The best flexibility is where bias² + variance is smallest, usually somewhere in the middle.</li>
+      <li><b>More data tames variance.</b> With more points per sample, flexible models stop chasing individual noisy points and the variance bar shrinks. That's why bigger datasets let you use bigger models.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Set the degree to 0, then 3, then 12, and watch the purple fan. Find the degree with the lowest total in the chart. Then raise the points per sample to 80 and notice that the best degree moves to the right.</p>
+    <h2>Keep in mind</h2>
+    <p>Very large neural networks sometimes break this U-shaped picture: past a point, making them even bigger can reduce error again ("double descent"). Regularization, early stopping, and huge datasets are part of why. The basic trade-off is still the right starting intuition.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/bias-variance/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;The Bias–Variance Trade-off&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Hastie, T., Tibshirani, R., &amp; Friedman, J. (2009). <i>The Elements of Statistical Learning</i> (2nd ed.), Section 7.3: The bias–variance decomposition. Springer.</li>
+        <li>Belkin, M., Hsu, D., Ma, S., &amp; Mandal, S. (2019). Reconciling modern machine-learning practice and the classical bias–variance trade-off. <i>PNAS, 116</i>(32), 15849–15854.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const f = x => Math.sin(2.6 * x) + 0.3 * x, K = 30, GRID = Array.from({ length: 60 }, (_, i) => -1 + 2 * i / 59);
+  let deg = 1, n = 15, sd = .3, seeds = 0;
+  // least squares with Legendre-ish basis via normal equations + tiny ridge for stability
+  function fit(xs, ys, d) {
+    const m = d + 1, A = Array.from({ length: m }, () => new Array(m).fill(0)), b = new Array(m).fill(0);
+    const phi = x => { const p = [1, x]; for (let k = 2; k <= d; k++) p.push(((2 * k - 1) * x * p[k - 1] - (k - 1) * p[k - 2]) / k); return p.slice(0, m); };
+    xs.forEach((x, i) => { const p = phi(x); for (let r = 0; r < m; r++) { b[r] += p[r] * ys[i]; for (let c = 0; c < m; c++) A[r][c] += p[r] * p[c]; } });
+    for (let r = 0; r < m; r++) A[r][r] += 2e-4;
+    for (let c = 0; c < m; c++) { let piv = c; for (let r = c + 1; r < m; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r; [A[c], A[piv]] = [A[piv], A[c]]; [b[c], b[piv]] = [b[piv], b[c]];
+      for (let r = 0; r < m; r++) if (r !== c) { const k = A[r][c] / A[c][c]; for (let q = c; q < m; q++) A[r][q] -= k * A[c][q]; b[r] -= k * b[c]; } }
+    const w = b.map((v, i) => v / A[i][i]); return x => phi(x).reduce((s, p, i) => s + p * w[i], 0);
+  }
+  let rng = 1; const rand = () => { rng = (rng * 16807) % 2147483647; return rng / 2147483647; }, g2 = () => { const u = rand() || 1e-9, v = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  function samples() { rng = 12345 + seeds * 7919; return Array.from({ length: K }, () => { const xs = Array.from({ length: n }, (_, i) => -1 + 2 * (i + rand()) / n), ys = xs.map(x => f(x) + sd * g2()); return { xs, ys }; }); }
+  function decomp(d, S) { const fits = S.map(s => fit(s.xs, s.ys, d)); let b2 = 0, va = 0; GRID.forEach(x => { const v = fits.map(h => Math.max(-4, Math.min(4, h(x)))), m = v.reduce((a, q) => a + q, 0) / K; b2 += (m - f(x)) ** 2; va += v.reduce((a, q) => a + (q - m) ** 2, 0) / K; }); return { fits, b2: b2 / GRID.length, va: va / GRID.length }; }
+  let S, curve = [];
+  function recompute() { S = samples(); curve = []; for (let d = 0; d <= 12; d++) { const r = decomp(d, S); curve.push([r.b2, r.va]); } }
+  function draw() {
+    const { g: c, w, h } = fitCanvas($('cv')); c.clearRect(0, 0, w, h); const X = x => 20 + (w - 40) * (x + 1) / 2, Y = y => h / 2 - y * h / 5.2;
+    const { fits } = decomp(deg, S);
+    c.strokeStyle = 'rgba(91,63,168,.22)'; c.lineWidth = 1.2; fits.forEach(hh => { c.beginPath(); for (let x = -1; x <= 1.0001; x += .01) { const y = Math.max(-3, Math.min(3, hh(x))); x === -1 ? c.moveTo(X(x), Y(y)) : c.lineTo(X(x), Y(y)); } c.stroke(); });
+    c.strokeStyle = '#1f9d55'; c.lineWidth = 3.5; c.beginPath(); for (let x = -1; x <= 1.0001; x += .01) x === -1 ? c.moveTo(X(x), Y(f(x))) : c.lineTo(X(x), Y(f(x))); c.stroke();
+    c.strokeStyle = '#5b3fa8'; c.lineWidth = 3.5; c.beginPath(); for (let x = -1; x <= 1.0001; x += .01) { const y = Math.max(-3, Math.min(3, fits.reduce((a, hh) => a + hh(x), 0) / K)); x === -1 ? c.moveTo(X(x), Y(y)) : c.lineTo(X(x), Y(y)); } c.stroke();
+    const s0 = S[K - 1]; c.fillStyle = '#1f4e8c'; s0.xs.forEach((x, i) => { c.beginPath(); c.arc(X(x), Y(s0.ys[i]), 4.5, 0, 7); c.fill(); });
+  }
+  function chart() {
+    const { g: c, w, h } = fitCanvas($('chart')); c.clearRect(0, 0, w, h); const l = 40, b = h - 22, t = 12, noise = sd * sd, mx = Math.min(1.5, Math.max(...curve.map(([a, v]) => a + v + noise)) * 1.05);
+    const X = d => l + (w - l - 110) * d / 12, Y = v => b - (b - t) * Math.min(v, mx) / mx;
+    c.strokeStyle = '#999'; c.beginPath(); c.moveTo(l, t); c.lineTo(l, b); c.lineTo(w - 110, b); c.stroke();
+    const line = (fn, col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); curve.forEach((q, d) => d ? c.lineTo(X(d), Y(fn(q))) : c.moveTo(X(d), Y(fn(q)))); c.stroke(); };
+    line(q => q[0], '#e0560b', 2.5); line(q => q[1], '#3b82f6', 2.5); line(() => noise, '#999', 1.5); line(q => q[0] + q[1] + noise, '#5b3fa8', 3.5);
+    c.strokeStyle = '#d0342c'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(X(deg), t); c.lineTo(X(deg), b); c.stroke(); c.setLineDash([]);
+    c.font = 'bold 13px Arial'; c.textAlign = 'left'; [['total', '#5b3fa8'], ['bias²', '#e0560b'], ['variance', '#3b82f6'], ['noise', '#999']].forEach(([s, col], i) => { c.fillStyle = col; c.fillText('— ' + s, w - 100, t + 14 + 18 * i); });
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'center'; for (let d = 0; d <= 12; d += 2) c.fillText(d, X(d), b + 14);
+  }
+  function ui() { const [b2, va] = curve[deg], no = sd * sd; $('b2').textContent = b2.toFixed(3); $('va').textContent = va.toFixed(3); $('no').textContent = no.toFixed(3); $('tot').textContent = (b2 + va + no).toFixed(3);
+    const best = curve.map(([a, v]) => a + v).reduce((bi, v, i, arr) => v < arr[bi] ? i : bi, 0);
+    $('msg').textContent = deg < best ? 'Underfitting: bias is the bigger problem. Try more flexibility.' : deg > best ? 'Overfitting: variance is the bigger problem. Try less flexibility or more data.' : 'This is about the best balance for this much data.'; }
+  function all() { draw(); chart(); ui(); }
+  slider('d', v => v, v => { deg = v; if (S) all(); }); slider('n', v => v, v => { n = v; recompute(); all(); }); slider('s', v => v.toFixed(2), v => { sd = v; recompute(); all(); });
+  $('again').addEventListener('click', () => { seeds++; recompute(); all(); });
+  addEventListener('resize', all); recompute(); all();
+})();
+</script>
+<script>const EQ = [{"sym": "Error", "c": "#e5484d", "name": "Expected error on new data", "what": "The average squared mistake the model will make on fresh examples it wasn't trained on. This is what you actually care about, and it's what a test set estimates."}, {"sym": "=", "c": "#f59e0b", "name": "breaks into", "what": "For squared error, the expected test error splits exactly into three pieces."}, {"sym": "Bias²", "c": "#e0560b", "name": "Bias squared", "what": "How far the average fit (over many possible training sets) is from the truth. Big when the model is too simple to represent the pattern.", "real": "Predicting house prices from square footage alone will be biased: it can't know about location, no matter how much data you have."}, {"sym": "+&thinsp;Variance", "c": "#3b82f6", "name": "Variance", "what": "How much the fit jumps around from one training set to another. Big when the model is flexible and the data is small.", "pic": "<svg viewBox='0 0 300 90'><g fill='none' stroke='#3b82f6' stroke-width='2' opacity='.6'><path d='M10 50 C60 0 100 90 150 40 S240 80 290 30'/><path d='M10 40 C60 90 100 10 150 60 S240 10 290 60'/><path d='M10 60 C60 20 110 70 150 20 S240 90 290 45'/></g><text x='150' y='86' text-anchor='middle' font-size='13' fill='#555'>same model, three samples</text></svg>"}, {"sym": "+&thinsp;Noise", "c": "#8b8b8b", "name": "Irreducible noise", "what": "Randomness in the data itself that no model can predict. It sets a floor on how good any model can be."}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
