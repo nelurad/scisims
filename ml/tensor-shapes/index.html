@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tensors and Shapes · MLSims</title>
+<meta name="description" content="Scalars, vectors, matrices, and tensors as stacks of boxes. Multiply matrices and watch the shapes line up, or fail to.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .stage { aspect-ratio: 16 / 9; }
+  .shape { font: bold 20px "Courier New", monospace; }
+  .shape .ok { color: #1f9d55; } .shape .bad { color: #d0342c; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">TENSORS!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">TENSORS!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">THE INSIDE SIZES MUST MATCH!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">THE INSIDE SIZES MUST MATCH!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...a tensor is a box of numbers, and most bugs in ML code are shape mismatches.</p>
+    <div class="eq" id="eq" style="font-size:clamp(30px, 5.2vw, 84px)" role="group" aria-label="The shape rule for matrix multiplication. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Tensors and Shapes</h1>
+  <p class="intro">In ML code, almost every bug starts with a shape. A tensor is just a box of numbers with some number of directions (axes). Matrix multiplication only works when the inside sizes match. Change the sizes and watch the multiplication line up.</p>
+  <h2 class="part">1. Matrix multiplication: (m × n) times (n × p)</h2>
+  <div class="sim">
+    <div>
+      <div class="stage" id="T"><canvas id="mm" role="img" aria-label="Two grids being multiplied; one row of the first and one column of the second are highlighted to produce one entry of the result"></canvas></div>
+      <p class="hint">Click any cell of the answer to see which row and column made it.</p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Sizes</h2>
+        <label class="slider">m (rows of A) <b><span id="mVal"></span></b><input type="range" id="m" min="1" max="6" step="1" value="3"></label>
+        <label class="slider">n (columns of A) <b><span id="nVal"></span></b><input type="range" id="n" min="1" max="6" step="1" value="4"></label>
+        <label class="slider">rows of B <b><span id="n2Val"></span></b><input type="range" id="n2" min="1" max="6" step="1" value="4"></label>
+        <label class="slider">p (columns of B) <b><span id="pVal"></span></b><input type="range" id="p" min="1" max="6" step="1" value="2"></label>
+      </div>
+      <div class="box">
+        <h2>Shapes</h2>
+        <div class="shape" id="sh"></div>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+  <h2 class="part">2. What the axes mean in a real model</h2>
+  <div class="sim">
+    <div>
+      <div class="stage"><canvas id="tz" role="img" aria-label="A batch of images drawn as a stack of 3D boxes"></canvas></div>
+    </div>
+    <div class="side">
+      <div class="box" role="radiogroup" aria-label="Example tensor">
+        <h2>Example</h2>
+        <label class="opt"><input type="radio" name="ex" value="0" checked> One number (scalar)</label>
+        <label class="opt"><input type="radio" name="ex" value="1"> An embedding (vector)</label>
+        <label class="opt"><input type="radio" name="ex" value="2"> A grayscale image (matrix)</label>
+        <label class="opt"><input type="radio" name="ex" value="3"> A color image</label>
+        <label class="opt"><input type="radio" name="ex" value="4"> A batch of color images</label>
+        <label class="opt"><input type="radio" name="ex" value="5"> A batch of sentences</label>
+      </div>
+      <div class="box rd"><h2>Shape</h2><div class="shape" id="tsh"></div><div class="msg" id="tmsg"></div></div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Each entry is a dot product.</b> Entry (i, j) of A·B is row i of A dotted with column j of B: multiply matching pairs and add them up. That's why a row of A and a column of B must have the same length n.</li>
+      <li><b>The inside sizes must match; the outside sizes survive.</b> (m × <u>n</u>) · (<u>n</u> × p) gives (m × p). If the middle numbers differ, there's no way to pair up the entries, and your code throws a shape error.</li>
+      <li><b>A tensor is a box with any number of axes.</b> A scalar has 0 axes, a vector 1, a matrix 2. A color image has 3 (height, width, color channel). A batch of images has 4. The shape lists how long each axis is.</li>
+      <li><b>Axes have meanings.</b> The same numbers in a different order mean something different. Libraries disagree on conventions (channels first or last), so knowing which axis is which is half the job.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Set the columns of A to 4 and the rows of B to 3: the shapes no longer line up. Fix it, then click around the answer grid to see which row and column produce each cell. In part 2, go from one color image to a batch and notice a new axis appearing at the front.</p>
+    <h2>Keep in mind</h2>
+    <p>A layer that maps 784 inputs to 128 outputs has a weight matrix of shape (784 × 128); a batch of 32 inputs (32 × 784) times it gives (32 × 128). "Broadcasting" lets libraries stretch a size-1 axis to match, which is handy and also a classic source of silent bugs.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/tensor-shapes/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Tensors and Shapes&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Goodfellow, I., Bengio, Y., &amp; Courville, A. (2016). <i>Deep Learning</i>, Chapter 2: Linear algebra. MIT Press.</li>
+        <li>Harris, C. R., et al. (2020). Array programming with NumPy. <i>Nature, 585</i>, 357–362.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  let sel = [0, 0], geo = null;
+  const rnd = (i, j, s) => ((i * 7 + j * 3 + s * 5) % 9) - 3;
+  function mm() {
+    const m = +$('m').value, n = +$('n').value, n2 = +$('n2').value, p = +$('p').value, ok = n === n2;
+    const { g: c, w, h } = fitCanvas($('mm')); c.clearRect(0, 0, w, h); const cell = Math.min(46, (w - 120) / (n + p + Math.max(p, 1) + 1), (h - 60) / (Math.max(m, n2) + 1)), top = (h - Math.max(m, n2) * cell) / 2;
+    const ax = 20, bx = ax + n * cell + 40, cx = bx + p * cell + 50;
+    if (sel[0] >= m) sel[0] = 0; if (sel[1] >= p) sel[1] = 0;
+    const grid = (x0, y0, R, C, col, hi, val) => { for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) { const on = hi(i, j); c.fillStyle = on ? col : '#fff'; c.strokeStyle = '#9b8fc0'; c.lineWidth = 1.5; c.fillRect(x0 + j * cell, y0 + i * cell, cell, cell); c.strokeRect(x0 + j * cell, y0 + i * cell, cell, cell); c.fillStyle = on ? '#fff' : '#333'; c.font = `${Math.round(cell * .38)}px Arial`; c.textAlign = 'center'; c.fillText(val(i, j), x0 + (j + .5) * cell, y0 + (i + .62) * cell); } };
+    grid(ax, top, m, n, '#d0342c', i => ok && i === sel[0], (i, j) => rnd(i, j, 1));
+    grid(bx, top, n2, p, '#1f4e8c', (i, j) => ok && j === sel[1], (i, j) => rnd(i, j, 2));
+    c.fillStyle = '#333'; c.font = 'bold 22px Arial'; c.textAlign = 'center'; c.fillText('×', bx - 20, top + Math.max(m, n2) * cell / 2); c.fillText('=', cx - 25, top + Math.max(m, n2) * cell / 2);
+    c.font = 'bold 14px Arial'; c.fillStyle = '#d0342c'; c.fillText(`A: ${m} × ${n}`, ax + n * cell / 2, top - 10); c.fillStyle = '#1f4e8c'; c.fillText(`B: ${n2} × ${p}`, bx + p * cell / 2, top - 10);
+    if (ok) { grid(cx, top, m, p, '#5b3fa8', (i, j) => i === sel[0] && j === sel[1], (i, j) => { let s = 0; for (let k = 0; k < n; k++) s += rnd(i, k, 1) * rnd(k, j, 2); return s; }); c.fillStyle = '#5b3fa8'; c.font = 'bold 14px Arial'; c.fillText(`answer: ${m} × ${p}`, cx + p * cell / 2, top - 10);
+      const terms = []; for (let k = 0; k < n; k++) terms.push(`(${rnd(sel[0], k, 1)})(${rnd(k, sel[1], 2)})`); c.fillStyle = '#333'; c.font = '14px Arial'; c.textAlign = 'left'; c.fillText(`row ${sel[0] + 1} · column ${sel[1] + 1} = ${terms.join(' + ')}`, 20, h - 12); }
+    else { c.fillStyle = '#d0342c'; c.font = 'bold 30px Arial'; c.fillText('✗', cx + 20, top + Math.max(m, n2) * cell / 2 + 10); }
+    geo = { cx, top, cell, m, p };
+    $('sh').innerHTML = `(${m} × <span class="${ok ? 'ok' : 'bad'}">${n}</span>) · (<span class="${ok ? 'ok' : 'bad'}">${n2}</span> × ${p})` + (ok ? ` → (${m} × ${p})` : '');
+    $('msg').textContent = ok ? `Each answer cell needs ${n} multiplications. The whole answer needs ${m * n * p}.` : `Shape error: a row of A has ${n} numbers but a column of B has ${n2}. They can't be paired up.`;
+  }
+  const EX = [
+    { s: [], name: 'loss', note: 'A single number, like the loss. Shape () with zero axes.' },
+    { s: [8], name: 'embedding', note: 'A list of numbers describing one word or image. Real embeddings have 300 to 4,000 entries.' },
+    { s: [6, 6], name: 'height, width', note: 'One brightness number per pixel. An MNIST digit is 28 × 28.' },
+    { s: [3, 6, 6], name: 'channels (R, G, B), height, width', note: 'Three stacked grids: red, green, and blue. A typical photo for a vision model is 3 × 224 × 224.' },
+    { s: [4, 3, 6, 6], name: 'batch, channels, height, width', note: 'Four images processed together. Training uses batches so the computer can work on many examples at once.' },
+    { s: [4, 5, 8], name: 'batch, words, embedding size', note: 'Four sentences of five words each, every word a vector of 8 numbers. This is what a transformer layer takes in.' } ];
+  function tz() { const ex = EX[+document.querySelector('input[name=ex]:checked').value], { g: c, w, h } = fitCanvas($('tz')); c.clearRect(0, 0, w, h);
+    const s = ex.s, cols = ['#d0342c', '#1f9d55', '#3b82f6'];
+    const cube = (x, y, sz, col) => { c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.fillRect(x, y, sz, sz); c.strokeRect(x, y, sz, sz); };
+    const mat = (x, y, R, C, sz, col) => { for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) cube(x + j * sz, y + i * sz, sz, col); };
+    const cxm = w / 2, cym = h / 2;
+    if (s.length === 0) cube(cxm - 25, cym - 25, 50, '#8b5cf6');
+    if (s.length === 1) mat(cxm - s[0] * 20, cym - 20, 1, s[0], 40, '#8b5cf6');
+    if (s.length === 2) mat(cxm - s[1] * 17, cym - s[0] * 17, s[0], s[1], 34, '#8b5cf6');
+    if (s.length === 3 && s[0] === 3) for (let k = 2; k >= 0; k--) mat(cxm - 90 + k * 22, cym - 100 + k * 22, s[1], s[2], 26, cols[k] + 'cc');
+    if (s.length === 4) for (let b = 0; b < s[0]; b++) for (let k = 2; k >= 0; k--) mat(18 + b * (w - 36) / s[0] + k * 9, cym - 70 + k * 9, s[2], s[3], Math.min(16, (w - 80) / s[0] / 7.5), cols[k] + 'cc');
+    if (s.length === 3 && s[0] === 4) for (let b = 0; b < s[0]; b++) mat(18 + b * (w - 36) / s[0], cym - 75, s[1], s[2], Math.min(16, (w - 60) / s[0] / 8.5), ['#8b5cf6', '#a78bfa', '#7c3aed', '#c4b5fd'][b]);
+    $('tsh').textContent = '(' + s.join(' × ') + ')'; $('tmsg').innerHTML = `<b>${s.length} axes</b>${s.length ? ': ' + ex.name : ''}. ${ex.note}`;
+  }
+  ['m', 'n', 'n2', 'p'].forEach(id => slider(id, v => v, () => mm()));
+  document.querySelectorAll('input[name=ex]').forEach(r => r.addEventListener('change', tz));
+  $('mm').addEventListener('click', e => { if (!geo) return; const r = $('mm').getBoundingClientRect(), x = e.clientX - r.left - geo.cx, y = e.clientY - r.top - geo.top, j = Math.floor(x / geo.cell), i = Math.floor(y / geo.cell); if (i >= 0 && i < geo.m && j >= 0 && j < geo.p) { sel = [i, j]; mm(); } });
+  addEventListener('resize', () => { mm(); tz(); }); mm(); tz();
+})();
+</script>
+<script>const EQ = [{"sym": "(m×n)", "c": "#d0342c", "name": "First matrix, m rows by n columns", "what": "Each row has n numbers.", "real": "A batch of 32 flattened images, each 784 pixels: shape (32 × 784)."}, {"sym": "·", "c": "#f59e0b", "name": "times", "what": "Each answer entry pairs up a row of the first with a column of the second."}, {"sym": "(n×p)", "c": "#1f4e8c", "name": "Second matrix, n rows by p columns", "what": "Each column has n numbers, the same as each row of the first. That shared n is the \"inside\" size that must match.", "real": "A layer's weights going from 784 inputs to 128 outputs: shape (784 × 128)."}, {"sym": "→", "c": "#8b8b8b", "name": "gives", "what": "The inside n's cancel out."}, {"sym": "(m×p)", "c": "#5b3fa8", "name": "Answer, m rows by p columns", "what": "The outside sizes survive. Each of the m × p entries is a dot product of length n.", "pic": "<svg viewBox='0 0 300 80'><text x='10' y='45' font-size='20' font-family='Courier New'>(32×<tspan fill='#1f9d55' font-weight='bold'>784</tspan>)·(<tspan fill='#1f9d55' font-weight='bold'>784</tspan>×128)</text><text x='60' y='72' font-size='16' font-family='Courier New' fill='#5b3fa8'>→ (32×128)</text></svg>"}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
