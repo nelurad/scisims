@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regularization: L1, L2, and Overfitting · MLSims</title>
+<meta name="description" content="Tame a wiggly overfit curve with a penalty on big weights. Compare L2 shrinking with L1 zeroing, and watch training and test error trade places.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .step  { width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, #fff, #d6d6d6 55%, #a8a8a8); }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+  .lg svg { flex: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; margin: 4px 0 6px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 150px; display: block; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 5px 0; }
+   .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9cc; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .bigyellow:disabled { opacity: .5; cursor: default; }
+  body { background: #ece6fa; }
+  .stage { background: #fbf9ff; border-color: #b3a3dc; }
+  .info, .embed-box { border-color: #b3a3dc; }
+  .stage canvas { touch-action: none; }
+  .hint { font-size: 14px; color: #444; margin: 6px 0 0; }
+  h2.part { font-size: 22px; margin: 28px 0 4px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rd { font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .rd b { font-size: 17px; }
+  .msg { margin-top: 6px; font-size: 15px; background: #fff; border-radius: 8px; padding: 7px 10px; border: 1px solid #c9bde6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { font: 15px Arial, sans-serif; border: 1.5px solid #8c8c70; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .seg button.on { background: #f6ec3c; font-weight: bold; }
+  .stage { aspect-ratio: 16 / 10; }
+  #bars { height: 170px; width: 100%; display: block; }
+  #chart { height: 170px; }
+  /* ---------- law header: glowing title, slogan, interactive equation ---------- */
+  .lawhead { position: relative; margin: 10px -16px 0; text-align: center; }
+  .lawhead svg.banner { display: block; width: 100%; height: auto; overflow: visible; }
+  .lawhead text { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; }
+  .slogan-sub { font-family: "Caveat", "Bradley Hand", cursive; font-size: clamp(20px, 2.4vw, 30px); color: #3b4a7a; margin: -6px 0 6px; }
+  .eq { display: inline-flex; align-items: baseline; gap: .18em; flex-wrap: wrap; justify-content: center; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700;
+    font-size: clamp(64px, 9vw, 128px); line-height: 1.1; transform: rotate(-3deg); margin: 0 0 2px; }
+  .eq .t { position: relative; cursor: help; padding: 0 .06em; border-radius: 14px; color: var(--c); transition: transform .2s cubic-bezier(.2,.9,.25,1.4), text-shadow .2s, background .2s; outline: none; }
+  .eq .t::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: .12em; border-bottom: 3px dotted currentColor; opacity: .45; }
+  .eq .t:hover, .eq .t:focus-visible, .eq .t.on { transform: translateY(-6px) scale(1.12) rotate(-2deg); text-shadow: 0 0 18px var(--c), 0 0 4px #fff; background: rgba(255,255,255,.55); }
+  .eq sub { font-size: .45em; vertical-align: -.3em; }
+  .eqhint { font-family: "Caveat", cursive; font-size: 22px; color: #555; margin: 10px 0 8px; }
+  .eqcard { position: absolute; z-index: 30; width: min(340px, 92vw); text-align: left; background: #fff; border: 2px solid var(--c, #333); border-radius: 16px;
+    box-shadow: 0 18px 40px -16px rgba(20,30,60,.45); padding: 12px 16px 14px; font: 15px/1.45 Arial, Helvetica, sans-serif; color: #111; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .18s, transform .18s; }
+  .eqcard.on { opacity: 1; transform: none; }
+  .eqcard h3 { font-family: "Caveat", cursive; font-size: 30px; line-height: 1; margin: 0 0 4px; color: var(--c); }
+  .eqcard .u { font-size: 13px; color: #555; margin: 0 0 6px; }
+  .eqcard p { margin: 0 0 6px; }
+  .eqcard .rl { background: #fff8d6; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; }
+  .eqcard svg { display: block; width: 100%; height: auto; margin: 6px 0 0; }
+  @keyframes glowpulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .lawhead .glow { animation: glowpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .lawhead .glow { animation: none; } }
+  .eq .t sup { font-size: .5em; vertical-align: 1.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All MLSims</a>
+  <div class="lawhead">
+    <svg class="banner" viewBox="0 0 1500 480" aria-hidden="true">
+      <defs>
+        <linearGradient id="lawInk" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"/><stop offset=".2" stop-color="#f59e0b"/><stop offset=".4" stop-color="#eab308"/>
+          <stop offset=".6" stop-color="#22a06b"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="lawGlow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="sloGlow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+        <path id="lawArc" d="M150 290 C420 170 640 290 860 210 S1250 130 1380 160">
+          <animate attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M150 290 C420 170 640 290 860 210 S1250 130 1380 160;M150 278 C430 196 640 266 860 216 S1240 152 1380 176;M150 290 C420 170 640 290 860 210 S1250 130 1380 160"/></path>
+        <path id="sloArc" d="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330">
+          <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
+            values="M20 450 C380 370 700 440 1000 370 S1380 330 1490 330;M20 440 C390 388 700 424 1000 376 S1370 344 1490 344;M20 450 C380 370 700 440 1000 370 S1380 330 1490 330"/></path>
+      </defs>
+      <text class="glow" fill="url(#lawInk)" font-size="230" letter-spacing="12" filter="url(#lawGlow)"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">REGULARIZATION!</textPath></text>
+      <text fill="url(#lawInk)" font-size="230" letter-spacing="12" stroke="#fff" stroke-width="3" paint-order="stroke"><textPath href="#lawArc" startOffset="50%" text-anchor="middle">REGULARIZATION!</textPath></text>
+      <text class="glow" fill="#ffd84d" font-size="110" letter-spacing="3" filter="url(#sloGlow)"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">FIT THE DATA, BUT KEEP IT SIMPLE!</textPath></text>
+      <text fill="#1f2a5c" font-size="110" letter-spacing="3"><textPath href="#sloArc" startOffset="50%" text-anchor="middle">FIT THE DATA, BUT KEEP IT SIMPLE!</textPath></text>
+    </svg>
+    <p class="slogan-sub">...charge the model for big weights, so it can't memorize the noise.</p>
+    <div class="eq" id="eq" style="font-size:clamp(32px, 5.8vw, 92px)" role="group" aria-label="The regularized loss. Each piece can be focused to see what it means."></div>
+    <p class="eqhint">Hover over or tap any piece of the equation.</p>
+    <div class="eqcard" id="eqcard" role="tooltip"></div>
+  </div>
+  <h1>Regularization: L1, L2, and Overfitting</h1>
+  <p class="intro">A flexible model with few data points will happily memorize the noise. Regularization adds a second goal to training: fit the data, but keep the weights small. Turn up the penalty and watch the wiggles flatten out.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="T"><canvas id="cv" role="img" aria-label="Training points, test points, the true curve, and the regularized fit"></canvas></div>
+      <div class="chartbox"><h2>The 12 weights of the model</h2><canvas id="bars" role="img" aria-label="Bar chart of the model's weights"></canvas></div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>Penalty</h2>
+        <div class="seg" id="kind"><button type="button" class="on" data-k="2">L2 (ridge)</button><button type="button" data-k="1">L1 (lasso)</button></div>
+        <label class="slider">Strength λ <b><span id="lamVal"></span></b><input type="range" id="lam" min="-6" max="1" step="0.1" value="-6"></label>
+        <div class="btnrow"><button class="bigyellow sm" id="regen" type="button">New data</button></div>
+      </div>
+      <div class="box rd">
+        <h2>Errors</h2>
+        Training error: <b id="tr" style="color:#1f4e8c"></b><br>
+        Test error: <b id="te" style="color:#e0560b"></b><br>
+        Weights exactly 0: <b id="z"></b>
+        <div class="msg" id="msg"></div>
+      </div>
+      <div class="box"><h2>Error vs λ</h2><canvas id="chart" role="img" aria-label="Training and test error as the penalty strength changes"></canvas></div>
+    </div>
+  </div>
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Overfitting is big, cancelling weights.</b> With λ near 0, a degree-11 polynomial threads through all 14 training dots using huge positive and negative weights that nearly cancel. The curve wiggles wildly between the dots, so the test points (orange) are far off.</li>
+      <li><b>A penalty on size calms it.</b> The new loss is "data error + λ × size of the weights". To keep the weights small, the model has to accept a little training error, and the wiggles go away. Test error drops.</li>
+      <li><b>Too much penalty underfits.</b> With huge λ, the weights are crushed toward zero and the curve goes nearly flat. Both errors rise. The best λ is in the middle, and you find it with held-out data.</li>
+      <li><b>L1 makes zeros; L2 just shrinks.</b> L2 (sum of squared weights) shrinks every weight a bit. L1 (sum of absolute values) pushes many weights to exactly zero, so it also chooses which features to keep.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Start at the far left (almost no penalty) and slide right slowly. Watch the bars shrink and the test error fall, then rise again. Switch to L1 and count how many weights hit exactly 0 as λ grows. Press "New data" to see that the unregularized fit changes wildly each time.</p>
+    <h2>Keep in mind</h2>
+    <p>In neural networks, L2 regularization is usually called weight decay. Other regularizers work differently but have the same goal of discouraging memorization: dropout, data augmentation, early stopping, and simply getting more data.</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/ml/regularization/&quot; width=&quot;100%&quot; height=&quot;1700&quot; style=&quot;border:0&quot; title=&quot;Regularization: L1, L2, and Overfitting&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Hoerl, A. E., &amp; Kennard, R. W. (1970). Ridge regression: Biased estimation for nonorthogonal problems. <i>Technometrics, 12</i>(1), 55–67.</li>
+        <li>Tibshirani, R. (1996). Regression shrinkage and selection via the lasso. <i>Journal of the Royal Statistical Society B, 58</i>(1), 267–288.</li>
+        <li>Hastie, T., Tibshirani, R., &amp; Friedman, J. (2009). <i>The Elements of Statistical Learning</i> (2nd ed.), Section 3.4. Springer.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  const slider = (id, fmt, fn) => { const el = $(id), u = () => { $(id + 'Val').textContent = fmt(+el.value); fn && fn(+el.value); }; el.addEventListener('input', u); u(); return el; };
+  const gauss = () => { const u = Math.random() || 1e-9, v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const D = 12, f = x => Math.sin(2.8 * x) * .8 + .2 * x;
+  let tr = [], te = [], kind = 2, cache = {};
+  const phi = x => { const p = [1, x]; for (let k = 2; k < D; k++) p.push(((2 * k - 1) * x * p[k - 1] - (k - 1) * p[k - 2]) / k); return p; };
+  function gen() { tr = Array.from({ length: 14 }, (_, i) => { const x = -1 + 2 * (i + Math.random()) / 14; return [x, f(x) + .25 * gauss()]; }); te = Array.from({ length: 40 }, () => { const x = -1 + 2 * Math.random(); return [x, f(x) + .25 * gauss()]; }); cache = {}; }
+  function fit(lam, k) { const key = k + ':' + lam.toFixed(3); if (cache[key]) return cache[key]; const Phi = tr.map(([x]) => phi(x)), y = tr.map(p => p[1]), n = tr.length;
+    const A = Array.from({ length: D }, (_, i) => Array.from({ length: D }, (_, j) => Phi.reduce((s, r) => s + r[i] * r[j], 0) / n)), b = Array.from({ length: D }, (_, i) => Phi.reduce((s, r, q) => s + r[i] * y[q], 0) / n);
+    let w;
+    if (k === 2) { const M = A.map((r, i) => r.map((v, j) => v + (i === j && i > 0 ? lam : 0) + (i === j ? 1e-9 : 0))), v = b.slice(); for (let c = 0; c < D; c++) { let p = c; for (let r = c + 1; r < D; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]]; [v[c], v[p]] = [v[p], v[c]]; for (let r = 0; r < D; r++) if (r !== c) { const t = M[r][c] / M[c][c]; for (let q = c; q < D; q++) M[r][q] -= t * M[c][q]; v[r] -= t * v[c]; } } w = v.map((q, i) => q / M[i][i]); }
+    else { w = new Array(D).fill(0); for (let it = 0; it < 400; it++) for (let j = 0; j < D; j++) { let rho = b[j]; for (let q = 0; q < D; q++) if (q !== j) rho -= A[j][q] * w[q]; const ajj = A[j][j] + 1e-9; w[j] = j === 0 ? rho / ajj : Math.sign(rho) * Math.max(0, Math.abs(rho) - lam / 2) / ajj; } }
+    const pred = x => phi(x).reduce((s, p, i) => s + p * w[i], 0), mse = S => S.reduce((s, [x, yy]) => s + (pred(x) - yy) ** 2, 0) / S.length;
+    return cache[key] = { w, pred, tr: mse(tr), te: mse(te) }; }
+  function draw() {
+    const lam = 10 ** +$('lam').value, F = fit(lam, kind);
+    const { g: c, w, h } = fitCanvas($('cv')); c.clearRect(0, 0, w, h); const X = x => 20 + (w - 40) * (x + 1) / 2, Y = y => h / 2 - y * h / 4.4;
+    c.strokeStyle = '#ece6f6'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, Y(0)); c.lineTo(w, Y(0)); c.stroke();
+    c.strokeStyle = '#1f9d55'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); for (let x = -1; x <= 1.001; x += .01) x === -1 ? c.moveTo(X(x), Y(f(x))) : c.lineTo(X(x), Y(f(x))); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = '#5b3fa8'; c.lineWidth = 3.5; c.beginPath(); for (let x = -1; x <= 1.001; x += .005) { const y = Math.max(-2.5, Math.min(2.5, F.pred(x))); x === -1 ? c.moveTo(X(x), Y(y)) : c.lineTo(X(x), Y(y)); } c.stroke();
+    te.forEach(([x, y]) => { c.fillStyle = 'rgba(224,86,11,.7)'; c.beginPath(); c.arc(X(x), Y(y), 4, 0, 7); c.fill(); });
+    tr.forEach(([x, y]) => { c.fillStyle = '#1f4e8c'; c.beginPath(); c.arc(X(x), Y(y), 6, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); });
+    c.font = 'bold 13px Arial'; c.textAlign = 'left'; [['● training data', '#1f4e8c'], ['● test data', '#e0560b'], ['- - truth', '#1f9d55'], ['— model', '#5b3fa8']].forEach(([s, col], i) => { c.fillStyle = col; c.fillText(s, 10 + i * 115, 18); });
+    const { g: d, w: bw, h: bh } = fitCanvas($('bars')); d.clearRect(0, 0, bw, bh); const mx = Math.max(1, ...F.w.map(Math.abs)), cw = (bw - 20) / D, mid = bh / 2;
+    d.strokeStyle = '#999'; d.beginPath(); d.moveTo(10, mid); d.lineTo(bw - 10, mid); d.stroke();
+    F.w.forEach((v, i) => { const hh = (bh / 2 - 14) * v / mx; d.fillStyle = Math.abs(v) < 1e-6 ? '#ccc' : v > 0 ? '#5b3fa8' : '#e0560b'; d.fillRect(10 + i * cw + 4, Math.min(mid, mid - hh), cw - 8, Math.max(1.5, Math.abs(hh))); });
+    d.fillStyle = '#333'; d.font = '12px Arial'; d.textAlign = 'right'; d.fillText(`biggest |weight| = ${mx.toFixed(1)}`, bw - 10, 14);
+    $('tr').textContent = F.tr.toFixed(3); $('te').textContent = F.te.toFixed(3); $('z').textContent = F.w.slice(1).filter(v => Math.abs(v) < 1e-6).length + ' of ' + (D - 1);
+    const cur = +$('lam').value, best = curve.reduce((bi, q) => q[2] < bi[2] ? q : bi, curve[0]);
+    $('msg').textContent = cur < best[0] - .6 ? 'Overfitting: the curve chases the noise.' : cur > best[0] + .6 ? 'Underfitting: the penalty is flattening real structure.' : 'Near the best balance for test error.';
+    const { g: e, w: ew, h: eh } = fitCanvas($('chart')); e.clearRect(0, 0, ew, eh); const l = 8, bt = eh - 18, tp = 6, Xe = v => l + (ew - l - 8) * (v + 6) / 7, top = .5, Ye = v => bt - (bt - tp) * Math.min(v, top) / top;
+    [[1, '#1f4e8c'], [2, '#e0560b']].forEach(([k, col]) => { e.strokeStyle = col; e.lineWidth = 2.5; e.beginPath(); curve.forEach((q, i) => i ? e.lineTo(Xe(q[0]), Ye(q[k])) : e.moveTo(Xe(q[0]), Ye(q[k]))); e.stroke(); });
+    e.strokeStyle = '#5b3fa8'; e.setLineDash([4, 4]); e.beginPath(); e.moveTo(Xe(cur), tp); e.lineTo(Xe(cur), bt); e.stroke(); e.setLineDash([]); e.fillStyle = '#333'; e.font = '11px Arial'; e.textAlign = 'center'; e.fillText('weak ← penalty λ → strong', ew / 2, eh - 3);
+  }
+  let curve = []; const mkCurve = () => { curve = []; for (let v = -6; v <= 1.001; v += .25) { const F = fit(10 ** v, kind); curve.push([v, F.tr, F.te]); } };
+  slider('lam', v => (10 ** v).toExponential(1), () => { if (curve.length) draw(); });
+  document.querySelectorAll('#kind button').forEach(bt => bt.addEventListener('click', () => { document.querySelectorAll('#kind button').forEach(x => x.classList.toggle('on', x === bt)); kind = +bt.dataset.k; mkCurve(); draw(); }));
+  $('regen').addEventListener('click', () => { gen(); mkCurve(); draw(); });
+  addEventListener('resize', draw); gen(); mkCurve(); draw();
+})();
+</script>
+<script>const EQ = [{"sym": "L<sub>total</sub>", "c": "#5b3fa8", "name": "The total loss", "what": "What training actually minimizes: two goals added together."}, {"sym": "=", "c": "#f59e0b", "name": "equals", "what": "Data error plus a penalty."}, {"sym": "L<sub>data</sub>", "c": "#1f4e8c", "name": "Data error", "what": "How badly the model fits the training examples, for example the mean squared error. On its own, this rewards memorizing."}, {"sym": "+&thinsp;λ", "c": "#e0560b", "name": "Penalty strength, λ (lambda)", "what": "How much you care about simplicity compared with fitting. Picked using validation data, not training data.", "real": "Weight decay values around 0.01 to 0.1 are common when training big neural networks with AdamW."}, {"sym": "‖w‖²", "c": "#1f9d55", "name": "Size of the weights, ‖w‖²", "what": "L2: the sum of squared weights, which shrinks them all smoothly. Swap in ‖w‖₁ (sum of absolute values) for L1, which drives many weights to exactly zero.", "pic": "<svg viewBox='0 0 300 90'><g fill='#5b3fa8'><rect x='20' y='15' width='18' height='30'/><rect x='45' y='45' width='18' height='35' fill='#e0560b'/><rect x='70' y='25' width='18' height='20'/><rect x='95' y='45' width='18' height='22' fill='#e0560b'/></g><text x='68' y='88' font-size='11' text-anchor='middle'>L2: all shrink</text><g fill='#5b3fa8'><rect x='180' y='10' width='18' height='35'/><rect x='205' y='44' width='18' height='2' fill='#ccc'/><rect x='230' y='44' width='18' height='2' fill='#ccc'/><rect x='255' y='45' width='18' height='25' fill='#e0560b'/></g><text x='228' y='88' font-size='11' text-anchor='middle'>L1: some hit zero</text></svg>"}];</script>
+<script>
+(function () {
+  const eq = document.getElementById('eq'), card = document.getElementById('eqcard'), head = eq.parentElement;
+  let pinned = null;
+  EQ.forEach((p, i) => {
+    const s = document.createElement('span'); s.className = 't'; s.tabIndex = 0; s.innerHTML = p.sym; s.style.setProperty('--c', p.c);
+    s.setAttribute('aria-label', p.name);
+    const show = () => {
+      card.style.setProperty('--c', p.c);
+      card.innerHTML = `<h3>${p.name}</h3>${p.u ? `<p class="u">${p.u}</p>` : ''}<p>${p.what}</p>${p.real ? `<p class="rl"><b>In real life:</b> ${p.real}</p>` : ''}${p.pic || ''}`;
+      const hb = head.getBoundingClientRect(), sb = s.getBoundingClientRect(), w = card.offsetWidth;
+      let left = sb.left + sb.width / 2 - hb.left - w / 2; left = Math.max(8, Math.min(hb.width - w - 8, left));
+      card.style.left = left + 'px'; card.style.top = (sb.bottom - hb.top + 8) + 'px'; card.classList.add('on');
+      eq.querySelectorAll('.t').forEach(t => t.classList.toggle('on', t === s));
+    };
+    const hide = () => { if (pinned) return; card.classList.remove('on'); s.classList.remove('on'); };
+    s.addEventListener('mouseenter', show); s.addEventListener('mouseleave', hide);
+    s.addEventListener('focus', show); s.addEventListener('blur', () => { pinned = null; hide(); });
+    s.addEventListener('click', e => { e.stopPropagation(); if (pinned === s){ pinned = null; card.classList.remove('on'); s.classList.remove('on'); } else { pinned = s; show(); } });
+    eq.appendChild(s);
+  });
+  document.addEventListener('click', () => { if (pinned){ pinned = null; card.classList.remove('on'); eq.querySelectorAll('.t').forEach(t => t.classList.remove('on')); } });
+})();
+</script>
+<script>
+(function () {
+  // shrink each banner line until it fits its wavy path
+  const fit = () => document.querySelectorAll('.lawhead svg.banner text').forEach(t => {
+    const tp = t.querySelector('textPath'), path = document.getElementById(tp.getAttribute('href').slice(1));
+    const want = path.getTotalLength() * 0.94; let fs = +t.dataset.fs || +t.getAttribute('font-size'); t.dataset.fs = fs;
+    t.setAttribute('font-size', fs);
+    for (let k = 0; k < 30 && t.getComputedTextLength() > want; k++){ fs *= 0.95; t.setAttribute('font-size', fs.toFixed(1)); }
+  });
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
