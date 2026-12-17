@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collisions and Bounciness · PhysSims</title>
+<meta name="description" content="Crash two carts together and bounce a ball. Change the coefficient of restitution and see why momentum is always conserved but kinetic energy is not.">
+<style>
+  body { margin: 0; background: #cdf5f5; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; }
+  .back { font-size: 14px; color: #1a4f8b; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .intro { margin: 0 0 14px; font-size: 16px; max-width: 72ch; line-height: 1.4; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { position: relative; aspect-ratio: 3 / 2; background: #e2fcfc; border: 1px solid #9cc; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .readout { position: absolute; top: 10px; left: 10px; background: #fff; border: 1px solid #333; border-radius: 4px; padding: 5px 10px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+  .readout b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .readout.right { left: auto; right: 10px; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .box { background: #f0efc6; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 10px 14px; }
+  .box h2 { font-size: 19px; margin: 0 0 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+  .speedbox .opt { margin: 3px 0; }
+
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .rbtn { border-radius: 50%; border: 1px solid #555; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .rbtn:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .play  { width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #e3f1ff 0%, #8cc4f5 45%, #4a90d0 100%); border-color: #2f6699; }
+  .reset { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #ffd29a, #f7941d 55%, #d36f00); border-color: #9a5000; }
+  .right-ctrl { display: flex; align-items: center; gap: 14px; }
+  .bigyellow { background: #f6ec3c; border: 1.5px solid #8c8424; border-radius: 6px; font: bold 17px/1.15 Arial, sans-serif; padding: 11px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.3); color: #111; }
+  .bigyellow:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1565c0; outline-offset: 2px; }
+
+  .side { display: grid; gap: 12px; }
+  .slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; font-size: 15px; }
+  .slider input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #1a4f8b; }
+  .slider b { font-variant-numeric: tabular-nums; }
+  .note { margin: 2px 0 4px; font-size: 13.5px; color: #444; }
+  .ends { display: flex; justify-content: space-between; font-size: 12.5px; color: #444; margin-top: -4px; }
+
+  .chartbox { margin-top: 12px; background: #fff; border: 1.5px solid #8c8c70; border-radius: 10px; padding: 8px 12px 6px; }
+  .chartbox h2 { font-size: 17px; margin: 0; }
+  #chart { width: 100%; height: 170px; display: block; }
+
+  .tbl { width: 100%; margin-top: 12px; border-collapse: collapse; background: #fff; border: 1.5px solid #8c8c70; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .tbl th, .tbl td { padding: 6px 12px; border-bottom: 1px solid #ddd; text-align: left; }
+  .tbl th.ca { color: #c2185b; } .tbl th.cb { color: #1565c0; }
+
+  .info { background: #fff; border: 1px solid #9cc; padding: 6px 20px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+  .info h2 { font-size: 20px; margin: 14px 0 6px; }
+  .info ol, .info ul { margin: 0; padding-left: 22px; }
+  .info li { margin: 6px 0; }
+  .info p { margin: 6px 0; max-width: 80ch; }
+  .formula { font-size: 17px; background: #fff8d6; border-radius: 8px; padding: 6px 12px; display: inline-block; margin: 4px 0; }
+  footer { font-size: 13px; color: #355; margin-top: 14px; line-height: 1.5; }
+  footer a { color: #1a4f8b; }
+  .extras { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #8c8c70; font-size: 13px; color: #355; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .embed-box { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #9ab; border-radius: 6px; padding: 7px 10px; }
+  .embed-box b { white-space: nowrap; color: #111; }
+  .embed-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px ui-monospace, Menlo, monospace; color: #111; }
+  .embed-box button { font: 13px Arial, sans-serif; border: 1px solid #555; background: #f0efc6; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .extras h4 { margin: 0 0 4px; font-size: 13px; color: #111; }
+  .extras .refs { margin: 0; padding-left: 18px; line-height: 1.45; }
+  .extras .refs li { margin: 2px 0; }
+
+  body { background: #dbe8ff; }
+  .stage { background: #f2f7ff; border-color: #9ab; }
+  .info { border-color: #9ab; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; All PhysSims</a>
+  <h1>Collisions and Bounciness</h1>
+  <p class="intro">Crash two carts together on a frictionless track, or drop a ball and watch it bounce. The bounciness slider sets the <b>coefficient of restitution</b>, <i>e</i>: 0 means the objects don't bounce at all, and 1 means a perfect bounce. Watch what happens to momentum and to kinetic energy.</p>
+  <div class="sim">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="Collision simulation"></canvas>
+        <div class="readout" id="readout"></div>
+      </div>
+      <div class="controls">
+        <div class="box speedbox" role="radiogroup" aria-label="Speed">
+          <label class="opt"><input type="radio" name="speed" value="1" checked> Normal</label>
+          <label class="opt"><input type="radio" name="speed" value="0.2"> Slow Motion</label>
+        </div>
+        <div class="transport">
+          <button class="rbtn play" id="play" type="button" aria-label="Pause"></button>
+        </div>
+        <div class="right-ctrl">
+          <button class="bigyellow" id="go" type="button">Go!</button>
+          <button class="rbtn reset" id="restart" type="button" aria-label="Reset">
+            <svg width="30" height="30" viewBox="0 0 30 30"><path d="M22 9 A9 9 0 1 0 24 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 5 L25 5 L24 13 Z" fill="#fff"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="chartbox" id="chartbox">
+        <h2>Before and after the crash</h2>
+        <canvas id="chart" role="img" aria-label="Bar chart of total momentum and total kinetic energy before and after the collision"></canvas>
+      </div>
+      <table class="tbl" id="tbl"></table>
+    </div>
+    <div class="side">
+      <div class="box" role="radiogroup" aria-label="What to collide">
+        <h2>Experiment</h2>
+        <label class="opt"><input type="radio" name="mode" value="carts" checked> Two carts</label>
+        <label class="opt"><input type="radio" name="mode" value="ball"> Bouncing ball</label>
+      </div>
+      <div class="box">
+        <h2>Bounciness</h2>
+        <label class="slider"><span>Coefficient of restitution, <i>e</i></span> <b><span id="eVal"></span></b><input type="range" id="e" min="0" max="1" step="0.05" value="0.6"></label>
+        <div class="ends"><span>0: no bounce</span><span>1: perfect bounce</span></div>
+      </div>
+      <div class="box" id="cartBox">
+        <h2>Carts</h2>
+        <label class="slider">Mass of A <b><span id="mAVal"></span></b><input type="range" id="mA" min="0.5" max="4" step="0.5" value="1"></label>
+        <label class="slider">Mass of B <b><span id="mBVal"></span></b><input type="range" id="mB" min="0.5" max="4" step="0.5" value="1"></label>
+        <label class="slider">Starting velocity of A <b><span id="uAVal"></span></b><input type="range" id="uA" min="0" max="3" step="0.25" value="2"></label>
+        <label class="slider">Starting velocity of B <b><span id="uBVal"></span></b><input type="range" id="uB" min="-2" max="2" step="0.25" value="0"></label>
+        <p class="note">Positive velocities point right, negative ones point left.</p>
+      </div>
+      <div class="box" id="ballBox" hidden>
+        <h2>Ball</h2>
+        <label class="slider">Drop height <b><span id="HVal"></span></b><input type="range" id="H" min="0.5" max="2" step="0.1" value="1.5"></label>
+        <p class="note">The ball is dropped from rest. Air resistance is ignored.</p>
+      </div>
+      <div class="box">
+        <h2>Show</h2>
+        <label class="opt"><input type="checkbox" id="showV" checked> Velocity arrows</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's happening?</h2>
+    <ol>
+      <li><b>Momentum is always conserved.</b> Momentum is mass times velocity. When the carts crash, they push on each other with equal and opposite forces for the same amount of time (Newton's third law), so whatever momentum one cart gains, the other loses. Check the bar chart: total momentum after the crash matches total momentum before, for every value of <i>e</i>.</li>
+      <li><b>Kinetic energy usually isn't.</b> Kinetic energy is ½ × mass × speed². In a real crash, some of it turns into heat, sound, and bent material. Only when <i>e</i> = 1 (a perfectly <b>elastic</b> collision) is all of it kept.</li>
+      <li><b>The coefficient of restitution measures bounciness.</b> It compares how fast the objects move apart after the crash with how fast they came together before it:
+        <br><span class="formula"><i>e</i> = (speed of separation) ÷ (speed of approach)</span></li>
+      <li><b>At <i>e</i> = 0, the carts stick together.</b> This is a perfectly <b>inelastic</b> collision. They move off as one object, and the most kinetic energy is lost that momentum conservation allows.</li>
+      <li><b>For a bouncing ball, <i>e</i> sets the bounce height.</b> The ball leaves the floor at <i>e</i> times the speed it hit with. Since height depends on speed squared, each bounce reaches <i>e</i>² times the height of the one before.</li>
+    </ol>
+    <h2>Try this</h2>
+    <p>Set <i>e</i> to 1, make the carts the same mass, and leave B at rest. Predict what happens before you press Go. Then make B much heavier than A. Does A bounce back? Finally, switch to the bouncing ball with <i>e</i> = 0.5 and check the table: what fraction of the previous height does each bounce reach?</p>
+    <h2>Keep in mind</h2>
+    <p><i>e</i> belongs to a pair of surfaces, not to one object. A tennis ball bounces differently on concrete than on grass. Real bounces also aren't perfectly steady: <i>e</i> can change a little with how fast the objects hit. In real life, you can measure <i>e</i> for a ball by dropping it and measuring how high it bounces: <i>e</i> is the square root of (bounce height ÷ drop height).</p>
+  </div>
+  <div class="extras">
+    <div class="embed-box">
+      <b>Embed:</b>
+      <code id="embedCode">&lt;iframe src=&quot;https://nelurad.github.io/scisims/physics/collisions/&quot; width=&quot;100%&quot; height=&quot;1150&quot; style=&quot;border:0&quot; title=&quot;Collisions and Bounciness&quot;&gt;&lt;/iframe&gt;</code>
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('embedCode').textContent).then(()=>{this.textContent='Copied!'})">Copy</button>
+    </div>
+    <div>
+      <h4>References</h4>
+      <ul class="refs">
+        <li>Ling, S. J., Sanny, J., &amp; Moebs, W. (2016). <i>University Physics, Volume 1</i>, Section 9.4: Types of collisions. OpenStax. https://openstax.org/books/university-physics-volume-1/pages/9-4-types-of-collisions</li>
+        <li>Coefficient of restitution. (n.d.). In <i>Wikipedia</i>. https://en.wikipedia.org/wiki/Coefficient_of_restitution</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Part of <a href="https://nelurad.github.io/scisims/">SciSims</a>, free interactive simulations for exploring science by <a href="https://nelurad.github.io/">Nelu Radpour</a>, Florida State University. Content CC BY 4.0, code MIT.</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PLAY_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4 L24 14 L8 24 Z" fill="#123"/></svg>';
+  const PAUSE_ICON = '<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="4" width="6" height="20" fill="#123"/><rect x="16" y="4" width="6" height="20" fill="#123"/></svg>';
+  const CA = '#c2185b', CB = '#1565c0', G = 9.8;
+  function fitCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  }
+  function bindSlider(id, fmt, onChange) {
+    const el = $(id), out = $(id + 'Val');
+    const upd = () => { const v = +el.value; if (out) out.textContent = fmt(v); onChange(v); };
+    el.addEventListener('input', upd); upd(); return el;
+  }
+  const fmtV = v => (v === 0 ? '0.00' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2)) + ' m/s';
+  const dirV = v => Math.abs(v) < 0.005 ? '0.00 m/s (at rest)' : Math.abs(v).toFixed(2) + ' m/s ' + (v > 0 ? '→' : '←');
+  const fmtP = p => (Math.abs(p) < 0.005 ? '0.00' : (p < 0 ? '−' : '') + Math.abs(p).toFixed(2)) + ' kg·m/s';
+  const fmtE = k => k.toFixed(2) + ' J';
+
+  // ---------- state ----------
+  let mode = 'carts', e = 0.6, speed = 1, playing = true, showV = true;
+  // carts
+  const VIEW = 10, CW = 0.8, X0A = -3.6, X0B = 0.4;
+  let mA = 1, mB = 1, uA = 2, uB = 0, xA = X0A, xB = X0B, vA = 0, vB = 0, running = false, collided = false, ended = false, after = null;
+  // ball
+  let H = 1.5, y = H, vy = 0, ballOn = false, ballDone = false, peaks = [], rising = false, hNow = H, hNext = 0;
+
+  function resetCarts() { xA = X0A; xB = X0B; vA = 0; vB = 0; running = false; collided = false; ended = false; after = null; }
+  function resetBall() { y = H; vy = 0; ballOn = false; ballDone = false; peaks = []; rising = false; hNow = H; hNext = 0; }
+  function reset() { resetCarts(); resetBall(); }
+  function go() {
+    if (mode === 'carts') { resetCarts(); vA = uA; vB = uB; running = true; }
+    else { resetBall(); ballOn = true; }
+    if (!playing) { playing = true; syncPlay(); }
+  }
+  function willMeet() { return uA > uB; }
+
+  // final velocities from momentum conservation + restitution
+  function collide() {
+    const M = mA + mB;
+    const a = ((mA - e * mB) * vA + (1 + e) * mB * vB) / M;
+    const b = ((mB - e * mA) * vB + (1 + e) * mA * vA) / M;
+    vA = a; vB = b; collided = true; after = { vA: a, vB: b };
+  }
+  function stepCarts(dt) {
+    if (!running) return;
+    xA += vA * dt; xB += vB * dt;
+    if (!collided && xB - xA <= CW) { const over = CW - (xB - xA); xA -= over / 2; xB += over / 2; collide(); }
+    const lim = VIEW / 2 - CW / 2 - 0.1;
+    if (xA < -lim || xB > lim || xA > lim || xB < -lim) { xA = Math.max(-lim, Math.min(lim, xA)); xB = Math.max(-lim, Math.min(lim, xB)); running = false; ended = true; }
+  }
+  function stepBall(dt) {
+    if (!ballOn || ballDone) return;
+    vy -= G * dt; y += vy * dt;
+    if (rising && vy <= 0) { peaks.push(hNext); hNow = hNext; rising = false; }
+    if (y <= 0) {
+      // use the exact speed at impact (from the height it fell from), so step size can't add error
+      const vOut = e * Math.sqrt(2 * G * hNow);
+      y = 0;
+      if (vOut < 0.15 || peaks.length >= 12) { vy = 0; ballDone = true; return; }
+      vy = vOut; hNext = vOut * vOut / (2 * G); rising = true;
+    }
+  }
+
+  // ---------- drawing ----------
+  const cv = $('cv'), chart = $('chart');
+  function arrow(c, x0, y0, x1, col, label, lw = 4) {
+    const L = x1 - x0; if (Math.abs(L) < 3) return; const d = Math.sign(L);
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1 - d * 10, y0); c.stroke();
+    c.beginPath(); c.moveTo(x1, y0); c.lineTo(x1 - d * 14, y0 - 8); c.lineTo(x1 - d * 14, y0 + 8); c.fill();
+    if (label) { c.font = 'bold 13px Arial'; c.textAlign = 'center'; c.fillText(label, (x0 + x1) / 2, y0 - 10); }
+  }
+  function vArrow(c, x, y0, y1, col, label) {
+    const L = y1 - y0; if (Math.abs(L) < 3) return; const d = Math.sign(L);
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1 - d * 10); c.stroke();
+    c.beginPath(); c.moveTo(x, y1); c.lineTo(x - 8, y1 - d * 14); c.lineTo(x + 8, y1 - d * 14); c.fill();
+    if (label) { c.font = 'bold 13px Arial'; c.textAlign = 'left'; c.fillText(label, x + 12, (y0 + y1) / 2 + 4); }
+  }
+  function cart(c, cx, gy, m, col, label, s) {
+    const w = CW * s, hgt = (0.28 + 0.07 * m) * s, r = 0.09 * s;
+    c.fillStyle = col; c.strokeStyle = '#222'; c.lineWidth = 2;
+    c.beginPath(); c.roundRect(cx - w / 2, gy - 2 * r - hgt, w, hgt, 6); c.fill(); c.stroke();
+    c.fillStyle = '#333'; [-0.3, 0.3].forEach(k => { c.beginPath(); c.arc(cx + k * w, gy - r, r, 0, 7); c.fill(); });
+    c.fillStyle = '#fff'; c.font = 'bold ' + Math.max(13, Math.round(0.16 * s)) + 'px Arial'; c.textAlign = 'center';
+    c.fillText(label, cx, gy - 2 * r - hgt / 2 + 5);
+    c.fillStyle = col; c.font = 'bold 14px Arial'; c.fillText(m + ' kg', cx, gy + 22);
+  }
+  function drawCarts(c, w, h) {
+    const s = w / VIEW, gy = h * 0.66, X = m => w / 2 + m * s;
+    c.fillStyle = '#d7dde8'; c.fillRect(0, gy, w, h - gy);
+    c.strokeStyle = '#556'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, gy); c.lineTo(w, gy); c.stroke();
+    c.fillStyle = '#456'; c.font = '12px Arial'; c.textAlign = 'center'; c.strokeStyle = 'rgba(30,60,120,.35)'; c.lineWidth = 1;
+    for (let m = -4; m <= 4; m++) { c.beginPath(); c.moveTo(X(m), gy); c.lineTo(X(m), gy + 8); c.stroke(); c.fillText(m + ' m', X(m), gy + 44); }
+    c.fillStyle = '#8d6e63'; c.fillRect(X(-VIEW / 2), gy - 30, 8, 30); c.fillRect(X(VIEW / 2) - 8, gy - 30, 8, 30);
+    cart(c, X(xA), gy, mA, CA, 'A', s); cart(c, X(xB), gy, mB, CB, 'B', s);
+    if (showV) {
+      const vy0 = gy - 1.25 * s, k = 0.75 * s;
+      const a = running || ended ? vA : uA, b = running || ended ? vB : uB;
+      arrow(c, X(xA), vy0, X(xA) + a * k, CA, Math.abs(a) > 0.005 ? Math.abs(a).toFixed(2) + ' m/s' : '');
+      arrow(c, X(xB), vy0 - 30, X(xB) + b * k, CB, Math.abs(b) > 0.005 ? Math.abs(b).toFixed(2) + ' m/s' : '');
+    }
+    c.textAlign = 'center'; c.fillStyle = '#123'; c.font = 'bold 15px Arial';
+    if (!running && !ended) c.fillText(willMeet() ? 'Press Go! to start' : 'These carts will never meet: A must move right faster than B', w / 2, h - 14);
+    else if (ended) c.fillText('Press Go! to run it again', w / 2, h - 14);
+  }
+  function drawBall(c, w, h) {
+    const top = 34, gy = h - 40, s = (gy - top) / 2.1, Y = m => gy - m * s, bx = w * 0.55, R = Math.max(10, 0.07 * s);
+    c.fillStyle = '#d7dde8'; c.fillRect(0, gy, w, h - gy); c.strokeStyle = '#556'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, gy); c.lineTo(w, gy); c.stroke();
+    // ruler
+    const rx = 96; c.fillStyle = '#fffbe6'; c.fillRect(rx - 26, Y(2.05), 26, gy - Y(2.05)); c.strokeStyle = '#8c8424'; c.lineWidth = 1; c.strokeRect(rx - 26, Y(2.05), 26, gy - Y(2.05));
+    c.fillStyle = '#333'; c.font = '12px Arial'; c.textAlign = 'right';
+    for (let i = 0; i <= 20; i++) { const yy = Y(i / 10), L = i % 5 === 0 ? 14 : 7; c.beginPath(); c.moveTo(rx, yy); c.lineTo(rx - L, yy); c.stroke(); if (i % 5 === 0) c.fillText((i / 10).toFixed(1) + ' m', rx - 30, i === 0 ? yy - 4 : yy + 4); }
+    // drop height and peaks
+    c.setLineDash([6, 5]); c.lineWidth = 1.5;
+    c.strokeStyle = '#555'; c.beginPath(); c.moveTo(rx, Y(H)); c.lineTo(w - 20, Y(H)); c.stroke();
+    c.fillStyle = '#555'; c.textAlign = 'right'; c.font = '13px Arial'; c.fillText('drop height', w - 22, Y(H) - 5);
+    c.strokeStyle = CB; c.fillStyle = CB;
+    let lastLab = Y(H);
+    peaks.forEach((p, i) => { if (p * s < 3) return; c.beginPath(); c.moveTo(rx, Y(p)); c.lineTo(w - 20, Y(p)); c.stroke(); if (Y(p) - lastLab > 16) { c.fillText('bounce ' + (i + 1), w - 22, Y(p) - 5); lastLab = Y(p); } });
+    c.setLineDash([]);
+    // ball
+    const by = Y(y) - R; c.fillStyle = CA; c.strokeStyle = '#222'; c.lineWidth = 2; c.beginPath(); c.arc(bx, by, R, 0, 7); c.fill(); c.stroke();
+    if (showV && Math.abs(vy) > 0.05) vArrow(c, bx + R + 18, by, by - vy * 0.09 * s, CA, Math.abs(vy).toFixed(2) + ' m/s');
+    c.textAlign = 'center'; c.fillStyle = '#123'; c.font = 'bold 15px Arial';
+    if (!ballOn) c.fillText('Press Go! to drop the ball', bx, 22);
+    else if (ballDone) c.fillText(e === 0 ? 'No bounce at all: e = 0' : 'The ball has stopped bouncing', bx, 22);
+  }
+  function drawChart() {
+    const { g: c, w, h } = fitCanvas(chart);
+    c.clearRect(0, 0, w, h);
+    const pB = mA * uA + mB * uB, kB = 0.5 * mA * uA * uA + 0.5 * mB * uB * uB;
+    const pA = after ? mA * after.vA + mB * after.vB : null, kA = after ? 0.5 * mA * after.vA ** 2 + 0.5 * mB * after.vB ** 2 : null;
+    const panels = [
+      { title: 'Total momentum', unit: 'kg·m/s', b: pB, a: pA, col: '#7b5aa6', max: Math.max(1, Math.abs(pB)) * 1.4, signed: true },
+      { title: 'Total kinetic energy', unit: 'J', b: kB, a: kA, col: '#f59e0b', max: Math.max(1, kB) * 1.15, signed: false },
+    ];
+    const pw = w / 2;
+    panels.forEach((P, i) => {
+      const x0 = i * pw, top = 22, bot = h - 26, base = P.signed ? (top + bot) / 2 : bot, half = P.signed ? (bot - top) / 2 : bot - top;
+      c.fillStyle = '#111'; c.font = 'bold 14px Arial'; c.textAlign = 'center'; c.fillText(P.title, x0 + pw / 2, 14);
+      c.strokeStyle = '#888'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0 + 20, base); c.lineTo(x0 + pw - 20, base); c.stroke();
+      [['before', P.b, 0.32], ['after', P.a, 0.68]].forEach(([lab, v, fx]) => {
+        const cx = x0 + pw * fx, bw = Math.min(70, pw * 0.26);
+        c.fillStyle = '#333'; c.font = '13px Arial'; c.fillText(lab, cx, h - 8);
+        if (v === null) { c.fillStyle = '#999'; c.font = 'bold 22px Arial'; c.fillText('?', cx, base - 10); return; }
+        const L = v / P.max * half;
+        c.fillStyle = lab === 'before' ? P.col + '99' : P.col; c.fillRect(cx - bw / 2, base - Math.max(L, 0), bw, Math.abs(L));
+        c.fillStyle = '#111'; c.font = 'bold 13px Arial';
+        const ty = L >= 0 ? base - L - 6 : base - L + 15; c.fillText((Math.abs(v) < 0.005 ? '0.00' : v.toFixed(2)) + ' ' + P.unit, cx, Math.max(top + 10, Math.min(bot - 2, ty)));
+      });
+    });
+    if (kA !== null && kB > 0) { c.fillStyle = '#9a3412'; c.font = 'bold 13px Arial'; c.textAlign = 'center'; c.fillText('lost: ' + Math.max(0, (1 - kA / kB) * 100).toFixed(0) + '%', pw * 1.5, 36); }
+  }
+  function draw() {
+    const { g: c, w, h } = fitCanvas(cv);
+    c.clearRect(0, 0, w, h);
+    if (mode === 'carts') drawCarts(c, w, h); else drawBall(c, w, h);
+    if (mode === 'carts') drawChart();
+  }
+
+  // ---------- readout and table ----------
+  function cartTable() {
+    const pAb = mA * uA, pBb = mB * uB, kAb = 0.5 * mA * uA * uA, kBb = 0.5 * mB * uB * uB;
+    const A = after, row = (lab, a, b, t) => `<tr><td>${lab}</td><td>${a}</td><td>${b}</td><td>${t}</td></tr>`, dash = '—';
+    $('tbl').innerHTML = `<thead><tr><th></th><th class="ca">Cart A</th><th class="cb">Cart B</th><th>Total</th></tr></thead><tbody>` +
+      row('Velocity before', dirV(uA), dirV(uB), '') +
+      row('Velocity after', A ? dirV(A.vA) : dash, A ? dirV(A.vB) : dash, '') +
+      row('Momentum before', fmtP(pAb), fmtP(pBb), '<b>' + fmtP(pAb + pBb) + '</b>') +
+      row('Momentum after', A ? fmtP(mA * A.vA) : dash, A ? fmtP(mB * A.vB) : dash, A ? '<b>' + fmtP(mA * A.vA + mB * A.vB) + '</b>' : dash) +
+      row('Kinetic energy before', fmtE(kAb), fmtE(kBb), '<b>' + fmtE(kAb + kBb) + '</b>') +
+      row('Kinetic energy after', A ? fmtE(0.5 * mA * A.vA ** 2) : dash, A ? fmtE(0.5 * mB * A.vB ** 2) : dash, A ? '<b>' + fmtE(0.5 * mA * A.vA ** 2 + 0.5 * mB * A.vB ** 2) + '</b>' : dash) +
+      '</tbody>';
+  }
+  function ballTable() {
+    let rows = `<tr><td>Drop</td><td>${H.toFixed(2)} m</td><td></td></tr>`;
+    const n = Math.max(peaks.length, 0);
+    for (let i = 0; i < Math.min(n, 6); i++) {
+      const prev = i === 0 ? H : peaks[i - 1];
+      rows += `<tr><td>Bounce ${i + 1}</td><td>${peaks[i] < 0.0005 ? '< 0.001' : peaks[i].toFixed(3)} m</td><td>${(peaks[i] / prev).toFixed(2)}</td></tr>`;
+    }
+    $('tbl').innerHTML = `<thead><tr><th></th><th>Peak height</th><th>Height ÷ previous height</th></tr></thead><tbody>${rows}</tbody>` +
+      `<tfoot><tr><td colspan="3" style="border:0;color:#444">With <i>e</i> = ${e.toFixed(2)}, each bounce should reach <i>e</i>² = ${(e * e).toFixed(2)} of the height before it.</td></tr></tfoot>`;
+  }
+  let lastKey = '';
+  function updateUI() {
+    const key = mode === 'carts' ? ['c', mA, mB, uA, uB, e, after && after.vA, after && after.vB].join() : ['b', H, e, peaks.length].join();
+    if (key !== lastKey) { lastKey = key; mode === 'carts' ? cartTable() : ballTable(); }
+    if (mode === 'carts') {
+      const sep = after ? after.vB - after.vA : null, app = uA - uB;
+      $('readout').innerHTML = `<i>e</i> = <b>${e.toFixed(2)}</b>` + (after && app > 0 ? `<br>separation ÷ approach = ${sep.toFixed(2)} ÷ ${app.toFixed(2)} = <b>${(sep / app).toFixed(2)}</b>` : '');
+    } else {
+      $('readout').innerHTML = `<i>e</i> = <b>${e.toFixed(2)}</b><br>height: <b>${y.toFixed(2)} m</b>`;
+    }
+  }
+
+  // ---------- wiring ----------
+  function setMode(m) {
+    mode = m; reset(); lastKey = '';
+    $('readout').classList.toggle('right', m === 'ball');
+    $('cartBox').hidden = m !== 'carts'; $('ballBox').hidden = m !== 'ball'; $('chartbox').hidden = m !== 'carts';
+    cv.setAttribute('aria-label', m === 'carts' ? 'Two carts on a track collide' : 'A ball dropped onto the floor bounces');
+  }
+  function syncPlay() { $('play').innerHTML = playing ? PAUSE_ICON : PLAY_ICON; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+  $('go').addEventListener('click', go);
+  $('restart').addEventListener('click', reset);
+  document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { speed = +r.value; }));
+  document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => setMode(r.value)));
+  bindSlider('e', v => v.toFixed(2), v => { e = v; reset(); });
+  bindSlider('mA', v => v + ' kg', v => { mA = v; resetCarts(); });
+  bindSlider('mB', v => v + ' kg', v => { mB = v; resetCarts(); });
+  bindSlider('uA', fmtV, v => { uA = v; resetCarts(); });
+  bindSlider('uB', fmtV, v => { uB = v; resetCarts(); });
+  bindSlider('H', v => v.toFixed(1) + ' m', v => { H = v; resetBall(); });
+  $('showV').addEventListener('change', ev => { showV = ev.target.checked; });
+
+  syncPlay(); setMode('carts');
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) { let d = realDt * speed; while (d > 1e-9) { const hh = Math.min(1 / 480, d); mode === 'carts' ? stepCarts(hh) : stepBall(hh); d -= hh; } }
+    draw(); updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
