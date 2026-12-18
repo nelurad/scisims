@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@900&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #ffffff; --tint: #f4f6f9; --ink: #13203a; --muted: #566074; --line: #e3e7ee;
@@ -135,6 +135,26 @@
   .enter:hover, .enter:focus-visible { background: #0f2b46; color: #fff; }
   @keyframes bob { 0%,100% { transform: translate(-50%, 0) } 50% { transform: translate(-50%, 8px) } }
   @media (prefers-reduced-motion: reduce) { .melt-down { animation: none; } }
+  /* ---------- favorites banner ---------- */
+  .favs { background: #0f2b46; color: #e6eef7; padding: 56px 0 64px; position: relative; overflow: hidden; }
+  .favs::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(94,234,212,.16) 1.5px, transparent 1.5px); background-size: 26px 26px; pointer-events: none; }
+  .favs .wrap { position: relative; }
+  .favs-head { text-align: center; margin-bottom: 34px; }
+  .favs-head h2 { font-family: Caveat, cursive; font-weight: 700; font-size: 58px; line-height: 1; margin: 0 0 8px; color: #5eead4; }
+  .favs-head h2 .st { display: inline-block; color: #fcd34d; font-size: .7em; vertical-align: .18em; margin: 0 .25em; }
+  .favs-head p { margin: 0; color: #b8c8dc; font-size: 16px; }
+  .fav-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+  .fav { display: flex; flex-direction: column; background: #fff; color: var(--ink); text-decoration: none; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 28px rgba(0,0,0,.28); transform: rotate(var(--r, 0deg)); transition: transform .18s, box-shadow .18s; }
+  .fav:nth-child(1) { --r: -1.6deg; } .fav:nth-child(2) { --r: 1.2deg; } .fav:nth-child(3) { --r: -1deg; } .fav:nth-child(4) { --r: 1.6deg; }
+  .fav:hover, .fav:focus-visible { transform: rotate(0deg) translateY(-6px) scale(1.03); box-shadow: 0 16px 36px rgba(0,0,0,.36); }
+  .fav img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: var(--tint); }
+  .fav .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .fav .src { font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: #0e7490; }
+  .fav h3 { font-family: var(--serif); font-size: 19px; font-weight: 600; margin: 0; }
+  .fav p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  @media (max-width: 900px) { .fav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .favs { padding: 44px 0 48px; } .favs-head h2 { font-size: 46px; } .fav-grid { gap: 14px; } .fav .body { padding: 10px 11px 12px; } .fav h3 { font-size: 16px; } .fav p { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .fav { transition: none; } }
 </style>
 </head>
 <body>
@@ -145,6 +165,33 @@
   <h1 id="meltTitle" class="sr-only">SciSims</h1>
   <a href="collections.html" class="title-link" aria-label="SciSims: go to the collections"><svg id="meltSvg" aria-hidden="true"></svg></a>
   <a class="enter" href="collections.html">Collections &rarr;</a>
+</section>
+
+<section class="favs" aria-labelledby="favsTitle">
+  <div class="wrap">
+    <div class="favs-head">
+      <h2 id="favsTitle"><span class="st" aria-hidden="true">&#9733;</span>My favorites<span class="st" aria-hidden="true">&#9733;</span></h2>
+      <p>The four sims I love most. Start here.</p>
+    </div>
+    <div class="fav-grid">
+      <a class="fav" href="https://nelurad.github.io/neurosims/action-potential/">
+        <img src="https://nelurad.github.io/neurosims/action-potential/thumb.png" alt="Cartoon membrane with sodium and potassium ions and a banana showing the voltage" loading="lazy">
+        <div class="body"><span class="src">NeuroSims</span><h3>The Salty Banana</h3><p>The action potential as a story: resting potential, threshold, spike, and myelin.</p></div>
+      </a>
+      <a class="fav" href="https://nelurad.github.io/neurosims/levels-of-analysis/">
+        <img src="https://nelurad.github.io/neurosims/levels-of-analysis/thumb.png" alt="A smiling cartoon brain holding a magnifying glass, circled by colorful level icons" loading="lazy">
+        <div class="body"><span class="src">NeuroSims</span><h3>Levels of Analysis</h3><p>Zoom from a classroom of people down to a single receptor.</p></div>
+      </a>
+      <a class="fav" href="https://nelurad.github.io/neurosims/sleep/">
+        <img src="https://nelurad.github.io/neurosims/sleep/thumb.png" alt="A cartoon brain asleep in a nightcap under a starry blanket" loading="lazy">
+        <div class="body"><span class="src">NeuroSims</span><h3>The Sleeping Brain</h3><p>Brain waves, sleep stages, the body clock, and what sleep is for.</p></div>
+      </a>
+      <a class="fav" href="physics/newtons-second-law/">
+        <img src="physics/newtons-second-law/thumb.png" alt="A person pushing a ball, illustrating F = ma" loading="lazy">
+        <div class="body"><span class="src">PhysSims</span><h3>Newton's Second Law</h3><p>Push a ball and see how force and mass decide the acceleration: <span style="white-space:nowrap">F = ma</span>.</p></div>
+      </a>
+    </div>
+  </div>
 </section>
 
 </main>
