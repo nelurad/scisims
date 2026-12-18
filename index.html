@@ -143,18 +143,13 @@
   .favs-head h2 { font-family: Caveat, cursive; font-weight: 700; font-size: 58px; line-height: 1; margin: 0; color: #5eead4; }
   .favs-head h2 .st { display: inline-block; color: #fcd34d; font-size: .7em; vertical-align: .18em; margin: 0 .25em; }
   .favs-head p { margin: 0; color: #b8c8dc; font-size: 16px; }
-  .fav-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
-  .fav { display: flex; flex-direction: column; background: #fff; color: var(--ink); text-decoration: none; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 28px rgba(0,0,0,.28); transform: rotate(var(--r, 0deg)); transition: transform .18s, box-shadow .18s; }
-  .fav:nth-child(1) { --r: -1.6deg; } .fav:nth-child(2) { --r: 1.2deg; } .fav:nth-child(3) { --r: -1deg; } .fav:nth-child(4) { --r: 1.6deg; }
-  .fav:hover, .fav:focus-visible { transform: rotate(0deg) translateY(-6px) scale(1.03); box-shadow: 0 16px 36px rgba(0,0,0,.36); }
-  .fav img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: var(--tint); }
-  .fav .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
-  .fav .src { font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: #0e7490; }
-  .fav h3 { font-family: var(--serif); font-size: 19px; font-weight: 600; margin: 0; }
-  .fav p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
-  @media (max-width: 900px) { .fav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 560px) { .favs { padding: 44px 0 48px; } .favs-head h2 { font-size: 46px; } .fav-grid { gap: 14px; } .fav .body { padding: 10px 11px 12px; } .fav h3 { font-size: 16px; } .fav p { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .fav { transition: none; } }
+  .fav-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 44px; }
+  .fav { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 150px; text-decoration: none; color: #fff; text-align: center; }
+  .fav img { display: block; width: 130px; height: 130px; border-radius: 50%; object-fit: cover; background: #fff; border: 4px solid #5eead4; box-shadow: 0 8px 22px rgba(0,0,0,.3); transition: transform .18s, border-color .18s; }
+  .fav:hover img, .fav:focus-visible img { transform: translateY(-5px) scale(1.06); border-color: #fcd34d; }
+  .fav h3 { font-family: var(--serif); font-size: 17px; font-weight: 600; margin: 0; line-height: 1.3; }
+  @media (max-width: 560px) { .favs { padding: 44px 0 48px; } .favs-head h2 { font-size: 46px; } .fav-grid { gap: 22px 18px; } .fav { width: 140px; } .fav img { width: 104px; height: 104px; } .fav h3 { font-size: 15px; } }
+  @media (prefers-reduced-motion: reduce) { .fav img { transition: none; } }
 </style>
 </head>
 <body>
@@ -175,19 +170,19 @@
     <div class="fav-grid">
       <a class="fav" href="https://nelurad.github.io/neurosims/action-potential/">
         <img src="https://nelurad.github.io/neurosims/action-potential/thumb.png" alt="Cartoon membrane with sodium and potassium ions and a banana showing the voltage" loading="lazy">
-        <div class="body"><span class="src">NeuroSims</span><h3>A Very Salty Banana</h3><p>The action potential as a story: resting potential, threshold, spike, and myelin.</p></div>
+        <h3>A Very Salty Banana</h3>
       </a>
       <a class="fav" href="https://nelurad.github.io/neurosims/levels-of-analysis/">
         <img src="https://nelurad.github.io/neurosims/levels-of-analysis/thumb.png" alt="A smiling cartoon brain holding a magnifying glass, circled by colorful level icons" loading="lazy">
-        <div class="body"><span class="src">NeuroSims</span><h3>Levels of Analysis</h3><p>Zoom from a classroom of people down to a single receptor.</p></div>
+        <h3>Levels of Analysis</h3>
       </a>
       <a class="fav" href="https://nelurad.github.io/neurosims/sleep/">
         <img src="https://nelurad.github.io/neurosims/sleep/thumb.png" alt="A cartoon brain asleep in a nightcap under a starry blanket" loading="lazy">
-        <div class="body"><span class="src">NeuroSims</span><h3>Your Sleeping Brain</h3><p>Brain waves, sleep stages, the body clock, and what sleep is for.</p></div>
+        <h3>Your Sleeping Brain</h3>
       </a>
       <a class="fav" href="physics/newtons-second-law/">
         <img src="physics/newtons-second-law/thumb.png" alt="A person pushing a ball, illustrating F = ma" loading="lazy">
-        <div class="body"><span class="src">PhysSims</span><h3>Newton's 2nd Law</h3><p>Push a ball and see how force and mass decide the acceleration: <span style="white-space:nowrap">F = ma</span>.</p></div>
+        <h3>Newton's 2nd Law</h3>
       </a>
     </div>
   </div>
